@@ -101,6 +101,14 @@ A document fix in the admin app does **not** reach here. When a document bug
 is reported, establish which portal it was seen in first — that has already
 cost a round of investigation in the wrong application.
 
+**Upload Folder** (`docs-management/drawers/FolderUploadDrawer.js`): before
+staging, every picked or dropped file is checked with `findUnreadableFiles`
+(`lib/fileReadCheck.js`, v1.20.0). If the browser refuses any of them, as
+it does for folders dragged out of a .zip or from AppData/Temp, nothing is
+staged and an amber box in the drawer says which files and what to do. A
+drop the browser refuses outright comes through `useDropzone`'s `onError`,
+and a read error while zipping fails only that batch.
+
 ---
 
 ## Invoices (PMS-116, v1.19.0)

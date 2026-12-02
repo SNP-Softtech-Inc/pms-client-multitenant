@@ -8,6 +8,32 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-02 · v1.20.0 · staging only
+
+### Folder uploads say when the browser will not read the files
+
+Same problem and decision as the admin app's v1.93.0 (its decisions.md has
+the full reasoning). A folder dragged from a .zip shown as a folder, or from
+a protected folder such as AppData or Temp, gave `SecurityError: Failed to
+execute 'getFile' on 'FileSystemFileHandle'` in the console. Nothing
+happened on screen.
+
+**Decision** (`src/lib/fileReadCheck.js`, same file as the admin app's):
+- Documents → Upload Folder reads the first byte of each file before
+  staging. If any fail, nothing from that selection is staged, and the
+  drawer says which files and what to do.
+- `useDropzone({ onError })` covers a drop the browser refused outright.
+- A read failure while zipping fails only that batch, with the reason.
+- This portal's toast closes after 5 seconds and shows one line, so the
+  toast gives the title and the full text stays in an amber `role="alert"`
+  box in the drawer.
+
+**Tests:** `src/lib/fileReadCheck.test.js` (helper and source checks).
+`brandAssets.test.js` already fails on `staging` (it expects the old tab
+title) and is untouched.
+
+---
+
 ## 2026-11-24 · v1.19.0 · PMS-116 · not deployed
 
 ### Invoices come from invoice-backend's one template
