@@ -13,8 +13,15 @@ import {
   FolderOpen as FolderOpenIcon,
 } from "lucide-react";
 import { EllipsisVertical, Info, TriangleAlert } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useHref, useSearchParams } from "react-router-dom";
 import { useAutoRefresh } from "../hooks/useAutoRefresh";
+import {
+  isPlainLeftClick,
+  ancestorPaths,
+  withQuery,
+  opensDirectly,
+} from "../lib/recordLinks";
+import { previewUrl } from "../lib/filePreview";
 import { keepIfSame, QUICK_INTERVAL_MS } from "../lib/autoRefresh";
 import FileUploadDrawer from "./drawers/FileUploadDrawer";
 import CreteFolderDrawer from "./drawers/CreteFolderDrawer";
@@ -97,6 +104,33 @@ const DocsFolderTree = () => {
     const [moveDrawerOpen, setMoveDrawerOpen] = useState(null);
     const [selectedItemForPopover, setSelectedItemForPopover] = useState(null);
     const [folderTree, setFolderTree] = useState([]);
+
+    // PMS-109: folders and files are real links, so the browser offers
+    // "Open link in new tab / window". A folder link is this page with
+    // ?folder=<path>; the page then opens that folder and every folder above
+    // it, once the tree has loaded.
+    const documentsHref = useHref("/document");
+    const [searchParams] = useSearchParams();
+    const linkedFolder = searchParams.get("folder");
+    const folderLinkApplied = React.useRef(false);
+    useEffect(() => {
+      if (!linkedFolder || folderLinkApplied.current || !folderTree.length) return;
+      folderLinkApplied.current = true;
+      setExpandedFolders((prev) => {
+        const next = { ...prev };
+        ancestorPaths(linkedFolder).forEach((p) => {
+          next[p] = true;
+        });
+        return next;
+      });
+      setTimeout(() => {
+        const row = Array.from(document.querySelectorAll("tr[data-doc-path]")).find(
+          (el) => el.getAttribute("data-doc-path") === linkedFolder,
+        );
+        if (row) row.scrollIntoView({ block: "center", behavior: "smooth" });
+      }, 300);
+    }, [linkedFolder, folderTree]);
+
     const [openViewer, setOpenViewer] = useState(false);
     // Full-screen toggle for the document preview. Resets on close so the
     // next document opens at the normal size.
@@ -898,7 +932,21 @@ const DocsFolderTree = () => {
           document.body.removeChild(link);
         };
 
-        if (viewableExtensions.includes(fileExt)) {
+        // PMS-109: Excel and Word open in Microsoft's Office viewer rather
+        // than downloading; previewUrl is null for files no tab can show.
+        const tabUrl = previewUrl(fileUrl, fileName);
+        if (tabUrl && !viewableExtensions.includes(fileExt)) {
+          const officeWindow = window.open(tabUrl, "_blank");
+          if (officeWindow) {
+            try {
+              officeWindow.opener = null;
+            } catch {
+              // Cross-origin tabs will not allow this; nothing to do.
+            }
+          } else {
+            downloadInstead();
+          }
+        } else if (viewableExtensions.includes(fileExt)) {
           // A tab opened outside a click - after a payment completes, say -
           // can be refused by the popup blocker, and silently doing nothing
           // is what made the document appear not to open at all. So the
@@ -1258,16 +1306,22 @@ const DocsFolderTree = () => {
         // rename, move and delete below do not.
         const isLocked = item.meta?.readOnly === true;
         return [
-          {
-            // Opening a document previously meant clicking the row, which
-            // takes over the current page. This gives an explicit way to
-            // send it to its own tab and keep what you were looking at.
-            name: "Open in New Tab",
-            icon: ArrowTopRightOnSquareIcon,
-            action: "openInNewTab",
-            color: "text-blue-600",
-          },
-          { separator: true },
+          // Opening a document previously meant clicking the row, which
+          // takes over the current page. This gives an explicit way to
+          // send it to its own tab and keep what you were looking at.
+          // Not offered while payment, approval or a signature must come
+          // first (PMS-109): it opened an invoice-locked file unpaid.
+          ...(opensDirectly(item.meta)
+            ? [
+                {
+                  name: "Open in New Tab",
+                  icon: ArrowTopRightOnSquareIcon,
+                  action: "openInNewTab",
+                  color: "text-blue-600",
+                },
+                { separator: true },
+              ]
+            : []),
           {
             name: "Rename",
             icon: PencilIcon,
@@ -1527,10 +1581,49 @@ const DocsFolderTree = () => {
 
         const inheritedNewTag = isFolder ? findNewSystemTag(item) : null;
 
+        // PMS-109: real links for the browser's "Open in new tab / window".
+        // A file waiting on payment, approval or a signature gets none - its
+        // click shows that step first, and a link would go round it. Nor does
+        // a file no tab can show (a .zip, say), which can only download.
+        const fileHref =
+          !isFolder && opensDirectly(meta)
+            ? previewUrl(
+                `${process.env.REACT_APP_FOLDER_MANAGEMENT}/uploads/accounts/${fullPath}`,
+                item.name,
+              )
+            : null;
+        const folderHref = isFolder
+          ? withQuery(documentsHref, "folder", fullPath)
+          : null;
+
+        // A plain click stays this page's own; any other click on a link
+        // (Ctrl/Cmd/Shift, middle button) is the browser's.
+        const handleFileLinkClick = (e) => {
+          e.stopPropagation();
+          if (!isPlainLeftClick(e)) {
+            // Opened elsewhere by the browser: still record the view.
+            accountDocsAPI
+              .viewDocument({ filePath: fullPath, accountId, accountName })
+              .catch(() => {});
+            return;
+          }
+          e.preventDefault();
+          handleSafeFileClick();
+        };
+        const handleFolderLinkClick = (e) => {
+          if (isPlainLeftClick(e)) {
+            // The surrounding element toggles the folder.
+            e.preventDefault();
+            return;
+          }
+          e.stopPropagation();
+        };
+
         return (
           <React.Fragment key={fullPath}>
             {/* ROW */}
             <tr
+              data-doc-path={fullPath}
               className={`
             group transition-all duration-200
             border-b border-slate-100
@@ -1636,14 +1729,16 @@ const DocsFolderTree = () => {
                         className="flex items-center flex-wrap gap-2"
                         onClick={() => toggleFolder(fullPath, meta.readOnly)}
                       >
-                        <span
+                        <a
+                          href={folderHref}
+                          onClick={handleFolderLinkClick}
                           className={`
                         text-sm font-semibold tracking-tight
-                        text-slate-700
+                        text-slate-700 no-underline
                       `}
                         >
                           {item.name}
-                        </span>
+                        </a>
 
                         {/* TAG */}
                         {inheritedNewTag && (
@@ -1701,16 +1796,31 @@ const DocsFolderTree = () => {
 
                       {/* FILE DETAILS */}
                       <div className="flex flex-col gap-1">
-                        <span
-                          className={`
+                        {fileHref ? (
+                          <a
+                            href={fileHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={handleFileLinkClick}
+                            className={`
+                        text-sm font-medium transition-all no-underline
+                        ${"text-blue-700 hover:text-blue-800"}
+                      `}
+                          >
+                            {item.name}
+                          </a>
+                        ) : (
+                          <span
+                            className={`
                         text-sm font-medium transition-all
                         ${"text-blue-700 hover:text-blue-800"}
                       `}
-                          onClick={handleSafeFileClick}
-                          style={{ cursor: "pointer" }}
-                        >
-                          {item.name}
-                        </span>
+                            onClick={handleSafeFileClick}
+                            style={{ cursor: "pointer" }}
+                          >
+                            {item.name}
+                          </span>
+                        )}
 
                         {/* TAGS */}
                         <div className="flex flex-wrap gap-1">
@@ -1801,37 +1911,12 @@ const DocsFolderTree = () => {
               {/* ACTIONS */}
 
               <td className="px-5 py-4 text-right align-middle">
-                {/* "Open in New Tab" already exists in the menu below, but it
-                    is three clicks deep and easy to miss - which is why it kept
-                    being reported as absent. This puts it on the row itself for
-                    files, alongside the menu rather than instead of it.
-                    Disabled for a locked file, matching the menu entry and the
-                    row click, neither of which will open one. */}
+                {/* PMS-109: the row's "Open in new tab" arrow is gone, as QA
+                    asked - the file and folder names are links now, so the
+                    browser's right-click offers it, and the menu below still
+                    has "Open in New Tab". (The arrow also opened files still
+                    locked behind an invoice; the links do not.) */}
                 <div className="inline-flex items-center gap-1">
-                  {item.type === "file" && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openDocument(fullPath, item.name);
-                      }}
-                      title="Open in new tab"
-                      aria-label="Open in new tab"
-                      className="
-                        h-10 w-10 rounded-xl
-                        hover:bg-white hover:shadow-md
-                        border border-transparent
-                        hover:border-slate-200
-                        transition-all duration-200
-                        inline-flex items-center justify-center
-                        opacity-70 group-hover:opacity-100
-                        disabled:cursor-not-allowed disabled:opacity-30
-                      "
-                    >
-                      <ArrowTopRightOnSquareIcon className="w-5 h-5 text-blue-600" />
-                    </button>
-                  )}
-
                 {!hideMenu && (
                   <Popover className="relative">
                     {({ open, close }) => (

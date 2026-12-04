@@ -8,6 +8,43 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-04 · v1.21.0 · PMS-109 · staging only
+
+### Documents open in a new tab from right-click; Excel and Word preview
+
+**Reported (PMS-109).** In the client portal's Documents, opening a file or
+folder in a new tab needed the row's arrow; QA asked for the browser's
+right-click "Open in new tab / window" instead, and for the arrow to go.
+Excel files downloaded instead of opening. The admin app had both fixed in
+v1.85.0 / v1.88.0, but the client portal has its own document tree.
+
+**Decision.**
+- File and folder names are real `<a href>` links (the browser offers its
+  new-tab menu only on a link). A plain click still does what the page did;
+  Ctrl/Cmd/Shift/middle clicks are left to the browser.
+- A file still waiting on an invoice payment, an approval or a signature gets
+  no link (`opensDirectly`, mirroring `handleFileClick`): a link would let
+  "Open in new tab" skip that step. The row menu's "Open in New Tab" now has
+  the same rule - before, it opened an invoice-locked file unpaid, and so did
+  the arrow that was removed.
+- Excel and Word go to Microsoft's Office viewer (`previewUrl`), the same as
+  the admin app. It works only because `/uploads/accounts` is public - the
+  same caveat as the admin's v1.88.0 entry.
+- A folder link is `/client/document?folder=<path>`; the page expands it and
+  every folder above it. It relies on the new tab inheriting the selected
+  account from sessionStorage, which browsers copy into a tab opened from a
+  link.
+
+**Known gaps.** A file opened through the browser's right-click menu records
+no view (no event reaches the page); plain and Ctrl/middle clicks do. The
+menu's Download still offers invoice-locked files (server-side download;
+unchanged here).
+
+**Tests.** `lib/recordLinks.test.js`: click detection, ancestor paths,
+`opensDirectly`, `previewUrl`, and source checks of the tree's wiring.
+
+---
+
 ## 2026-12-02 · v1.20.0 · staging only
 
 ### Folder uploads say when the browser will not read the files

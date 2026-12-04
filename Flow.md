@@ -109,6 +109,27 @@ staged and an amber box in the drawer says which files and what to do. A
 drop the browser refuses outright comes through `useDropzone`'s `onError`,
 and a read error while zipping fails only that batch.
 
+**Opening in a new tab** (PMS-109, v1.21.0). File and folder names are real
+links, so the browser's right-click "Open link in new tab / window" works:
+
+```
+file name   <a href=previewUrl(fileUrl, name)>      lib/filePreview.js
+              pdf/images/txt → the file; xls(x)/doc(x) → Office viewer;
+              anything else → no link (it can only download)
+            no link while opensDirectly(meta) is false  lib/recordLinks.js
+              (invoice lock, pending approval, pending signature) - the
+              click shows payment / approval / signing first
+            plain click → handleFileClick (unchanged); Ctrl/middle click →
+              the browser opens it, and a view is still recorded
+folder name <a href="/client/document?folder=<path>">
+            plain click toggles as before; opened from a link, the page
+              expands ancestorPaths(folder) and scrolls to it
+row menu    "Open in New Tab" → openDocument, which also uses previewUrl;
+              not offered when opensDirectly is false
+```
+
+The row's separate arrow button was removed at QA's request.
+
 ---
 
 ## Invoices (PMS-116, v1.19.0)
