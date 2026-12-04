@@ -511,12 +511,22 @@ return (
     </div>
 
     {/* MODAL */}
-    <NewChat
+    {/* <NewChat
       open={open}
       close={handleClose}
       accId={accountId}
       accountName={accountName}
-    />
+    /> */}
+    <NewChat
+  open={open}
+  close={handleClose}
+  accId={accountId}
+  accountName={accountName}
+  onChatCreated={(chat) => {
+    fetchChats();          // whatever function reloads your chat list
+    // setSelectedChat(chat); // whatever state controls which chat is open
+  }}
+/>
   </div>
 );
   

@@ -136,30 +136,7 @@ const fetchInvoices = async () => {
 
     const res = await invoiceAPI.getInvoiceListByAccountId(accountId);
 
-    // const updatedInvoices = await Promise.all(
-    //   (res.data?.invoice || []).map(async (invoice) => {
-    //     const overdue = isInvoiceOverdue(invoice);
-
-    //     if (overdue && invoice.invoiceStatus !== "Overdue") {
-    //       try {
-    //         await invoiceAPI.updateInvoiceStatus(invoice.invoicenumber, {
-    //           invoiceStatus: "Overdue",
-    //         });
-
-    //         return {
-    //           ...invoice,
-    //           invoiceStatus: "Overdue",
-    //         };
-    //       } catch (err) {
-    //         console.error("Failed to update invoice status:", err);
-    //         return invoice;
-    //       }
-    //     }
-
-    //     return invoice;
-    //   })
-    // );
-
+    
     // [] when the answer has no list: the summary below reduces over it, and
     // an auto refresh must not be what crashes the page.
     setAccountInvoicesData(res.data?.invoice || []);
