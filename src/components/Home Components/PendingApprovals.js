@@ -551,13 +551,13 @@ import axios from "axios";
 import { FileText, ArrowRight } from "lucide-react";
 
 // import { toast } from "material-react-toastify";
-import { useNavigate } from "react-router-dom";
 import {
   accountDocsAPI,
   accountsAPI,
   invoiceAPI,
 } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
+import PayInvoice from "../../pages/Billing/PayInvoice";
 
 const PendingApprovals = ({ accountId, adminUserId }) => {
   const [documents, setDocuments] = useState([]);
@@ -569,8 +569,9 @@ const PendingApprovals = ({ accountId, adminUserId }) => {
   const [selectedDoc, setSelectedDoc] = useState(null);
   const [openViewer, setOpenViewer] = useState(false);
   const [accountName, setAccountName] = useState("");
+  // PMS-38: whether the payment form is showing inside the invoice dialog.
+  const [payingInline, setPayingInline] = useState(false);
 const toast =useToast()
-  const navigate = useNavigate();
 
   const fetchAccountDetails = async () => {
     try {
@@ -603,6 +604,11 @@ const toast =useToast()
             invoicenumber: inv.invoicenumber,
             description: inv.description,
             summary: inv.summary || {},
+            // PayInvoice totals and records these; without them the pay
+            // page summed undefined (NaN) and crashed on .toFixed.
+            balanceDueAmount: inv.balanceDueAmount ?? inv.summary?.total ?? 0,
+            paidAmount: inv.paidAmount || 0,
+            paymentMethod: inv.paymentMethod,
           };
         });
     } catch (e) {
@@ -625,8 +631,10 @@ const toast =useToast()
         name: doc.name,
         path: doc.path,
         invoices,
+        doc,
       });
 
+      setPayingInline(false);
       setInvoiceDialogOpen(true);
       return;
     }
@@ -635,13 +643,31 @@ const toast =useToast()
     setOpenViewer(true);
   };
 
+  // PMS-38: pay inside the dialog and open the document as soon as payment
+  // succeeds, as Documents has done since v1.6.0. This used to navigate to
+  // /payinvoice and land on the invoice list afterwards.
   const handlePayInvoice = () => {
-    navigate("/payinvoice", {
-      state: {
-        selectedInvoices: selectedInvoiceFile.invoices,
-        accountName,
-      },
-    });
+    if (!selectedInvoiceFile?.invoices?.length) return;
+    setPayingInline(true);
+  };
+
+  const handlePaidInline = async () => {
+    const paidDoc = selectedInvoiceFile?.doc;
+    setPayingInline(false);
+    setInvoiceDialogOpen(false);
+    setSelectedInvoiceFile(null);
+
+    if (paidDoc) {
+      setSelectedDoc(paidDoc);
+      setOpenViewer(true);
+    }
+
+    // So the lock that was just paid off is gone from the list.
+    try {
+      await fetchPendingApprovals();
+    } catch (err) {
+      console.error("Failed to refresh after payment:", err);
+    }
   };
 
   const updateStatus = async (item, statusType, newValue, action, reason = "") => {
@@ -862,7 +888,11 @@ const toast =useToast()
           {/* 🔹 Invoice Modal */}
           {invoiceDialogOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-md">
-              <div className="bg-white p-6 rounded-xl w-[500px]">
+              <div
+                className={`bg-white p-6 rounded-xl max-h-[95vh] overflow-y-auto ${
+                  payingInline ? "w-[min(760px,95vw)]" : "w-[min(500px,95vw)]"
+                }`}
+              >
                 <h3 className="font-semibold mb-4">Invoice Details</h3>
 
                 {selectedInvoiceFile?.invoices?.length ? (
@@ -890,12 +920,28 @@ const toast =useToast()
                   <p>No invoices</p>
                 )}
 
+                {/* PMS-38: payment happens here, then the document opens. */}
+                {payingInline && (
+                  <div className="mt-4 max-h-[60vh] overflow-y-auto border-t pt-2">
+                    <PayInvoice
+                      invoices={selectedInvoiceFile?.invoices || []}
+                      accountName={accountName}
+                      onPaid={handlePaidInline}
+                    />
+                  </div>
+                )}
+
                 <div className="flex justify-end gap-2 mt-4">
-                  <button onClick={() => setInvoiceDialogOpen(false)}>
+                  <button
+                    onClick={() => {
+                      setInvoiceDialogOpen(false);
+                      setPayingInline(false);
+                    }}
+                  >
                     Close
                   </button>
 
-                  {selectedInvoiceFile?.invoices?.length > 0 && (
+                  {!payingInline && selectedInvoiceFile?.invoices?.length > 0 && (
                     <button
                       className="bg-blue-600 text-white px-4 py-2 rounded"
                       onClick={handlePayInvoice}
