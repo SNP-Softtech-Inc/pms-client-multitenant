@@ -263,8 +263,9 @@ import React, { useEffect, useState } from "react";
 import { DocusealForm } from "@docuseal/react";
 import { esignAPI, accountDocsAPI, accountsAPI, invoiceAPI } from "../../services/api";
 import { X, Info, Maximize2, Minimize2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
+import PayInvoice from "../../pages/Billing/PayInvoice";
+import { previewUrl } from "../../lib/filePreview";
 
 const DocuSealMultiSigner = ({ accountId }) => {
   const [submissions, setSubmissions] = useState([]);
@@ -278,7 +279,9 @@ const DocuSealMultiSigner = ({ accountId }) => {
   // State for invoice dialog
   const [invoiceDialogOpen, setInvoiceDialogOpen] = useState(false);
   const [selectedInvoiceFile, setSelectedInvoiceFile] = useState(null);
-  
+  // PMS-38: whether the payment form is showing inside the invoice dialog.
+  const [payingInline, setPayingInline] = useState(false);
+
   // State for approval viewer
   const [openViewer, setOpenViewer] = useState(false);
   // Both document surfaces open in a boxed dialog by default. Maximising
@@ -293,7 +296,6 @@ const DocuSealMultiSigner = ({ accountId }) => {
   const [approvalLoading, setApprovalLoading] = useState(false);
 
   const targetEmail = sessionStorage.getItem("email");
-  const navigate = useNavigate();
 
   // Account state
   const [accountName, setAccountName] = useState("");
@@ -368,16 +370,30 @@ const DocuSealMultiSigner = ({ accountId }) => {
     }
   };
 
-  // Handle Pay Invoice - EXACT same as FolderTreeView
+  // PMS-38: pay inside the dialog and open the document once payment
+  // succeeds, the same as Documents (v1.6.0). This used to navigate to
+  // /payinvoice and land on the invoice list afterwards.
   const handlePayInvoice = () => {
     if (!selectedInvoiceFile?.meta?.invoices?.length) return;
-    console.log("Invoices to pay:", selectedInvoiceFile?.meta?.invoices);
-    navigate("/payinvoice", {
-      state: {
-        selectedInvoices: selectedInvoiceFile.meta.invoices,
-        accountName: accountName,
-      },
-    });
+    setPayingInline(true);
+  };
+
+  const handlePaidInline = async () => {
+    const paidFile = selectedInvoiceFile;
+    setPayingInline(false);
+    setInvoiceDialogOpen(false);
+    setSelectedInvoiceFile(null);
+
+    // Straight away, before any await, so a popup blocker does not stop it.
+    if (paidFile?.path && paidFile?.name) {
+      openDocument(paidFile.path, paidFile.name);
+    }
+
+    try {
+      await fetchFolderTree();
+    } catch (err) {
+      console.error("Failed to refresh after payment:", err);
+    }
   };
 
   // Fetch approval details - EXACT same as FolderTreeView
@@ -450,7 +466,11 @@ const DocuSealMultiSigner = ({ accountId }) => {
       const fileUrl = `${process.env.REACT_APP_FOLDER_MANAGEMENT}/uploads/accounts/${fullPath}`;
       const fileExt = fileName.split(".").pop().toLowerCase();
       const viewableExtensions = ["pdf", "jpg", "jpeg", "png", "gif", "txt"];
-      if (viewableExtensions.includes(fileExt)) {
+      // Excel and Word through the Office viewer, not a download (PMS-109).
+      const tabUrl = previewUrl(fileUrl, fileName);
+      if (tabUrl && !viewableExtensions.includes(fileExt)) {
+        window.open(tabUrl, "_blank", "noopener,noreferrer");
+      } else if (viewableExtensions.includes(fileExt)) {
         window.open(fileUrl, "_blank", "noopener,noreferrer");
       } else {
         const link = document.createElement("a");
@@ -1291,7 +1311,10 @@ const DocuSealMultiSigner = ({ accountId }) => {
                   <p className="text-sm text-slate-500 mt-1">Review associated invoice information</p>
                 </div>
                 <button
-                  onClick={() => setInvoiceDialogOpen(false)}
+                  onClick={() => {
+                    setInvoiceDialogOpen(false);
+                    setPayingInline(false);
+                  }}
                   className="h-11 w-11 rounded-2xl hover:bg-slate-100 flex items-center justify-center transition-all"
                 >
                   <X className="w-5 h-5 text-slate-600" />
@@ -1330,14 +1353,28 @@ const DocuSealMultiSigner = ({ accountId }) => {
               )}
             </div>
 
+            {/* PMS-38: payment happens here, then the document opens. */}
+            {payingInline && (
+              <div className="max-h-[60vh] overflow-y-auto border-t border-slate-200 px-2 py-2">
+                <PayInvoice
+                  invoices={selectedInvoiceFile?.meta?.invoices || []}
+                  accountName={accountName}
+                  onPaid={handlePaidInline}
+                />
+              </div>
+            )}
+
             <div className="flex justify-end gap-3 px-6 py-5 border-t border-slate-200 bg-slate-50">
               <button
                 className="h-11 px-5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-medium transition-all"
-                onClick={() => setInvoiceDialogOpen(false)}
+                onClick={() => {
+                  setInvoiceDialogOpen(false);
+                  setPayingInline(false);
+                }}
               >
                 Close
               </button>
-              {selectedInvoiceFile?.meta?.invoices?.length > 0 && (
+              {!payingInline && selectedInvoiceFile?.meta?.invoices?.length > 0 && (
                 <button
                   className="h-11 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-medium transition-all shadow-lg"
                   onClick={handlePayInvoice}

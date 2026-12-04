@@ -8,6 +8,40 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-04 · v1.22.0 · PMS-38 · staging only
+
+### Paying for a locked document from Home opens the document
+
+**Reported (PMS-38).** A document locked behind an invoice should be paid
+for in place and then open, with no detour to the invoice list. Documents
+has done this since v1.6.0 (the payment form inside the invoice dialog).
+QA then asked for the same on the Home screen, where both places that open
+a locked document - Pending Approvals and the signing panel - still went to
+`/payinvoice` and landed on Billing → Invoices.
+
+**Decision.** The owner chose "open the document" over QA's 30 Sep comment
+asking for Billing. Both Home surfaces now embed `PayInvoice` with an
+`onPaid` callback, as Documents does; on success the dialog closes and the
+document opens (Pending Approvals in its viewer, the signing panel in a new
+tab, opened before any await so a popup blocker does not stop it), then the
+list refreshes. The paid invoice is still listed in Billing.
+
+**Also fixed.** Pending Approvals loaded each invoice without
+`balanceDueAmount`, `paidAmount` or `paymentMethod`. The pay form sums and
+records those, so paying from there totalled NaN and crashed on `.toFixed`.
+The signing panel's "open in new tab" uses `previewUrl` too (Excel/Word in
+the Office viewer, PMS-109).
+
+**Not changed.** The `/payinvoice` page and Billing → Pay Invoice behave as
+before. The payment itself (AffiniPay, from the browser) is untouched; it is
+due to be replaced by North.
+
+**Tests.** `pages/Billing/payInline.test.js`: all three surfaces embed the
+form and none navigates to `/payinvoice`; Pending Approvals loads the
+fields the form needs; each Home surface opens the paid document.
+
+---
+
 ## 2026-12-04 · v1.21.0 · PMS-109 · staging only
 
 ### Documents open in a new tab from right-click; Excel and Word preview

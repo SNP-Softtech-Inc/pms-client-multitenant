@@ -130,6 +130,21 @@ row menu    "Open in New Tab" → openDocument, which also uses previewUrl;
 
 The row's separate arrow button was removed at QA's request.
 
+**Paying for a locked document** (PMS-38). A file with `meta.invoiceLock`
+opens an invoice dialog instead of the file. In all three places a client
+meets one - Documents (v1.6.0), Home → Pending Approvals and Home → the
+signing panel (v1.22.0) - "Pay" shows `PayInvoice` inside that dialog:
+
+```
+Pay ──► PayInvoice (embedded: invoices + onPaid)
+          charge, record payment, mark invoices paid
+        ──► onPaid = handlePaidInline
+              close dialog ─► open the document ─► refresh the list
+```
+
+Only the standalone `/payinvoice` route (Billing → Pay Invoice) still ends on
+Billing → Invoices.
+
 ---
 
 ## Invoices (PMS-116, v1.19.0)
