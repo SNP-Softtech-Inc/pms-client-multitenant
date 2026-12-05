@@ -8,6 +8,44 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-06 · v1.23.0 · PMS-38 · staging only
+
+### Home → Billing: pay for a locked document there, and it opens
+
+**Reported (QA, 5 Dec).** PMS-38 works on Documents but not on Home. v1.22.0
+fixed the wrong places: Home does not render Pending Approvals at all (it is
+commented out in `Home.js`), and the signing panel lists only documents
+waiting for a signature or approval. Where Home actually shows a locked
+document's invoice is the Billing list ("Pay Invoice $X"), which still went
+to `/payinvoice` and ended on Billing → Invoices.
+
+**Decision.** Clicking a Billing row first checks the client's folder tree
+for documents that invoice locks (`lib/lockedDocs.js`). If paying it unlocks
+one, the payment form opens in a dialog on Home and, on success, the
+document opens - as on Documents. Otherwise, or if the check fails, the row
+goes to `/payinvoice` exactly as before, so invoices that lock nothing are
+unchanged.
+
+**Only documents this invoice alone locks are opened.** invoice-backend
+removes the paid invoice from each document's `invoiceLock` and the document
+unlocks only when that list is empty. A document also locked by another,
+unpaid invoice stays locked; the dialog says so and does not open it.
+Browsers allow one new tab per payment, so if several unlock, the first
+opens and a message points to Documents for the rest.
+
+**Also fixed.** In the embedded payment form, Cancel ran
+`window.history.back()`, which left the page the client was paying from (on
+Documents too). `PayInvoice` takes an optional `onCancel`; every dialog that
+embeds it passes one (back to the invoice details, or close). The standalone
+`/payinvoice` page still goes back.
+
+**Tests.** `lib/lockedDocs.test.js` (which documents unlock, which stay
+locked, nested folders, folder locks ignored); `pages/Billing/payInline.test.js`
+(Billing checks the tree, pays inline, keeps the pay page otherwise; every
+embed passes `onCancel`). 8 of the new checks fail on v1.22.0.
+
+---
+
 ## 2026-12-04 · v1.22.0 · PMS-38 · staging only
 
 ### Paying for a locked document from Home opens the document

@@ -16,6 +16,9 @@ const PayInvoice = ({
   invoices: invoicesProp = null,
   accountName: accountNameProp = null,
   onPaid = null,
+  // Embedded: Cancel closes the dialog instead of going back a page, which
+  // left the screen the client was paying from (PMS-38, v1.23.0).
+  onCancel = null,
 }) => {
   const toast =useToast()
   const accountHolderTypeOptions = [
@@ -526,7 +529,7 @@ const fieldClass = (err) =>
     <div className="flex items-center gap-3 pt-2">
       <button
         type="button"
-        onClick={() => window.history.back()}
+        onClick={() => (onCancel ? onCancel() : window.history.back())}
         className="inline-flex items-center gap-1.5 rounded-xl border border-border px-4 py-2.5 text-[13px] font-medium hover:bg-muted transition active:scale-[0.98]"
       >
         <ChevronLeft size={14} />
