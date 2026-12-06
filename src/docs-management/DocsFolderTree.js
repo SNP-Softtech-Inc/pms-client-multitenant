@@ -2777,6 +2777,7 @@ const DocsFolderTree = () => {
                     invoices={selectedInvoiceFile?.meta?.invoices || []}
                     accountName={accountName}
                     onPaid={handlePaidInline}
+                    onCancel={() => setPayingInline(false)}
                   />
                 </div>
               )}

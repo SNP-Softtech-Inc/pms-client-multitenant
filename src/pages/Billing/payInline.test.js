@@ -47,3 +47,43 @@ it("after paying, Home's signing panel opens the document it was locking", () =>
   const paid = src.slice(src.indexOf("const handlePaidInline"));
   expect(paid).toMatch(/openDocument\(paidFile\.path, paidFile\.name\)/);
 });
+
+// v1.23.0: QA found PMS-38 still failing on Home. The two surfaces fixed in
+// v1.22.0 are not where Home shows a locked document's invoice - Pending
+// Approvals is not rendered at all, and the signing panel lists only
+// documents awaiting a signature or approval. Home → Billing is.
+describe("Home: billing list", () => {
+  const src = liveCode("../../components/Home Components/BillingList.js");
+
+  it("checks which documents the invoice locks before choosing where to pay", () => {
+    expect(src).toContain('import { documentsLockedBy } from "../../lib/lockedDocs"');
+    expect(src).toMatch(/clientListFoldersAndFiles\(accountId\)[\s\S]*documentsLockedBy\(/);
+  });
+
+  it("pays in a dialog when that unlocks a document, and opens it afterwards", () => {
+    expect(src).toContain("onPaid={handlePaidInline}");
+    const paid = src.slice(src.indexOf("const handlePaidInline"));
+    expect(paid).toMatch(/openPaidDocument\(unlocks\[0\]\)/);
+  });
+
+  it("keeps the pay page for an invoice that locks nothing, or if the check fails", () => {
+    const pay = src.slice(src.indexOf("const handlePayInvoice"), src.indexOf("const closePayDialog"));
+    expect(pay).toMatch(/if \(unlocks\.length\)/);
+    expect(pay).toMatch(/goToPayPage\(invoice\)/);
+    expect(src).toContain('navigate("/payinvoice"');
+  });
+});
+
+describe("Cancel in an embedded payment form", () => {
+  it("PayInvoice calls onCancel instead of going back a page when given one", () => {
+    const src = liveCode("./PayInvoice.js");
+    expect(src).toContain("onCancel ? onCancel() : window.history.back()");
+  });
+
+  it.each([...Object.entries(surfaces), ["Home: billing list", "../../components/Home Components/BillingList.js"]])(
+    "%s passes onCancel",
+    (_, rel) => {
+      expect(liveCode(rel)).toMatch(/<PayInvoice[\s\S]*?onCancel=\{/);
+    }
+  );
+});

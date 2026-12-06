@@ -1360,6 +1360,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
                   invoices={selectedInvoiceFile?.meta?.invoices || []}
                   accountName={accountName}
                   onPaid={handlePaidInline}
+                  onCancel={() => setPayingInline(false)}
                 />
               </div>
             )}

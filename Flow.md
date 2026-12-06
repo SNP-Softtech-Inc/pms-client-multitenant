@@ -142,8 +142,23 @@ Pay ──► PayInvoice (embedded: invoices + onPaid)
               close dialog ─► open the document ─► refresh the list
 ```
 
-Only the standalone `/payinvoice` route (Billing → Pay Invoice) still ends on
-Billing → Invoices.
+Home → Billing (v1.23.0) is where Home shows a locked document's invoice:
+
+```
+row click ──► clientListFoldersAndFiles(accountId)
+          ──► documentsLockedBy(tree, invoice._id)      lib/lockedDocs.js
+                unlocks:     files locked by this invoice only
+                stillLocked: files also locked by another invoice
+   unlocks empty / check failed ──► /payinvoice (as before)
+   otherwise ──► dialog: PayInvoice (invoices=[invoice], onPaid, onCancel)
+                   onPaid ──► openPaidDocument(unlocks[0]) ─► refresh list
+                              (more than one: toast points to Documents)
+```
+
+Every embedded `PayInvoice` passes `onCancel`, so Cancel closes or steps back
+inside the dialog instead of `window.history.back()`. Only the standalone
+`/payinvoice` route (reached from Billing → Pay Invoice, or a Home Billing row
+whose invoice locks nothing) still ends on Billing → Invoices.
 
 ---
 
