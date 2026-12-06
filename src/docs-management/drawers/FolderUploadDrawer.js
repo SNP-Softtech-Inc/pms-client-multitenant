@@ -759,6 +759,12 @@ import JSZip from "jszip";
 import { useDropzone } from "react-dropzone";
 import { accountDocsAPI } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
+import {
+  describeFileReadError,
+  findUnreadableFiles,
+  isFileReadError,
+  unreadableMessage,
+} from "../../lib/fileReadCheck";
 
 const FolderUploadDrawer = ({
   isOpen,
@@ -773,6 +779,16 @@ const FolderUploadDrawer = ({
   const [uploading, setUploading] = useState(false);
   const hiddenFileInput = useRef(null);
   const toast = useToast();
+  // Files the browser listed but would not let us read (v1.20.0,
+  // lib/fileReadCheck.js): { title, description } or null. The toast here
+  // closes after 5 seconds and shows one line, so the full explanation is
+  // kept in the drawer until the next good selection.
+  const [readWarning, setReadWarning] = useState(null);
+
+  const warnUnreadable = (warning) => {
+    setReadWarning(warning);
+    toast.warning(warning.title);
+  };
 
   const handleClick = () => {
     hiddenFileInput.current.click();
@@ -786,6 +802,7 @@ const FolderUploadDrawer = ({
       setFiles([]);
       setMessage("");
       setUploading(false);
+      setReadWarning(null);
     }
   }, [isOpen, selectedFolderForMenu]);
 
@@ -817,17 +834,45 @@ const FolderUploadDrawer = ({
     );
   };
 
-  const handleUploadFolderSelect = (e) => {
+  // Stage a selection only if the browser will let us read every file in it.
+  // Otherwise nothing from it is staged - half a folder would upload looking
+  // complete - and the person is told which files and what to do.
+  const stageIfReadable = async (incoming) => {
+    const unreadable = await findUnreadableFiles(incoming);
+    if (unreadable.length > 0) {
+      const warning = unreadableMessage(unreadable);
+      warnUnreadable({
+        ...warning,
+        description: `${warning.description} Nothing from this selection was added.`,
+      });
+      return;
+    }
+    setReadWarning(null);
+    stageItems(incoming);
+  };
+
+  const handleUploadFolderSelect = async (e) => {
     const picked = Array.from(e.target.files);
-    if (picked.length === 0) return;
-
-    stageItems(
-      picked.map((file) => ({ file, relativePath: file.webkitRelativePath })),
-    );
-
     // Let the same folder be re-picked later; without this the input keeps
     // its value and firing change again for it is not guaranteed.
     e.target.value = "";
+    if (picked.length === 0) return;
+
+    await stageIfReadable(
+      picked.map((file) => ({ file, relativePath: file.webkitRelativePath })),
+    );
+  };
+
+  // When the browser refuses a dropped item, file-selector rejects and
+  // react-dropzone passes the error here; without onError it only went to
+  // the console and the drop did nothing (v1.20.0).
+  const handleDropError = (error) => {
+    console.warn("Folder drop could not be read:", error?.name || error);
+    const { title, description } = describeFileReadError(error);
+    warnUnreadable({
+      title: isFileReadError(error) ? title : "The dropped folder could not be read",
+      description,
+    });
   };
 
   // react-dropzone's file-selector walks dropped directories for us, and
@@ -835,7 +880,8 @@ const FolderUploadDrawer = ({
   // only ever return one folder, so dropping is the only way to select several
   // at once - and it avoids the browser's directory-picker confirmation.
   const { getRootProps, isDragActive } = useDropzone({
-    onDrop: (accepted) => {
+    onError: handleDropError,
+    onDrop: async (accepted) => {
       if (uploading) return;
 
       const staged = accepted
@@ -852,7 +898,7 @@ const FolderUploadDrawer = ({
         return;
       }
 
-      stageItems(staged);
+      await stageIfReadable(staged);
     },
     noClick: true,
     noKeyboard: true,
@@ -927,6 +973,10 @@ const FolderUploadDrawer = ({
     const batches = buildBatches();
     const failed = [];
     let tooLarge = false;
+    // Folders whose files the browser refused to read while zipping.
+    const unreadableFolders = [];
+    let readError = null;
+    setReadWarning(null);
 
     try {
       for (let b = 0; b < batches.length; b++) {
@@ -954,14 +1004,29 @@ const FolderUploadDrawer = ({
         // JSZip defaults to STORE - no compression - so archives went over
         // the wire at the full size of the files. Level 3 gives most of the
         // saving on documents for a fraction of the default level 6's time.
-        const zipBlob = await zip.generateAsync(
-          {
-            type: "blob",
-            compression: "DEFLATE",
-            compressionOptions: { level: 3 },
-          },
-          (meta) => report("Compressing", meta.percent),
-        );
+        // Zipping is where the files are actually read. One can stop being
+        // readable after it was staged, and the rejection used to escape
+        // this function, ending the upload with no message (v1.20.0). Now
+        // that batch is marked failed with the reason, and the rest still go.
+        let zipBlob;
+        try {
+          zipBlob = await zip.generateAsync(
+            {
+              type: "blob",
+              compression: "DEFLATE",
+              compressionOptions: { level: 3 },
+            },
+            (meta) => report("Compressing", meta.percent),
+          );
+        } catch (err) {
+          console.warn(`Could not read files in ${batch.join(", ")}:`, err?.name || err);
+          if (isFileReadError(err)) {
+            readError = readError || err;
+            unreadableFolders.push(...batch);
+          }
+          failed.push(...batch);
+          continue;
+        }
 
         lastShown = -1;
         const onUploadProgress = (evt) => {
@@ -1000,7 +1065,14 @@ const FolderUploadDrawer = ({
 
       const uploaded = folderNames.length - failed.length;
 
-      if (failed.length > 0) {
+      if (readError) {
+        const { title, description } = describeFileReadError(readError);
+        warnUnreadable({
+          title,
+          description: `${uploaded} of ${folderNames.length} folder(s) uploaded. Could not read: ${unreadableFolders.join(", ")}. ${description}`,
+        });
+        setMessage(`Failed: ${failed.join(", ")}`);
+      } else if (failed.length > 0) {
         toast.error(
           tooLarge
             ? `Server rejected the upload as too large. ${uploaded} of ${folderNames.length} folder(s) uploaded.`
@@ -1021,8 +1093,11 @@ const FolderUploadDrawer = ({
       if (failed.length === 0) {
         onClose();
       } else {
+        // Unreadable folders are not kept: their files would fail again, and
+        // the folder has to be chosen afresh once it is somewhere readable.
+        const retry = failed.filter((name) => !unreadableFolders.includes(name));
         setFiles((prev) =>
-          prev.filter((i) => failed.includes(i.relativePath.split("/")[0])),
+          prev.filter((i) => retry.includes(i.relativePath.split("/")[0])),
         );
       }
     } finally {
@@ -1170,6 +1245,28 @@ const FolderUploadDrawer = ({
               </div>
             )}
           </div>
+
+          {/* Files the browser would not let us read (v1.20.0). Stays until
+              the next good selection or upload, so it can be read in full. */}
+          {readWarning && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="font-semibold">{readWarning.title}</p>
+                <p className="break-words">{readWarning.description}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReadWarning(null)}
+                aria-label="Dismiss"
+                className="shrink-0 rounded px-1.5 leading-none text-lg hover:bg-amber-100 dark:hover:bg-amber-900/40"
+              >
+                ×
+              </button>
+            </div>
+          )}
 
           {/* MESSAGE */}
           {message && (

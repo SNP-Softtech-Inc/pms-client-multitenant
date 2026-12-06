@@ -263,7 +263,9 @@ import React, { useEffect, useState } from "react";
 import { DocusealForm } from "@docuseal/react";
 import { esignAPI, accountDocsAPI, accountsAPI, invoiceAPI } from "../../services/api";
 import { X, Info, Maximize2, Minimize2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useAutoRefresh } from "../../hooks/useAutoRefresh";
+import PayInvoice from "../../pages/Billing/PayInvoice";
+import { previewUrl } from "../../lib/filePreview";
 
 const DocuSealMultiSigner = ({ accountId }) => {
   const [submissions, setSubmissions] = useState([]);
@@ -277,7 +279,9 @@ const DocuSealMultiSigner = ({ accountId }) => {
   // State for invoice dialog
   const [invoiceDialogOpen, setInvoiceDialogOpen] = useState(false);
   const [selectedInvoiceFile, setSelectedInvoiceFile] = useState(null);
-  
+  // PMS-38: whether the payment form is showing inside the invoice dialog.
+  const [payingInline, setPayingInline] = useState(false);
+
   // State for approval viewer
   const [openViewer, setOpenViewer] = useState(false);
   // Both document surfaces open in a boxed dialog by default. Maximising
@@ -292,7 +296,6 @@ const DocuSealMultiSigner = ({ accountId }) => {
   const [approvalLoading, setApprovalLoading] = useState(false);
 
   const targetEmail = sessionStorage.getItem("email");
-  const navigate = useNavigate();
 
   // Account state
   const [accountName, setAccountName] = useState("");
@@ -367,16 +370,30 @@ const DocuSealMultiSigner = ({ accountId }) => {
     }
   };
 
-  // Handle Pay Invoice - EXACT same as FolderTreeView
+  // PMS-38: pay inside the dialog and open the document once payment
+  // succeeds, the same as Documents (v1.6.0). This used to navigate to
+  // /payinvoice and land on the invoice list afterwards.
   const handlePayInvoice = () => {
     if (!selectedInvoiceFile?.meta?.invoices?.length) return;
-    console.log("Invoices to pay:", selectedInvoiceFile?.meta?.invoices);
-    navigate("/payinvoice", {
-      state: {
-        selectedInvoices: selectedInvoiceFile.meta.invoices,
-        accountName: accountName,
-      },
-    });
+    setPayingInline(true);
+  };
+
+  const handlePaidInline = async () => {
+    const paidFile = selectedInvoiceFile;
+    setPayingInline(false);
+    setInvoiceDialogOpen(false);
+    setSelectedInvoiceFile(null);
+
+    // Straight away, before any await, so a popup blocker does not stop it.
+    if (paidFile?.path && paidFile?.name) {
+      openDocument(paidFile.path, paidFile.name);
+    }
+
+    try {
+      await fetchFolderTree();
+    } catch (err) {
+      console.error("Failed to refresh after payment:", err);
+    }
   };
 
   // Fetch approval details - EXACT same as FolderTreeView
@@ -449,7 +466,11 @@ const DocuSealMultiSigner = ({ accountId }) => {
       const fileUrl = `${process.env.REACT_APP_FOLDER_MANAGEMENT}/uploads/accounts/${fullPath}`;
       const fileExt = fileName.split(".").pop().toLowerCase();
       const viewableExtensions = ["pdf", "jpg", "jpeg", "png", "gif", "txt"];
-      if (viewableExtensions.includes(fileExt)) {
+      // Excel and Word through the Office viewer, not a download (PMS-109).
+      const tabUrl = previewUrl(fileUrl, fileName);
+      if (tabUrl && !viewableExtensions.includes(fileExt)) {
+        window.open(tabUrl, "_blank", "noopener,noreferrer");
+      } else if (viewableExtensions.includes(fileExt)) {
         window.open(fileUrl, "_blank", "noopener,noreferrer");
       } else {
         const link = document.createElement("a");
@@ -681,11 +702,17 @@ const DocuSealMultiSigner = ({ accountId }) => {
     return { pendingSignatures, pendingApprovals };
   };
 
-  // Fetch folder tree and extract pending documents
-  const fetchFolderTree = async () => {
+  // Fetch folder tree and extract pending documents.
+  //
+  // silent (auto refresh): no spinner - the spinner replaces everything,
+  // including an open signing dialog - and a failure keeps what is shown
+  // rather than clearing it.
+  const fetchFolderTree = async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
-      setError(null);
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
       
       const res = await accountDocsAPI.clientListFoldersAndFiles(accountId);
       
@@ -725,21 +752,23 @@ const DocuSealMultiSigner = ({ accountId }) => {
           );
           
           setSubmissions(submissionsWithDetails);
-        } else {
+        } else if (!silent) {
           setError("Invalid response structure");
           setSubmissions([]);
           setPendingApprovals([]);
         }
-      } else {
+      } else if (!silent) {
         setError("Failed to fetch folder tree");
         setSubmissions([]);
         setPendingApprovals([]);
       }
     } catch (err) {
       console.error("Error fetching documents:", err);
-      setError("Error fetching documents: " + (err.message || "Unknown error"));
-      setSubmissions([]);
-      setPendingApprovals([]);
+      if (!silent) {
+        setError("Error fetching documents: " + (err.message || "Unknown error"));
+        setSubmissions([]);
+        setPendingApprovals([]);
+      }
     } finally {
       setLoading(false);
     }
@@ -752,6 +781,17 @@ const DocuSealMultiSigner = ({ accountId }) => {
       fetchAccountDetails();
     }
   }, [accountId]);
+
+  // Paused while the client is signing, viewing, paying or cancelling.
+  useAutoRefresh(() => fetchFolderTree({ silent: true }), {
+    enabled:
+      Boolean(accountId) &&
+      !dialogOpen &&
+      !cancelDialogOpen &&
+      !invoiceDialogOpen &&
+      !openViewer &&
+      !approvalLoading,
+  });
 
   // Dialog handlers
   const openSignatureDialog = (slug) => {
@@ -983,155 +1023,11 @@ const DocuSealMultiSigner = ({ accountId }) => {
           </div>
         </div>
       ) : (
-        // <div className="px-5 py-8 text-center">
-        //   <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 mb-3">
-        //     <svg className="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        //       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        //     </svg>
-        //   </div>
-        //   {/* <p className="text-sm text-gray-500">No pending actions</p> */}
-        //   {/* <p className="text-xs text-gray-400 mt-1">You're all caught up!</p> */}
-        // </div>
+        
         <div></div>
       )}
 
-      {/* Completed Signatures Section */}
-      {/* {userSubmissions.filter(s => s.completed_at).length > 0 && (
-        <div className="border-t border-gray-100 px-5 py-3">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-              Completed Signatures
-            </span>
-            <span className="ml-auto text-[10px] font-medium text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded-full">
-              {userSubmissions.filter(s => s.completed_at).length}
-            </span>
-          </div>
-          
-          <div className="flex flex-col gap-1.5">
-            {userSubmissions
-              .filter(s => s.completed_at)
-              .slice(0, 3)
-              .map((s, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-3 rounded-lg bg-gray-50 px-3.5 py-2"
-                >
-                  <div className="h-1.5 w-1.5 rounded-full bg-green-400"></div>
-                  <p className="text-[11px] text-gray-500 truncate flex-1">
-                    {s.templateName || s.fileName || "Document"}
-                  </p>
-                  <span className="text-[10px] text-gray-400">
-                    {s.completed_at ? new Date(s.completed_at).toLocaleDateString() : "Completed"}
-                  </span>
-                </div>
-              ))}
-            {userSubmissions.filter(s => s.completed_at).length > 3 && (
-              <p className="text-[10px] text-gray-400 text-center mt-1">
-                +{userSubmissions.filter(s => s.completed_at).length - 3} more
-              </p>
-            )}
-          </div>
-        </div>
-      )} */}
-
-      {/* ================= SIGNATURE DIALOG ================= */}
-      {/* {dialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4">
-          <div className="w-full max-w-6xl bg-white/90 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/30 overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200 bg-gradient-to-r from-white to-slate-50">
-              <div>
-                <h3 className="text-2xl font-bold text-slate-800">Digital Signature</h3>
-                <p className="text-sm text-slate-500 mt-1">Complete your signature process securely</p>
-              </div>
-              <button
-                onClick={handleCloseDialog}
-                className="h-11 w-11 rounded-2xl hover:bg-slate-100 flex items-center justify-center transition-all"
-              >
-                <X className="w-5 h-5 text-slate-600" />
-              </button>
-            </div>
-
-            <div className="h-[82vh] overflow-hidden bg-slate-100">
-              {selectedSlug && (
-                <div className="w-full h-full bg-white">
-                  <DocusealForm
-                    src={`https://docuseal.com/s/${selectedSlug}`}
-                    email={targetEmail}
-                    
-                    onComplete={async (data) => {
-                      console.log("Post-sign data:", data);
-
-                      try {
-                        const updateSubmitterRes = await esignAPI.updateSubmitterStatus(
-                          data.template.external_id,
-                          {
-                            submitterEmail: targetEmail,
-                            submissionId: data.submission_id,
-                          }
-                        );
-
-                        const updateData = updateSubmitterRes.data;
-
-                        if (updateData.success) {
-                          console.log("✅ Document replaced with latest signature");
-
-                          const doc = submissions.find(
-                            s => s.esignRequestId === data.template.external_id
-                          );
-
-                          if (updateData.allCompleted) {
-                            console.log("🎉 All submitters have completed signing!");
-
-                            const fullPath = decodeURIComponent(
-                              updateData.esignRecord.fileUrl.split("/uploads/accounts/")[1]
-                            );
-
-                            console.log("Full file path:", fullPath);
-
-                            await updateStatus(
-                              { path: fullPath },
-                              "signStatus",
-                              "signatureCompleted",
-                              null,
-                              null,
-                              accountName
-                            );
-
-                            await esignAPI.notifyAdmin({
-                              clientName: targetEmail,
-                              documentName: doc?.name || "Document",
-                              message: "All parties have completed signing",
-                              accountId: accountId,
-                            });
-
-                            alert("All signatures completed! Document has been fully executed.");
-                          } else {
-                            console.log(
-                              `✅ You have signed. Waiting for ${updateData.pendingCount} more signer(s).`
-                            );
-
-                            alert(
-                              `Thank you for signing! Waiting for ${updateData.pendingCount} more signer(s) to complete.`
-                            );
-                          }
-                        } else {
-                          alert("Error updating signature status.");
-                        }
-                      } catch (err) {
-                        console.error("Error handling post-sign actions", err);
-                        alert("Error while updating sign status.");
-                      }
-
-                      handleCloseDialog();
-                      fetchFolderTree();
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )} */}
+      
 {dialogOpen && (
   <div
     className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md ${
@@ -1173,85 +1069,11 @@ const DocuSealMultiSigner = ({ accountId }) => {
         </div>
       </div>
 
-      {/* Content - scrollable */}
-      {/* The grey gutter and the 600px floor both read as padding around the
-          document. The form now gets the whole remaining height instead of
-          sitting letterboxed inside it. */}
+     
       <div className="flex-1 overflow-auto bg-white min-h-0">
         {selectedSlug && (
           <div className="h-full w-full bg-white">
-            {/* <DocusealForm
-                    src={`https://docuseal.com/s/${selectedSlug}`}
-                    email={targetEmail}
-                    
-                    onComplete={async (data) => {
-                      console.log("Post-sign data:", data);
-
-                      try {
-                        const updateSubmitterRes = await esignAPI.updateSubmitterStatus(
-                          data.template.external_id,
-                          {
-                            submitterEmail: targetEmail,
-                            submissionId: data.submission_id,
-                          }
-                        );
-
-                        const updateData = updateSubmitterRes.data;
-
-                        if (updateData.success) {
-                          console.log("✅ Document replaced with latest signature");
-
-                          const doc = submissions.find(
-                            s => s.esignRequestId === data.template.external_id
-                          );
-
-                          if (updateData.allCompleted) {
-                            console.log("🎉 All submitters have completed signing!");
-
-                            const fullPath = decodeURIComponent(
-                              updateData.esignRecord.fileUrl.split("/uploads/accounts/")[1]
-                            );
-
-                            console.log("Full file path:", fullPath);
-
-                            await updateStatus(
-                              { path: fullPath },
-                              "signStatus",
-                              "signatureCompleted",
-                              null,
-                              null,
-                              accountName
-                            );
-
-                            await esignAPI.notifyAdmin({
-                              clientName: targetEmail,
-                              documentName: doc?.name || "Document",
-                              message: "All parties have completed signing",
-                              accountId: accountId,
-                            });
-
-                            alert("All signatures completed! Document has been fully executed.");
-                          } else {
-                            console.log(
-                              `✅ You have signed. Waiting for ${updateData.pendingCount} more signer(s).`
-                            );
-
-                            alert(
-                              `Thank you for signing! Waiting for ${updateData.pendingCount} more signer(s) to complete.`
-                            );
-                          }
-                        } else {
-                          alert("Error updating signature status.");
-                        }
-                      } catch (err) {
-                        console.error("Error handling post-sign actions", err);
-                        alert("Error while updating sign status.");
-                      }
-
-                      handleCloseDialog();
-                      fetchFolderTree();
-                    }}
-                  /> */}
+            
                    <DocusealForm
                     src={`https://docuseal.com/s/${selectedSlug}`}
                     email={targetEmail}
@@ -1489,7 +1311,10 @@ const DocuSealMultiSigner = ({ accountId }) => {
                   <p className="text-sm text-slate-500 mt-1">Review associated invoice information</p>
                 </div>
                 <button
-                  onClick={() => setInvoiceDialogOpen(false)}
+                  onClick={() => {
+                    setInvoiceDialogOpen(false);
+                    setPayingInline(false);
+                  }}
                   className="h-11 w-11 rounded-2xl hover:bg-slate-100 flex items-center justify-center transition-all"
                 >
                   <X className="w-5 h-5 text-slate-600" />
@@ -1528,14 +1353,29 @@ const DocuSealMultiSigner = ({ accountId }) => {
               )}
             </div>
 
+            {/* PMS-38: payment happens here, then the document opens. */}
+            {payingInline && (
+              <div className="max-h-[60vh] overflow-y-auto border-t border-slate-200 px-2 py-2">
+                <PayInvoice
+                  invoices={selectedInvoiceFile?.meta?.invoices || []}
+                  accountName={accountName}
+                  onPaid={handlePaidInline}
+                  onCancel={() => setPayingInline(false)}
+                />
+              </div>
+            )}
+
             <div className="flex justify-end gap-3 px-6 py-5 border-t border-slate-200 bg-slate-50">
               <button
                 className="h-11 px-5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-medium transition-all"
-                onClick={() => setInvoiceDialogOpen(false)}
+                onClick={() => {
+                  setInvoiceDialogOpen(false);
+                  setPayingInline(false);
+                }}
               >
                 Close
               </button>
-              {selectedInvoiceFile?.meta?.invoices?.length > 0 && (
+              {!payingInline && selectedInvoiceFile?.meta?.invoices?.length > 0 && (
                 <button
                   className="h-11 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-medium transition-all shadow-lg"
                   onClick={handlePayInvoice}

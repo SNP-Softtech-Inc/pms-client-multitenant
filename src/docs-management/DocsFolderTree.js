@@ -13,7 +13,16 @@ import {
   FolderOpen as FolderOpenIcon,
 } from "lucide-react";
 import { EllipsisVertical, Info, TriangleAlert } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useHref, useSearchParams } from "react-router-dom";
+import { useAutoRefresh } from "../hooks/useAutoRefresh";
+import {
+  isPlainLeftClick,
+  ancestorPaths,
+  withQuery,
+  opensDirectly,
+} from "../lib/recordLinks";
+import { previewUrl } from "../lib/filePreview";
+import { keepIfSame, QUICK_INTERVAL_MS } from "../lib/autoRefresh";
 import FileUploadDrawer from "./drawers/FileUploadDrawer";
 import CreteFolderDrawer from "./drawers/CreteFolderDrawer";
 import FolderUploadDrawer from "./drawers/FolderUploadDrawer";
@@ -69,6 +78,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "../components/ui/tooltip";
+
 const DocsFolderTree = () => {
   const [accountId, setAccountId] = useState(
     sessionStorage.getItem("accountId"),
@@ -94,6 +104,33 @@ const DocsFolderTree = () => {
     const [moveDrawerOpen, setMoveDrawerOpen] = useState(null);
     const [selectedItemForPopover, setSelectedItemForPopover] = useState(null);
     const [folderTree, setFolderTree] = useState([]);
+
+    // PMS-109: folders and files are real links, so the browser offers
+    // "Open link in new tab / window". A folder link is this page with
+    // ?folder=<path>; the page then opens that folder and every folder above
+    // it, once the tree has loaded.
+    const documentsHref = useHref("/document");
+    const [searchParams] = useSearchParams();
+    const linkedFolder = searchParams.get("folder");
+    const folderLinkApplied = React.useRef(false);
+    useEffect(() => {
+      if (!linkedFolder || folderLinkApplied.current || !folderTree.length) return;
+      folderLinkApplied.current = true;
+      setExpandedFolders((prev) => {
+        const next = { ...prev };
+        ancestorPaths(linkedFolder).forEach((p) => {
+          next[p] = true;
+        });
+        return next;
+      });
+      setTimeout(() => {
+        const row = Array.from(document.querySelectorAll("tr[data-doc-path]")).find(
+          (el) => el.getAttribute("data-doc-path") === linkedFolder,
+        );
+        if (row) row.scrollIntoView({ block: "center", behavior: "smooth" });
+      }, 300);
+    }, [linkedFolder, folderTree]);
+
     const [openViewer, setOpenViewer] = useState(false);
     // Full-screen toggle for the document preview. Resets on close so the
     // next document opens at the normal size.
@@ -284,9 +321,16 @@ const DocsFolderTree = () => {
       updateStatus(item, "readStatus", newValue);
     };
 
-    const SIGN_STATUSES = [
+    // const SIGN_STATUSES = [
+    //   "sendForSignature",
+    //   "pendingSignature",
+    //   "signatureCompleted",
+    // ];
+
+        const SIGN_STATUSES = [
       "sendForSignature",
       "pendingSignature",
+      "partiallySigned",
       "signatureCompleted",
     ];
     const APPROVAL_STATUSES = [
@@ -380,14 +424,31 @@ const DocsFolderTree = () => {
         const data = res.data;
         console.log("Bulk trash response:", data);
         if (data.success) {
-          toast.success(
-            `${data.trashedItems.length} item(s) moved to trash successfully`,
-          );
-          if (data.failedItems?.length > 0) {
-            toast.warning(`${data.failedItems.length} item(s) failed`);
-            console.log("Failed trash items:", data.failedItems);
+          // The endpoint answers success:true whenever it ran at all, so the
+          // two arrays are the only honest signal. Report each one on its own
+          // terms instead of always claiming a success.
+          const trashed = data.trashedItems?.length ?? 0;
+          const failed = data.failedItems ?? [];
+
+          if (trashed > 0) {
+            toast.success(`${trashed} item(s) moved to trash`);
           }
-          setSelectedItems(new Set());
+
+          if (failed.length > 0) {
+            // Show the server's reason - "Not found", a missing .meta.json -
+            // rather than a bare count no one can act on.
+            const reason = failed[0]?.error ? ` (${failed[0].error})` : "";
+            const message = `${failed.length} item(s) could not be moved to trash${reason}`;
+            if (trashed > 0) toast.warning(message);
+            else toast.error(message);
+            console.log("Failed trash items:", failed);
+          }
+
+          // Keep the failures selected so they can be retried; drop the rest.
+          const failedPaths = new Set(failed.map((f) => f.path));
+          setSelectedItems(
+            new Set([...selectedItems].filter((path) => failedPaths.has(path))),
+          );
           fetchFolderTree(accountId);
         } else {
           toast.error(data.message || "Failed to trash items");
@@ -400,36 +461,7 @@ const DocsFolderTree = () => {
       }
     };
 
-    // const handleBulkDownload = async () => {
-    //   if (selectedItems.size === 0) {
-    //     toast.warning("Please select items to download");
-    //     return;
-    //   }
-    //   setBulkOperationLoading(true);
-    //   try {
-    //     const paths = Array.from(selectedItems);
-    //     const res = await accountDocsAPI.downloadItems({
-    //       paths,
-    //       accountId,
-    //       accountName,
-    //     });
-    //     const blob = res.data;
-    //     const url = window.URL.createObjectURL(blob);
-    //     const a = document.createElement("a");
-    //     a.href = url;
-    //     a.download = `selected_items_${Date.now()}.zip`;
-    //     document.body.appendChild(a);
-    //     a.click();
-    //     a.remove();
-    //     window.URL.revokeObjectURL(url);
-    //     toast.success("Download started");
-    //   } catch (err) {
-    //     console.error("Bulk download error:", err);
-    //     toast.error("Failed to download items");
-    //   } finally {
-    //     setBulkOperationLoading(false);
-    //   }
-    // };
+  
 
 
     const handleBulkDownload = async () => {
@@ -552,7 +584,9 @@ const DocsFolderTree = () => {
         }
       } catch (err) {
         console.error("Error trashing item:", err);
-        toast.error("Error moving item to trash");
+        toast.error(
+          err?.response?.data?.message || "Error moving item to trash",
+        );
       }
       handleMenuClose();
     };
@@ -720,84 +754,149 @@ const DocsFolderTree = () => {
           fetApprovalDetails(meta.approvalId);
           return;
         }
-        if (meta.esignRequestId && meta.signStatus === "pendingSignature") {
+        // if (meta.esignRequestId && meta.signStatus === "pendingSignature") {
+        //   try {
+        //     const response = await esignAPI.getSignatureById(
+        //       meta.esignRequestId,
+        //     );
+
+        //     const result = response.data;
+        //     // console.log("Signature details:", result);
+
+        //     const submission = result;
+
+        //     if (
+        //       !submission.submitters ||
+        //       !Array.isArray(submission.submitters)
+        //     ) {
+        //       console.error("No submitters array found in response");
+        //       alert("Error loading signature request: Invalid data structure");
+        //       return;
+        //     }
+
+        //     const matchingSubmitters = submission.submitters
+        //       .map((s) => ({
+        //         slug: s.slug,
+        //         email: s.email,
+        //         submissionId: s.submission_id,
+        //         templateName: s.name,
+        //         createdAt: submission.createdAt,
+        //         fileUrl: submission.fileUrl,
+        //         externalId: submission.externalId,
+        //         submissionData: submission,
+        //         status: s.status,
+        //         completed_at: s.completed_at,
+        //         role: s.role,
+        //         allCompleted: submission.submitters.every(
+        //           (submitter) =>
+        //             submitter.status === "completed" ||
+        //             submitter.completed_at !== null,
+        //         ),
+        //       }))
+        //       .filter((s) => s.email === targetEmail && !s.completed_at);
+
+        //     console.log("Matching Submitters:", matchingSubmitters);
+
+        //     if (matchingSubmitters.length > 0) {
+        //       const firstSlug = matchingSubmitters[0].slug;
+        //       // console.log("Opening signature dialog with slug:", firstSlug);
+        //       openSignatureDialog(firstSlug);
+        //     } else {
+        //       const userSubmitters = submission.submitters.filter(
+        //         (s) => s.email === targetEmail,
+        //       );
+
+        //       if (userSubmitters.length > 0) {
+        //         const completedSubmitter = userSubmitters[0];
+
+        //         if (completedSubmitter.completed_at) {
+        //           alert("You have already signed this document.");
+
+        //           setTimeout(() => {
+        //             openDocument(fullPath, fileName);
+        //           }, 500);
+        //         } else {
+        //           alert(
+        //             "You are not authorized to sign this document at this time.",
+        //           );
+        //         }
+        //       } else {
+        //         alert("You are not listed as a signer for this document.");
+        //       }
+        //     }
+        //   } catch (error) {
+        //     console.error("Error fetching signature details:", error);
+        //     alert("Error loading signature request.");
+        //   }
+
+        //   return;
+        // }
+        const SIGNABLE_STATUSES = ["pendingSignature", "partiallySigned"];
+        if (meta.esignRequestId && SIGNABLE_STATUSES.includes(meta.signStatus)) {
+          const currentEmail = (targetEmail || "").trim().toLowerCase();
+          const pendingNames = (meta.signers || [])
+            .filter((s) => !s.signed)
+            .map((s) => (s.name || s.email || "").replace(/\s+/g, " ").trim());
+
+          if (!currentEmail) {
+            alert("Your session email is missing. Please log in again.");
+            return;
+          }
+
           try {
             const response = await esignAPI.getSignatureById(
               meta.esignRequestId,
             );
+            const submission = response.data;
+            console.log("Esign submission:", submission);
 
-            const result = response.data;
-            // console.log("Signature details:", result);
-
-            const submission = result;
-
-            if (
-              !submission.submitters ||
-              !Array.isArray(submission.submitters)
-            ) {
-              console.error("No submitters array found in response");
+            if (!Array.isArray(submission?.submitters)) {
               alert("Error loading signature request: Invalid data structure");
               return;
             }
 
-            const matchingSubmitters = submission.submitters
-              .map((s) => ({
-                slug: s.slug,
-                email: s.email,
-                submissionId: s.submission_id,
-                templateName: s.name,
-                createdAt: submission.createdAt,
-                fileUrl: submission.fileUrl,
-                externalId: submission.externalId,
-                submissionData: submission,
-                status: s.status,
-                completed_at: s.completed_at,
-                role: s.role,
-                allCompleted: submission.submitters.every(
-                  (submitter) =>
-                    submitter.status === "completed" ||
-                    submitter.completed_at !== null,
-                ),
-              }))
-              .filter((s) => s.email === targetEmail && !s.completed_at);
+            const mySubmitter = submission.submitters.find(
+              (s) => (s.email || "").trim().toLowerCase() === currentEmail,
+            );
 
-            console.log("Matching Submitters:", matchingSubmitters);
-
-            if (matchingSubmitters.length > 0) {
-              const firstSlug = matchingSubmitters[0].slug;
-              // console.log("Opening signature dialog with slug:", firstSlug);
-              openSignatureDialog(firstSlug);
-            } else {
-              const userSubmitters = submission.submitters.filter(
-                (s) => s.email === targetEmail,
+            // Not a signer on this document
+            if (!mySubmitter) {
+              alert(
+                pendingNames.length
+                  ? `You are not a signer on this document.\nWaiting for: ${pendingNames.join(", ")}`
+                  : "You are not listed as a signer for this document.",
               );
-
-              if (userSubmitters.length > 0) {
-                const completedSubmitter = userSubmitters[0];
-
-                if (completedSubmitter.completed_at) {
-                  alert("You have already signed this document.");
-
-                  setTimeout(() => {
-                    openDocument(fullPath, fileName);
-                  }, 500);
-                } else {
-                  alert(
-                    "You are not authorized to sign this document at this time.",
-                  );
-                }
-              } else {
-                alert("You are not listed as a signer for this document.");
-              }
+              return;
             }
+
+            // Logged-in signer has NOT signed yet -> open their form
+            if (!mySubmitter.completed_at && mySubmitter.status !== "completed") {
+              if (!mySubmitter.slug) {
+                alert("Signing link not found for your signer record.");
+                return;
+              }
+              openSignatureDialog(mySubmitter.slug);
+              return;
+            }
+
+            // Logged-in signer already signed -> show who is pending, open doc
+            const othersPending = pendingNames.filter(
+              (n) =>
+                n.toLowerCase() !==
+                (mySubmitter.name || "").replace(/\s+/g, " ").trim().toLowerCase(),
+            );
+            alert(
+              othersPending.length
+                ? `You have already signed this document.\nWaiting for: ${othersPending.join(", ")}`
+                : "You have already signed this document.",
+            );
+            setTimeout(() => openDocument(fullPath, fileName), 300);
           } catch (error) {
             console.error("Error fetching signature details:", error);
             alert("Error loading signature request.");
           }
-
           return;
         }
-
         // A sealed document is still readable. The seal exists to stop the
         // client changing or removing it - renaming, moving, deleting and
         // uploading into it all remain blocked below and in the row menu.
@@ -833,7 +932,21 @@ const DocsFolderTree = () => {
           document.body.removeChild(link);
         };
 
-        if (viewableExtensions.includes(fileExt)) {
+        // PMS-109: Excel and Word open in Microsoft's Office viewer rather
+        // than downloading; previewUrl is null for files no tab can show.
+        const tabUrl = previewUrl(fileUrl, fileName);
+        if (tabUrl && !viewableExtensions.includes(fileExt)) {
+          const officeWindow = window.open(tabUrl, "_blank");
+          if (officeWindow) {
+            try {
+              officeWindow.opener = null;
+            } catch {
+              // Cross-origin tabs will not allow this; nothing to do.
+            }
+          } else {
+            downloadInstead();
+          }
+        } else if (viewableExtensions.includes(fileExt)) {
           // A tab opened outside a click - after a payment completes, say -
           // can be refused by the popup blocker, and silently doing nothing
           // is what made the document appear not to open at all. So the
@@ -977,12 +1090,17 @@ const DocsFolderTree = () => {
       canceledApproval: "canceledApproval",
       approvalCompleted: "Approval Completed",
     };
-    const statusTextMap = {
+    // const statusTextMap = {
+    //   sendForSignature: "Send for Sign",
+    //   pendingSignature: "Waiting for Signature",
+    //   signatureCompleted: "Signature Received",
+    // };
+       const statusTextMap = {
       sendForSignature: "Send for Sign",
       pendingSignature: "Waiting for Signature",
+      partiallySigned: "Partially Signed",
       signatureCompleted: "Signature Received",
     };
-
     const formatUploadedAt = (dateValue) => {
       if (!dateValue) return "";
       if (
@@ -1016,23 +1134,78 @@ const DocsFolderTree = () => {
     const getStatusChip = (meta, isFolder) => {
       if (isFolder) return null;
       const chips = [];
-      if (SIGN_STATUSES.includes(meta.signStatus)) {
+      // if (SIGN_STATUSES.includes(meta.signStatus)) {
+      //   let color = "gray";
+      //   if (meta.signStatus === "pendingSignature") color = "orange";
+      //   if (meta.signStatus === "signatureCompleted") color = "green";
+      //   chips.push(
+      //     <span
+      //       key="signChip"
+      //       className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${
+      //         color === "orange"
+      //           ? "border-orange-500 text-orange-700 bg-orange-50"
+      //           : color === "green"
+      //             ? "border-green-500 text-green-700 bg-green-50"
+      //             : "border-gray-500 text-gray-700 bg-gray-50"
+      //       }`}
+      //     >
+      //       {statusTextMap[meta.signStatus]}
+      //     </span>,
+      //   );
+      // }
+            if (SIGN_STATUSES.includes(meta.signStatus)) {
         let color = "gray";
+        let signText = statusTextMap[meta.signStatus];
         if (meta.signStatus === "pendingSignature") color = "orange";
         if (meta.signStatus === "signatureCompleted") color = "green";
+
+        const signers = Array.isArray(meta.signers) ? meta.signers : [];
+
+        if (meta.signStatus === "partiallySigned") {
+          color = "blue";
+          const signedCount =
+            meta.signedCount ?? signers.filter((s) => s.signed).length;
+          const totalSigners = meta.totalSigners ?? signers.length;
+          signText = `Partially Signed (${signedCount}/${totalSigners})`;
+        }
+
         chips.push(
-          <span
+          <div
             key="signChip"
-            className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${
-              color === "orange"
-                ? "border-orange-500 text-orange-700 bg-orange-50"
-                : color === "green"
-                  ? "border-green-500 text-green-700 bg-green-50"
-                  : "border-gray-500 text-gray-700 bg-gray-50"
-            }`}
+            style={{ display: "flex", flexDirection: "column", gap: 4 }}
           >
-            {statusTextMap[meta.signStatus]}
-          </span>,
+            <span
+              className={`inline-flex w-fit items-center px-2 py-0.5 rounded text-xs font-medium border whitespace-nowrap ${
+                color === "orange"
+                  ? "border-orange-500 text-orange-700 bg-orange-50"
+                  : color === "green"
+                    ? "border-green-500 text-green-700 bg-green-50"
+                    : color === "blue"
+                      ? "border-blue-500 text-blue-700 bg-blue-50"
+                      : "border-gray-500 text-gray-700 bg-gray-50"
+              }`}
+            >
+              {signText}
+            </span>
+
+            {meta.signStatus === "partiallySigned" &&
+              signers.map((s, idx) => (
+                <span
+                  key={s.email || idx}
+                  title={s.email}
+                  style={{
+                    fontSize: 11,
+                    fontWeight: s.signed ? 400 : 600,
+                    color: s.signed ? "#15803d" : "#c2410c",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {s.signed ? "✓" : "⏳"}{" "}
+                  {(s.name || s.email || "").replace(/\s+/g, " ").trim()}
+                  {s.signed ? " – Signed" : " – Not signed yet"}
+                </span>
+              ))}
+          </div>,
         );
       }
       if (APPROVAL_STATUSES.includes(meta.authStatus)) {
@@ -1095,7 +1268,8 @@ const DocsFolderTree = () => {
         );
       }
       if (chips.length === 0) return null;
-      return <div className="flex gap-1">{chips}</div>;
+      // return <div className="flex gap-1">{chips}</div>;
+            return <div className="flex flex-wrap items-start gap-1">{chips}</div>;
     };
 
     const findNewSystemTag = (item) => {
@@ -1132,16 +1306,22 @@ const DocsFolderTree = () => {
         // rename, move and delete below do not.
         const isLocked = item.meta?.readOnly === true;
         return [
-          {
-            // Opening a document previously meant clicking the row, which
-            // takes over the current page. This gives an explicit way to
-            // send it to its own tab and keep what you were looking at.
-            name: "Open in New Tab",
-            icon: ArrowTopRightOnSquareIcon,
-            action: "openInNewTab",
-            color: "text-blue-600",
-          },
-          { separator: true },
+          // Opening a document previously meant clicking the row, which
+          // takes over the current page. This gives an explicit way to
+          // send it to its own tab and keep what you were looking at.
+          // Not offered while payment, approval or a signature must come
+          // first (PMS-109): it opened an invoice-locked file unpaid.
+          ...(opensDirectly(item.meta)
+            ? [
+                {
+                  name: "Open in New Tab",
+                  icon: ArrowTopRightOnSquareIcon,
+                  action: "openInNewTab",
+                  color: "text-blue-600",
+                },
+                { separator: true },
+              ]
+            : []),
           {
             name: "Rename",
             icon: PencilIcon,
@@ -1401,10 +1581,49 @@ const DocsFolderTree = () => {
 
         const inheritedNewTag = isFolder ? findNewSystemTag(item) : null;
 
+        // PMS-109: real links for the browser's "Open in new tab / window".
+        // A file waiting on payment, approval or a signature gets none - its
+        // click shows that step first, and a link would go round it. Nor does
+        // a file no tab can show (a .zip, say), which can only download.
+        const fileHref =
+          !isFolder && opensDirectly(meta)
+            ? previewUrl(
+                `${process.env.REACT_APP_FOLDER_MANAGEMENT}/uploads/accounts/${fullPath}`,
+                item.name,
+              )
+            : null;
+        const folderHref = isFolder
+          ? withQuery(documentsHref, "folder", fullPath)
+          : null;
+
+        // A plain click stays this page's own; any other click on a link
+        // (Ctrl/Cmd/Shift, middle button) is the browser's.
+        const handleFileLinkClick = (e) => {
+          e.stopPropagation();
+          if (!isPlainLeftClick(e)) {
+            // Opened elsewhere by the browser: still record the view.
+            accountDocsAPI
+              .viewDocument({ filePath: fullPath, accountId, accountName })
+              .catch(() => {});
+            return;
+          }
+          e.preventDefault();
+          handleSafeFileClick();
+        };
+        const handleFolderLinkClick = (e) => {
+          if (isPlainLeftClick(e)) {
+            // The surrounding element toggles the folder.
+            e.preventDefault();
+            return;
+          }
+          e.stopPropagation();
+        };
+
         return (
           <React.Fragment key={fullPath}>
             {/* ROW */}
             <tr
+              data-doc-path={fullPath}
               className={`
             group transition-all duration-200
             border-b border-slate-100
@@ -1510,14 +1729,16 @@ const DocsFolderTree = () => {
                         className="flex items-center flex-wrap gap-2"
                         onClick={() => toggleFolder(fullPath, meta.readOnly)}
                       >
-                        <span
+                        <a
+                          href={folderHref}
+                          onClick={handleFolderLinkClick}
                           className={`
                         text-sm font-semibold tracking-tight
-                        ${meta.readOnly ? "text-slate-400" : "text-slate-700"}
+                        text-slate-700 no-underline
                       `}
                         >
                           {item.name}
-                        </span>
+                        </a>
 
                         {/* TAG */}
                         {inheritedNewTag && (
@@ -1536,18 +1757,24 @@ const DocsFolderTree = () => {
                           </span>
                         )}
 
-                        {/* LOCK */}
+                        {/* SEALED */}
+                        {/* Was "Locked" in red, which reads as an error and no
+                            longer matches the admin, where the same state is a
+                            blue "Sealed" chip. A seal is a status, not a
+                            failure - the client can still read the document,
+                            just not change it. */}
                         {meta.readOnly && (
                           <span
+                            title="Sealed - view only"
                             className="
                           inline-flex items-center
-                          px-2 py-0.5 rounded-full
-                          bg-red-50 text-red-600
-                          border border-red-200
+                          px-2 py-0.5 rounded-md
                           text-[10px] font-semibold
+                          text-white shadow-sm
                         "
+                            style={{ backgroundColor: "#1976D3" }}
                           >
-                            Locked
+                            Sealed
                           </span>
                         )}
                       </div>
@@ -1569,21 +1796,52 @@ const DocsFolderTree = () => {
 
                       {/* FILE DETAILS */}
                       <div className="flex flex-col gap-1">
-                        <span
-                          className={`
+                        {fileHref ? (
+                          <a
+                            href={fileHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={handleFileLinkClick}
+                            className={`
+                        text-sm font-medium transition-all no-underline
+                        ${"text-blue-700 hover:text-blue-800"}
+                      `}
+                          >
+                            {item.name}
+                          </a>
+                        ) : (
+                          <span
+                            className={`
                         text-sm font-medium transition-all
                         ${"text-blue-700 hover:text-blue-800"}
                       `}
-                          onClick={handleSafeFileClick}
-                          style={{
-                            cursor: meta.readOnly ? "not-allowed" : "pointer",
-                          }}
-                        >
-                          {item.name}
-                        </span>
+                            onClick={handleSafeFileClick}
+                            style={{ cursor: "pointer" }}
+                          >
+                            {item.name}
+                          </span>
+                        )}
 
                         {/* TAGS */}
                         <div className="flex flex-wrap gap-1">
+                          {/* Files carried no sealed marker at all, so a sealed
+                              document was indistinguishable from any other once
+                              the greyed-out styling was removed in v1.13.0. */}
+                          {meta.readOnly && (
+                            <span
+                              title="Sealed - view only"
+                              className="
+                              inline-flex items-center
+                              px-2 py-0.5 rounded-md
+                              text-[10px] font-semibold
+                              text-white shadow-sm
+                            "
+                              style={{ backgroundColor: "#1976D3" }}
+                            >
+                              Sealed
+                            </span>
+                          )}
+
                           {meta.newTags?.map((tag, index) => (
                             <span
                               key={index}
@@ -1653,37 +1911,12 @@ const DocsFolderTree = () => {
               {/* ACTIONS */}
 
               <td className="px-5 py-4 text-right align-middle">
-                {/* "Open in New Tab" already exists in the menu below, but it
-                    is three clicks deep and easy to miss - which is why it kept
-                    being reported as absent. This puts it on the row itself for
-                    files, alongside the menu rather than instead of it.
-                    Disabled for a locked file, matching the menu entry and the
-                    row click, neither of which will open one. */}
+                {/* PMS-109: the row's "Open in new tab" arrow is gone, as QA
+                    asked - the file and folder names are links now, so the
+                    browser's right-click offers it, and the menu below still
+                    has "Open in New Tab". (The arrow also opened files still
+                    locked behind an invoice; the links do not.) */}
                 <div className="inline-flex items-center gap-1">
-                  {item.type === "file" && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openDocument(fullPath, item.name);
-                      }}
-                      title="Open in new tab"
-                      aria-label="Open in new tab"
-                      className="
-                        h-10 w-10 rounded-xl
-                        hover:bg-white hover:shadow-md
-                        border border-transparent
-                        hover:border-slate-200
-                        transition-all duration-200
-                        inline-flex items-center justify-center
-                        opacity-70 group-hover:opacity-100
-                        disabled:cursor-not-allowed disabled:opacity-30
-                      "
-                    >
-                      <ArrowTopRightOnSquareIcon className="w-5 h-5 text-blue-600" />
-                    </button>
-                  )}
-
                 {!hideMenu && (
                   <Popover className="relative">
                     {({ open, close }) => (
@@ -1845,6 +2078,37 @@ const DocsFolderTree = () => {
         );
       });
     };
+
+    // Auto refresh. Lives here, in the inner component, and only ever sets
+    // the tree: any outer state change (setError, a toast) remounts this
+    // component and wipes what the client has open. A failed refresh keeps
+    // the tree as it is. Paused while anything is open or in progress.
+    const refreshTreeQuietly = async () => {
+      const res = await accountDocsAPI.clientListFoldersAndFiles(accountId);
+      // keepIfSame: a tick that finds nothing new does not re-render.
+      if (res.data?.contents) setFolderTree(keepIfSame(res.data.contents));
+    };
+
+    useAutoRefresh(refreshTreeQuietly, {
+      // Every 5 seconds rather than 30: a document the firm uploads should
+      // show up here almost at once.
+      intervalMs: QUICK_INTERVAL_MS,
+      enabled:
+        Boolean(accountId) &&
+        !dialogOpen &&
+        !cancelDialogOpen &&
+        !invoiceDialogOpen &&
+        !payingInline &&
+        !openViewer &&
+        !menuAnchorEl &&
+        !newFolderDrawerOpen &&
+        !folderUploaDrawerOpen &&
+        !renameDrawer &&
+        !fileUploadDrawerOpen &&
+        !moveDrawerOpen &&
+        !bulkMoveDrawerOpen &&
+        !bulkOperationLoading,
+    });
 
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100 p-6">
@@ -2513,6 +2777,7 @@ const DocsFolderTree = () => {
                     invoices={selectedInvoiceFile?.meta?.invoices || []}
                     accountName={accountName}
                     onPaid={handlePaidInline}
+                    onCancel={() => setPayingInline(false)}
                   />
                 </div>
               )}
