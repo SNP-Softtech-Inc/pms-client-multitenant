@@ -1594,6 +1594,9 @@ export const invoiceAPI = {
   getInvoicePdf: (id) =>
     invoiceApi.get(`/account/invoicelist/invoice/${id}/pdf`, { responseType: "blob" }),
 
+  // Go-live #7: the firm's payment links (enabled ones only).
+  getPaymentOptions: () => invoiceApi.get("/account/invoicelist/payment-options/public"),
+
   getNextInvoiceNumber: () =>
     invoiceApi.get("/account/invoicelist/next-invoice-number"),
 
