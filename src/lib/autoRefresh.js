@@ -1,3 +1,4 @@
+import logger from "./logger";
 // src/lib/autoRefresh.js
 //
 // Keep a screen's server data current without the user pressing reload.
@@ -83,7 +84,7 @@ export const startAutoRefresh = (
       await refresh(reason);
     } catch (error) {
       // The screen keeps what it already shows; the next tick tries again.
-      console.warn("Auto refresh failed:", error?.message || error);
+      logger.warn("Auto refresh failed:", error?.message || error);
     } finally {
       running = false;
     }

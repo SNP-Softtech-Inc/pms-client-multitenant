@@ -21,6 +21,7 @@ import { MoreVertical, Receipt, CreditCard } from "lucide-react";
 
 import { invoiceAPI, accountsAPI } from '../../services/api'
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
+import logger from "../../lib/logger";
 const Payment = () => {
       const [accountId] = useState(sessionStorage.getItem("accountId"));
     const [account, setAccount] = useState(null);
@@ -42,7 +43,7 @@ const [accountLoading, setAccountLoading] = useState(false);
 
       setPayments(res.data.payments || []);
     } catch (err) {
-      console.log(err);
+      logger.log(err);
     } finally {
       setLoading(false);
     }
@@ -75,7 +76,7 @@ const [accountLoading, setAccountLoading] = useState(false);
               invoiceStatus: "Overdue",
             };
           } catch (err) {
-            console.error(err);
+            logger.error(err);
           }
         }
 
@@ -85,7 +86,7 @@ const [accountLoading, setAccountLoading] = useState(false);
 
     setAccountInvoicesData(updatedInvoices);
   } catch (err) {
-    console.log(err);
+    logger.log(err);
   } finally {
     setInvoiceLoading(false);
   }
@@ -101,7 +102,7 @@ const fetchAccount = async () => {
 
     setAccount(res.data);
   } catch (err) {
-    console.log(err);
+    logger.log(err);
   } finally {
     setAccountLoading(false);
   }

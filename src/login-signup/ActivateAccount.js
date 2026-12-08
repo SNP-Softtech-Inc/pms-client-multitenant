@@ -288,6 +288,7 @@ import {
 
 import { contactsAPI } from "../services/api";
 import { useToast } from "../hooks/useToast";
+import logger from "../lib/logger";
 
 const UpdatePassword = () => {
   const { token } = useParams();
@@ -326,10 +327,9 @@ const toast=useToast();
     try {
       const { data } = await contactsAPI.verifyActivationToken(token);
       setContactInfo(data.contact);
-      console.log("token details",data)
       setError("");
     } catch (err) {
-      console.error(err);
+      logger.error(err);
       setError("Invalid or expired activation link. Please request a new one.");
     } finally {
       setVerifying(false);
@@ -401,7 +401,7 @@ const toast=useToast();
         navigate("/login");
       }, 2000);
     } catch (err) {
-      console.error(err);
+      logger.error(err);
       setError(
         err.response?.data?.error ||
           "Failed to activate account. Try again."

@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { chatAPI } from "../../services/api"; // ✅ use your API
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { MessageSquare, ArrowRight } from "lucide-react";
+import logger from "../../lib/logger";
 
 const ChatsList = ({ accountId }) => {
   const [chats, setChats] = useState([]);
@@ -20,7 +21,7 @@ const ChatsList = ({ accountId }) => {
       const response = await chatAPI.getUnreadMessages(accountId, "Admin");
       setChats(response.data.chats || []);
     } catch (error) {
-      console.error("Error fetching unread chats:", error);
+      logger.error("Error fetching unread chats:", error);
     }
   };
 
@@ -47,7 +48,7 @@ const ChatsList = ({ accountId }) => {
 
       navigate(`/updatechat/${chatId}`);
     } catch (error) {
-      console.error("Error marking message as read:", error);
+      logger.error("Error marking message as read:", error);
     }
   };
 

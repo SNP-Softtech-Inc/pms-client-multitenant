@@ -130,6 +130,7 @@ import {
   ArrowRight,
   Users
 } from "lucide-react";
+import logger from "../lib/logger";
 
 const AccountSelectPage = () => {
   const navigate = useNavigate();
@@ -144,7 +145,7 @@ const AccountSelectPage = () => {
       return;
     }
     
-    console.log("selected account", selectedAccount);
+    logger.log("selected account", selectedAccount);
     sessionStorage.setItem("accountId", selectedAccount);
     toast.success("Account selected successfully!");
     navigate("/home", { replace: true });

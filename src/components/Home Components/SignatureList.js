@@ -13,14 +13,15 @@ import {
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import { accountDocsAPI } from "../../services/api";
+import logger from "../../lib/logger";
 
 const SignatureList = ({ documentsList, targetEmail }) => {
   const [selectedExternalId, setSelectedExternalId] = useState(documentsList.externalId);
   const [dialogOpen, setDialogOpen] = useState(false);
   const SIGNATURE_API = process.env.REACT_APP_ESIGNATURE_API;
-console.log("documentsList",documentsList);
+logger.log("documentsList",documentsList);
 // console.log("targetEmail",targetEmail);
-console.log("selectedExternalId",selectedExternalId);
+logger.log("selectedExternalId",selectedExternalId);
   const handleOpenDialog = (externalId) => {
     setSelectedExternalId(externalId);
     setDialogOpen(true);
@@ -41,7 +42,7 @@ console.log("selectedExternalId",selectedExternalId);
       await accountDocsAPI.updateStatus(body);
     } catch (err) {
       alert(err?.response?.data?.error || "Failed folder update");
-      console.error("Error updating folder signStatus:", err);
+      logger.error("Error updating folder signStatus:", err);
     }
   };
 
@@ -104,7 +105,7 @@ console.log("selectedExternalId",selectedExternalId);
                   );
 
                   const updateEsignData = await updateEsignRes.json();
-                  console.log("Record updated:", updateEsignData);
+                  logger.log("Record updated:", updateEsignData);
 
                   // 2️⃣ Compute parent folder path
                   const fullPath = decodeURIComponent(
@@ -125,7 +126,7 @@ console.log("selectedExternalId",selectedExternalId);
 
                   alert("Document signed successfully!");
                 } catch (err) {
-                  console.error("Post-sign error:", err);
+                  logger.error("Post-sign error:", err);
                   alert("Something went wrong while processing the signature");
                 }
 

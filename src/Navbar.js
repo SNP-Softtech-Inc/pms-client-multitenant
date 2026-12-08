@@ -15,6 +15,7 @@ import Logo from "./Images/snplogo-removebg-preview.png";
 
 import { sidebarAPI, accountsAPI } from "./services/api";
 import { useContactAuth } from "./context/Context"; // adjust path if needed
+import logger from "./lib/logger";
 export default function Navbar() {
   const [menuItems, setMenuItems] = useState([]);
   const [accountInfo, setAccountInfo] = useState(null);
@@ -53,7 +54,7 @@ export default function Navbar() {
         const res = await sidebarAPI.getSidebar();
         setMenuItems(res.data);
       } catch (err) {
-        console.error("Failed to fetch menu:", err);
+        logger.error("Failed to fetch menu:", err);
       }
     };
     fetchSidebar();
@@ -66,9 +67,9 @@ export default function Navbar() {
       try {
         const res = await accountsAPI.getAccountById(accountId);
         setAccountInfo(res.data);
-        console.log("accountinfo", res.data);
+        logger.log("accountinfo", res.data);
       } catch (err) {
-        console.error(err);
+        logger.error(err);
       }
     };
     fetchAccount();

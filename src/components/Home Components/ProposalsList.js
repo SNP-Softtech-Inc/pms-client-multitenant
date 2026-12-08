@@ -15,23 +15,24 @@ import axios from "axios";
 import ProposalPreviewDialog from "../../pages/Proposals/ProposalPreviewDialog"; 
 import { proposalAPI } from "../../services/api"; // adjust path
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
+import logger from "../../lib/logger";
 const ProposalsList = ({accountId}) => {
   const PROPOSAL_API = process.env.REACT_APP_PROPOSAL_URL
   const [proposals, setProposals] = useState([]);
   const [openDialog, setOpenDialog] = useState(false);
   const [selectedProposal, setSelectedProposal] = useState(null);
-console.log("vhjs", accountId)
+logger.log("vhjs", accountId)
  const fetchProposalsAllData = async () => {
   try {
     const res = await proposalAPI.getPendingAccountProposalsByAccountId(accountId);
 
     setProposals(res.data.proposallist || []);
-    console.log("pending proposals",res.data)
+    logger.log("pending proposals",res.data)
   } catch (error) {
-    console.error("Error fetching proposals:", error);
+    logger.error("Error fetching proposals:", error);
   }
 };
-console.log("acc proposals", proposals)
+logger.log("acc proposals", proposals)
   // useEffect(() => {
   //   fetchProposalsAllData();
   // }, []);

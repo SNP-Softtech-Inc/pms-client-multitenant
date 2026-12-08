@@ -266,6 +266,7 @@ import { X, Info, Maximize2, Minimize2 } from "lucide-react";
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import PayInvoice from "../../pages/Billing/PayInvoice";
 import { previewUrl } from "../../lib/filePreview";
+import logger from "../../lib/logger";
 
 const DocuSealMultiSigner = ({ accountId }) => {
   const [submissions, setSubmissions] = useState([]);
@@ -310,7 +311,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
       setAdminUserId(res.data.adminUserId?.emailSyncEmail || "");
       setAccount(res.data);
     } catch (error) {
-      console.error("Error fetching account details:", error);
+      logger.error("Error fetching account details:", error);
     }
   };
 
@@ -320,7 +321,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
       if (!ids.length) return [];
       const fetchPromises = ids.map((id) => invoiceAPI.getInvoiceListById(id));
       const results = await Promise.all(fetchPromises);
-      console.log("Fetched invoice results:", results);
+      logger.log("Fetched invoice results:", results);
       const invoices = results
         .map((res) => res.data)
         .filter((result) => result?.invoice)
@@ -365,7 +366,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
         });
       return invoices;
     } catch (error) {
-      console.error("Error fetching invoices:", error);
+      logger.error("Error fetching invoices:", error);
       return [];
     }
   };
@@ -392,7 +393,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
     try {
       await fetchFolderTree();
     } catch (err) {
-      console.error("Failed to refresh after payment:", err);
+      logger.error("Failed to refresh after payment:", err);
     }
   };
 
@@ -406,7 +407,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
       setOpenViewer(true);
       return data;
     } catch (error) {
-      console.error("Error fetching approval:", error);
+      logger.error("Error fetching approval:", error);
       alert("Error loading approval details. Please try again.");
       return null;
     } finally {
@@ -450,9 +451,9 @@ const DocuSealMultiSigner = ({ accountId }) => {
       
       alert(action === "approve" ? "Document approved successfully!" : "Document disapproved.");
     } catch (error) {
-      console.error(`❌ Error performing ${action} approval:`, error);
+      logger.error(`❌ Error performing ${action} approval:`, error);
       if (error.response) {
-        console.error("Response data:", error.response.data);
+        logger.error("Response data:", error.response.data);
         alert(error.response.data?.message || `Error ${action}ing approval`);
       } else {
         alert(`Error ${action}ing approval. Please try again.`);
@@ -481,7 +482,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
         document.body.removeChild(link);
       }
     } catch (error) {
-      console.error("Error opening document:", error);
+      logger.error("Error opening document:", error);
       alert("Error opening document. Please try again.");
     }
   };
@@ -528,7 +529,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
           const submission = result;
 
           if (!submission.submitters || !Array.isArray(submission.submitters)) {
-            console.error("No submitters array found in response");
+            logger.error("No submitters array found in response");
             alert("Error loading signature request: Invalid data structure");
             return;
           }
@@ -554,7 +555,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
             }))
             .filter((s) => s.email === targetEmail && !s.completed_at);
 
-          console.log("Matching Submitters:", matchingSubmitters);
+          logger.log("Matching Submitters:", matchingSubmitters);
 
           if (matchingSubmitters.length > 0) {
             const firstSlug = matchingSubmitters[0].slug;
@@ -580,7 +581,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
             }
           }
         } catch (error) {
-          console.error("Error fetching signature details:", error);
+          logger.error("Error fetching signature details:", error);
           alert("Error loading signature request.");
         }
         return;
@@ -602,7 +603,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
       // Open document - EXACT same as FolderTreeView
       openDocument(fullPath, fileName);
     } catch (error) {
-      console.error("Error opening/downloading file:", error);
+      logger.error("Error opening/downloading file:", error);
       alert("Error opening file. Please try again.");
     }
   };
@@ -618,7 +619,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
   ) => {
     try {
       if (!item?.path) {
-        console.warn("No path provided for status update");
+        logger.warn("No path provided for status update");
         return;
       }
       
@@ -632,15 +633,15 @@ const DocuSealMultiSigner = ({ accountId }) => {
         accountName,
       };
       
-      console.log("Updating status with body:", body);
+      logger.log("Updating status with body:", body);
       const res = await accountDocsAPI.updateStatus(body);
       const data = res.data;
       
-      console.log("Status update response:", data);
+      logger.log("Status update response:", data);
       alert(data?.message || "Status updated successfully");
       fetchFolderTree();
     } catch (err) {
-      console.error("Error updating status:", err);
+      logger.error("Error updating status:", err);
       alert("Error updating status");
     }
   };
@@ -724,8 +725,8 @@ const DocuSealMultiSigner = ({ accountId }) => {
           
           // Extract pending documents
           const { pendingSignatures, pendingApprovals } = extractPendingDocuments(responseData.data.contents);
-          console.log("Extracted pending signatures:", pendingSignatures);
-          console.log("Extracted pending approvals:", pendingApprovals);
+          logger.log("Extracted pending signatures:", pendingSignatures);
+          logger.log("Extracted pending approvals:", pendingApprovals);
           
           setPendingApprovals(pendingApprovals);
           
@@ -745,7 +746,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
                   ) || false,
                 };
               } catch (err) {
-                console.error(`Error fetching signature details for ${doc.esignRequestId}:`, err);
+                logger.error(`Error fetching signature details for ${doc.esignRequestId}:`, err);
                 return doc;
               }
             })
@@ -763,7 +764,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
         setPendingApprovals([]);
       }
     } catch (err) {
-      console.error("Error fetching documents:", err);
+      logger.error("Error fetching documents:", err);
       if (!silent) {
         setError("Error fetching documents: " + (err.message || "Unknown error"));
         setSubmissions([]);
@@ -1087,7 +1088,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
                     className="h-full w-full"
                     style={{ height: "100%", width: "100%" }}
                     onComplete={async (data) => {
-                      console.log("Post-sign data:", data);
+                      logger.log("Post-sign data:", data);
 
                       try {
                         const updateSubmitterRes = await esignAPI.updateSubmitterStatus(
@@ -1101,20 +1102,20 @@ const DocuSealMultiSigner = ({ accountId }) => {
                         const updateData = updateSubmitterRes.data;
 
                         if (updateData.success) {
-                          console.log("✅ Document replaced with latest signature");
+                          logger.log("✅ Document replaced with latest signature");
 
                           const doc = submissions.find(
                             s => s.esignRequestId === data.template.external_id
                           );
 
                           if (updateData.allCompleted) {
-                            console.log("🎉 All submitters have completed signing!");
+                            logger.log("🎉 All submitters have completed signing!");
 
                             const fullPath = decodeURIComponent(
                               updateData.esignRecord.fileUrl.split("/uploads/accounts/")[1]
                             );
 
-                            console.log("Full file path:", fullPath);
+                            logger.log("Full file path:", fullPath);
 
                             await updateStatus(
                               { path: fullPath },
@@ -1134,7 +1135,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
 
                             alert("All signatures completed! Document has been fully executed.");
                           } else {
-                            console.log(
+                            logger.log(
                               `✅ You have signed. Waiting for ${updateData.pendingCount} more signer(s).`
                             );
 
@@ -1146,7 +1147,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
                           alert("Error updating signature status.");
                         }
                       } catch (err) {
-                        console.error("Error handling post-sign actions", err);
+                        logger.error("Error handling post-sign actions", err);
                         alert("Error while updating sign status.");
                       }
 

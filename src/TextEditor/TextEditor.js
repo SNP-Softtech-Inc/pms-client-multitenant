@@ -40,6 +40,7 @@ import ShortcodePlugin from "./ShortcodePlugin";
 import FileUploadPlugin from "./FileUploadPlugin";
 import "ckeditor5/ckeditor5.css";
 import { accountDocsAPI } from "../services/api";
+import logger from "../lib/logger";
 
 
 // ================= FOLDER TREE SELECTOR =================
@@ -897,7 +898,7 @@ const buildFileHtml = (file) => {
   const url = toPublicUrl(file);
 
   if (!url) {
-    console.warn("No usable path/url on uploaded file:", file);
+    logger.warn("No usable path/url on uploaded file:", file);
     return `<div>📎 ${name} <span style="color:#666;font-size:12px;">(${size})</span></div>`;
   }
 
@@ -969,7 +970,7 @@ const FileUploadDrawer = ({
 
     try {
       const res = await accountDocsAPI.clientListFoldersAndFiles(accountId);
-      console.log("Folder tree response:", res);
+      logger.log("Folder tree response:", res);
 
       let treeData = [];
       if (res?.data?.contents) {
@@ -1003,7 +1004,7 @@ const FileUploadDrawer = ({
         return accountId || "";
       });
     } catch (err) {
-      console.error("Error fetching folder tree:", err);
+      logger.error("Error fetching folder tree:", err);
       setError("Error fetching folder tree");
       // The account root is still a usable destination.
       setSelectedFolder((current) => current || accountId || "");
@@ -1052,7 +1053,7 @@ const FileUploadDrawer = ({
       formData.append("accountId", accountId);
 
       const res = await accountDocsAPI.uploadFile(formData, selectedFolder);
-      console.log("Upload response:", res);
+      logger.log("Upload response:", res);
 
       if (res.status !== 200 && res.status !== 201) {
         throw new Error(res.data?.message || "Upload failed");
@@ -1095,7 +1096,7 @@ const FileUploadDrawer = ({
         onClose();
       }, 1000);
     } catch (err) {
-      console.error("Upload failed:", err);
+      logger.error("Upload failed:", err);
       setMessage(
         `Upload failed: ${err.response?.data?.message || err.message || "Unknown error"}`,
       );
@@ -1517,7 +1518,7 @@ export default function TextEditor({
   // Handle folder confirmation and file upload
   const handleFolderConfirm = async (folderId, files) => {
     // This is now handled in the FileUploadDrawer component
-    console.log("Folder confirmed:", folderId, files);
+    logger.log("Folder confirmed:", folderId, files);
   };
 
   const closeDrawer = () => {
@@ -1852,7 +1853,7 @@ attachFile: {
           },
         }}
          onReady={(editor) => {
-            console.log("Editor Ready");
+            logger.log("Editor Ready");
           }}
           onChange={(event, editor) => {
             const data = editor.getData();
