@@ -8,6 +8,7 @@ import { useToast } from "../../hooks/useToast";
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { Check, CheckCheck ,MoveLeft} from "lucide-react";
 import TextEditor from "../../TextEditor/TextEditor";
+import logger from "../../lib/logger";
 
 // Also rendered as the right-hand pane of the Chats & Tasks page, where the
 // chat id arrives as a prop instead of a route param and the back button
@@ -27,7 +28,7 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
       const res = await accountsAPI.getAccountById(accId);
       setAccountName(res.data.accountName);
     } catch (error) {
-      console.error("Error fetching account details:", error);
+      logger.error("Error fetching account details:", error);
     }
   };
 
@@ -65,7 +66,7 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
     try {
       const res = await chatAPI.getChatById(_id, "client");
       const data = res.data;
-      if (!silent) console.log("Chat details:", data);
+      if (!silent) logger.log("Chat details:", data);
       setChatSubject(data.chat.chatsubject);
       setTime(data.chat.updatedAt);
       setAccountName(data.chat.accountid.accountName);
@@ -82,7 +83,7 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
 
       setTasks(data.chat.clienttasks.flat());
     } catch (error) {
-      if (!silent) console.error("Error fetching data:", error);
+      if (!silent) logger.error("Error fetching data:", error);
     }
   };
 
@@ -125,7 +126,7 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
 
   // Edit message function for client
   const handleEditMessage = (message) => {
-    console.log("Attempting to edit message:", message);
+    logger.log("Attempting to edit message:", message);
     if (!canEditMessage(message.time)) {
       toast.error("Messages can only be edited within 5 minutes of sending");
       return;
@@ -156,7 +157,7 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
 
       getsChatDetails();
     } catch (error) {
-      console.error(error);
+      logger.error(error);
       toast.error("Failed to update message");
     }
   };
@@ -169,7 +170,7 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
 
   // ✅ DELETE MESSAGE
   const handleDeleteMessage = async (messageToDelete) => {
-    console.log("Attempting to delete message:", messageToDelete._id);
+    logger.log("Attempting to delete message:", messageToDelete._id);
     try {
       await chatAPI.deleteMessageForClient(
         _id,
@@ -180,7 +181,7 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
       getsChatDetails();
       setAnchorEl(null);
     } catch (error) {
-      console.error(error);
+      logger.error(error);
       toast.error("Failed to delete message");
     }
   };
@@ -218,7 +219,7 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
         updateChatDescription(taskMessages);
       }
     } catch (error) {
-      console.error(error);
+      logger.error(error);
     }
   };
 
@@ -298,11 +299,11 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
    const [uploadedFiles, setUploadedFiles] = useState([]); 
 const updateChatDescription = async (message = "", isHTML = false) => {
   const contentToSend = message.trim() || editorContent.trim();
-  console.log("editor content", contentToSend);
+  logger.log("editor content", contentToSend);
    setIsSending(true);
   // Check if we have files
   const hasFiles = uploadedFiles && uploadedFiles.length > 0;
-  console.log("has files data", uploadedFiles);
+  logger.log("has files data", uploadedFiles);
   
   // If no content and no files, don't send
   if (!contentToSend && !hasFiles) {
@@ -410,7 +411,7 @@ const updateChatDescription = async (message = "", isHTML = false) => {
     getsChatDetails();
     
   } catch (error) {
-    console.error("Send failed:", error);
+    logger.error("Send failed:", error);
     toast.error(error.response?.data?.message || "Send failed");
   }
   finally {

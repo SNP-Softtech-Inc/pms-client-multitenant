@@ -35,6 +35,7 @@ import { toast } from "material-react-toastify";
 import axios from "axios";
 import PhoneInput from "react-phone-input-2";
 import 'react-phone-number-input/style.css'; // Optional CSS for basic styling
+import logger from "../lib/logger";
 const steps = ["Email Verification", "Personal Details", "Password & OTP"];
 const Card = styled(MuiCard)(({ theme }) => ({
   display: "flex",
@@ -187,7 +188,7 @@ const handlePhoneChange = (value, country) => {
       toast.success("OTP sent to your email. Please check your inbox.");
       handleNext();
     } catch (error) {
-      console.error("Error:", error);
+      logger.error("Error:", error);
       toast.error("An error occurred. Please try again.");
     }
   };
@@ -256,7 +257,6 @@ const handlePhoneChange = (value, country) => {
           otp: otp,
         }
       );
-console.log("OTP Verification Response:", otpVerify);
       if (otpVerify.data === "Email verified successfully") {
         await registerClient();
         toast.success("Registration successful!");
@@ -266,7 +266,7 @@ console.log("OTP Verification Response:", otpVerify);
         
       }
     } catch (error) {
-      console.error("Error:", error);
+      logger.error("Error:", error);
       toast.error("An error occurred during registration");
     }
   };
@@ -309,7 +309,7 @@ const registerClient = async () => {
     setClientIdUpdate(clientResult.client._id);
     await createUserAccount(clientResult.client._id);
   } catch (error) {
-    console.error("Client registration error:", error);
+    logger.error("Client registration error:", error);
     throw error;
   }
 };
@@ -328,7 +328,6 @@ const registerClient = async () => {
       });
 
       const userResult = await userResponse.json();
-console.log("User Signup Response:", userResult);
       // Update client with user ID
       await fetch(`${LOGIN_API}/admin/clientsignup/${clientId}`, {
         method: "PATCH",
@@ -342,7 +341,7 @@ console.log("User Signup Response:", userResult);
       // Send welcome email
       await clientCreatedmail();
     } catch (error) {
-      console.error("User creation error:", error);
+      logger.error("User creation error:", error);
       throw error;
     }
   };
@@ -379,7 +378,7 @@ console.log("User Signup Response:", userResult);
       // Create client documents folder
       await addFolderTemplate(accountResult.newAccount._id);
     } catch (error) {
-      console.error("Account creation error:", error);
+      logger.error("Account creation error:", error);
       throw error;
     }
   };
@@ -402,7 +401,7 @@ console.log("User Signup Response:", userResult);
       }]
     };
 
-    console.log("contactdata", contactData);
+    logger.log("contactdata", contactData);
 
     // Wrap the contact in an array before sending
     const response = await fetch(`${ACCOUNT_API}/contacts/`, {
@@ -413,7 +412,7 @@ console.log("User Signup Response:", userResult);
 
     const contactResult = await response.json();
 
-    console.log("contactResult", contactResult);
+    logger.log("contactResult", contactResult);
 
     if (!response.ok) {
       throw new Error(contactResult.error || "Contact creation failed");
@@ -431,7 +430,7 @@ console.log("User Signup Response:", userResult);
 
     return createdContact;
   } catch (error) {
-    console.error("Contact creation error:", error);
+    logger.error("Contact creation error:", error);
     throw error;
   }
 };
@@ -490,7 +489,7 @@ console.log("User Signup Response:", userResult);
       });
       await response.json();
     } catch (error) {
-      console.error("Folder creation error:", error);
+      logger.error("Folder creation error:", error);
       throw error;
     }
   };
@@ -509,7 +508,7 @@ console.log("User Signup Response:", userResult);
         }),
       });
     } catch (error) {
-      console.error("Email sending error:", error);
+      logger.error("Email sending error:", error);
     }
   };
 

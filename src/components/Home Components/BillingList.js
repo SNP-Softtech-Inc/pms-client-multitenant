@@ -12,6 +12,7 @@ import { CreditCard, ArrowRight, Loader2, Lock, X } from "lucide-react";
 import PayInvoice from "../../pages/Billing/PayInvoice";
 import { documentsLockedBy } from "../../lib/lockedDocs";
 import { previewUrl } from "../../lib/filePreview";
+import logger from "../../lib/logger";
 
 // PMS-38 (v1.23.0): open a document whose lock was just paid off. Office
 // files go through the Office viewer (PMS-109); anything a tab cannot show,
@@ -53,12 +54,12 @@ const BillingList = ({ accountId }) => {
   const fetchInvoices = async () => {
     try {
       const response = await invoiceAPI.getPendingInvoicesByAccountId(accountId);
-console.log("responce",response.data)
+logger.log("responce",response.data)
       // Axios response structure
       setBillingInvoices(response.data?.invoice || []);
       
     } catch (error) {
-      console.error("Error fetching invoices:", error);
+      logger.error("Error fetching invoices:", error);
     }
   };
 
@@ -93,7 +94,7 @@ console.log("responce",response.data)
         return;
       }
     } catch (err) {
-      console.error("Could not check for locked documents:", err);
+      logger.error("Could not check for locked documents:", err);
     } finally {
       setCheckingId(null);
     }
@@ -118,7 +119,7 @@ console.log("responce",response.data)
     try {
       await fetchInvoices();
     } catch (err) {
-      console.error("Failed to refresh invoices after payment:", err);
+      logger.error("Failed to refresh invoices after payment:", err);
     }
   };
 

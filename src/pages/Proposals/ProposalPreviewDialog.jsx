@@ -608,6 +608,7 @@ import HTMLReactParser from "html-react-parser";
 import { X, CheckCircle, ChevronDown } from "lucide-react";
 import { proposalAPI } from "../../services/api"; // adjust path
 import { useToast } from "../../hooks/useToast";
+import logger from "../../lib/logger";
 
 const ProposalPreviewDialog = ({ open, handleClose, proposal }) => {
   const [activeStep, setActiveStep] = useState("general");
@@ -686,7 +687,7 @@ const ProposalPreviewDialog = ({ open, handleClose, proposal }) => {
       toast.success("Proposal signed successfully");
       handleClose();
     } catch (err) {
-      console.error("Signature save error:", err);
+      logger.error("Signature save error:", err);
       toast.error("Failed to sign proposal");
     } finally {
       setIsSigning(false);

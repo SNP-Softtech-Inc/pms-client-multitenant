@@ -177,6 +177,7 @@ import { FileText } from "lucide-react";
 import { motion } from "framer-motion";
 import { PageTransition, TableSkeletonRows } from "../../components/ui/motion";
 import { useToast } from "../../hooks/useToast";
+import logger from "../../lib/logger";
 
 const Proposals = () => {
 const toast=useToast()
@@ -201,7 +202,7 @@ const toast=useToast()
       const res = await proposalAPI.getAccountProposalsByAccountIds([accId]);
       setProposalsList(res.data.proposallist || []);
     } catch (error) {
-      console.error("Error fetching proposals:", error);
+      logger.error("Error fetching proposals:", error);
       if (!silent) toast.error("Failed to fetch proposals");
     } finally {
       if (!silent) setIsLoading(false);

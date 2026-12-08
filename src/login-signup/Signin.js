@@ -341,6 +341,7 @@ import {
   ArrowRight,KeyRound
 } from "lucide-react";
 import snpLogo from "../Images/snplogo-removebg-preview.png";
+import logger from "../lib/logger";
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -420,7 +421,7 @@ const LoginPage = () => {
 
       navigate("/home", { replace: true });
     } catch (error) {
-      console.error(error);
+      logger.error(error);
       toast.error("Failed to select account");
     } finally {
       setIsProcessing(false);
@@ -451,7 +452,7 @@ const LoginPage = () => {
 
       const accounts = result.accounts || [];
 
-      console.log("multiple accounts")
+      logger.log("multiple accounts")
 
       // ================= SINGLE ACCOUNT =================
       if (accounts.length === 1) {
@@ -471,7 +472,7 @@ const LoginPage = () => {
       setAccountDialogOpen(true);
       setIsSubmitting(false);
     } catch (error) {
-      console.error(error);
+      logger.error(error);
       setError("Unexpected error occurred");
       toast.error("Login failed");
       setIsSubmitting(false);

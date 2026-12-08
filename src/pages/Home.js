@@ -16,6 +16,7 @@ import {
 // import useShortcuts from "../src/hooks/useShortcuts";
 import DocuSealWrapper from "../components/Home Components/DocuSealWrapper";
 import DocuSealMultiSigner from "../components/Home Components/DocuSealMultiSigner";
+import logger from "../lib/logger";
 const ease = [0.16, 1, 0.3, 1];
 
 const containerVariants = {
@@ -67,9 +68,9 @@ const Home = () => {
       const res = await accountsAPI.getAccountById(accountId);
       setAccountName(res.data.accountName);
       setAdminUserId(res.data.adminUserId.emailSyncEmail);
-      console.log("result", res.data);
+      logger.log("result", res.data);
     } catch (error) {
-      console.error("Error fetching account details:", error);
+      logger.error("Error fetching account details:", error);
     } finally {
       setAccountLoading(false);
     }

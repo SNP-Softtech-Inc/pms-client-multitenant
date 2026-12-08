@@ -15,6 +15,7 @@ import {
 import FileUploadDrawer from "./FileUploadDrawer";
 import SelectableButton from "./SelectableButton";
 import { useToast } from "../../hooks/useToast";
+import logger from "../../lib/logger";
 
 const OrganizerDialog = ({ open, handleClose, organizer }) => {
   const [accountName, setAccountName] = useState("");
@@ -23,13 +24,13 @@ const OrganizerDialog = ({ open, handleClose, organizer }) => {
   const [organizerDetails, setOrganizerDetails] = useState(null);
 
 
-console.log("orgnaizer details",organizer)
+logger.log("orgnaizer details",organizer)
   const fetchAccountDetails = async () => {
     try {
       const res = await accountsAPI.getAccountById(accId);
       setAccountName(res.data.accountName);
     } catch (error) {
-      console.error("Error fetching account details:", error);
+      logger.error("Error fetching account details:", error);
     }
   };
 
@@ -50,7 +51,7 @@ console.log("orgnaizer details",organizer)
   const fetchFolderTree = async (accountId) => {
     try {
       const res = await accountDocsAPI.clientListFoldersAndFiles(accountId);
-      console.log("janavi patil", res.data);
+      logger.log("janavi patil", res.data);
       setFolderTree(res.data.contents);
     } catch (err) {
       setError("Error fetching folder tree");
@@ -226,7 +227,7 @@ const addRepeatedSection = (sectionId) => {
     const baseId = Number(sectionId);
     const newRepeatId = baseId + (currentRepeats.length + 1) * 1000000;
 
-    console.log(`Adding repeated section: Base=${sectionId}, New=${newRepeatId}`);
+    logger.log(`Adding repeated section: Base=${sectionId}, New=${newRepeatId}`);
 
     // Initialize empty values for the new repeated section
     // This ensures it doesn't inherit values from the original
@@ -442,7 +443,7 @@ const addRepeatedSection = (sectionId) => {
 
     if (fileName) {
       const fileInfo = uploadedFiles[key]?.find((f) => f.fileName === fileName);
-      console.log("fileInfo", fileInfo);
+      logger.log("fileInfo", fileInfo);
 
       if (!fileInfo) return;
 
@@ -489,12 +490,12 @@ const addRepeatedSection = (sectionId) => {
 
         toast.success("File deleted successfully!");
       } catch (error) {
-        console.error("Error deleting file:", error);
+        logger.error("Error deleting file:", error);
         toast.error(error.message || "Failed to delete file");
       }
     } else {
       const fileInfos = uploadedFiles[key];
-      console.log("fileInfos to delete", fileInfos);
+      logger.log("fileInfos to delete", fileInfos);
       if (!fileInfos || fileInfos.length === 0) return;
 
       try {
@@ -545,7 +546,7 @@ const addRepeatedSection = (sectionId) => {
 
         toast.success("All files deleted successfully!");
       } catch (error) {
-        console.error("Error deleting files:", error);
+        logger.error("Error deleting files:", error);
         toast.error(error.message || "Failed to delete files");
       }
     }
@@ -558,9 +559,9 @@ const addRepeatedSection = (sectionId) => {
           organizer._id,
           data,
         );
-        console.log("Auto-save successful", response.data);
+        logger.log("Auto-save successful", response.data);
       } catch (error) {
-        console.error("Error auto-saving organizer:", error);
+        logger.error("Error auto-saving organizer:", error);
       }
     }, 2000),
     [organizer?._id],
@@ -838,7 +839,7 @@ const prepareSubmitData = (finalSubmit = false) => {
     data.completedDate = new Date().toISOString();
   }
 
-  console.log("Data being saved:", {
+  logger.log("Data being saved:", {
     totalSections: sectionsData.length,
     originalSections: allSections.length,
     repeatedSectionsCount: Object.keys(repeatedSections).length,
@@ -1446,7 +1447,7 @@ useEffect(() => {
          repeatedSections: repeatedSections,
       };
 
-      console.log("Final submission data:", {
+      logger.log("Final submission data:", {
         status: data.status,
         issealed: data.issealed,
         completedby: data.completedby,
@@ -1460,7 +1461,7 @@ useEffect(() => {
         organizer._id,
         data,
       );
-      console.log("Submission response:", response.data);
+      logger.log("Submission response:", response.data);
 
       organizer.status = "Completed";
       organizer.issealed = true;
@@ -1469,7 +1470,7 @@ useEffect(() => {
       toast.success("Organizer completed and sealed successfully!");
       handleClose();
     } catch (error) {
-      console.error("Error submitting organizer:", error);
+      logger.error("Error submitting organizer:", error);
       toast.error(
         error.response?.data?.message ||
           "Something went wrong while updating organizer!",
@@ -1481,7 +1482,7 @@ const getQuestionTextValue = (question, sectionId) => {
   const key = `${numericSectionId}_${question.text}`;
 
   // Debug logging to track values
-  console.log(`Getting value for section ${numericSectionId}, question: ${question.text}`, {
+  logger.log(`Getting value for section ${numericSectionId}, question: ${question.text}`, {
     key,
     value: inputValues[key] || radioValues[key] || checkboxValues[key] || 
            selectedYesNoValues[key] || selectedDropdownValues[key] || 
@@ -1737,7 +1738,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
       setUploadedFiles(newUploadedFiles);
       setRepeatedSections(newRepeatedSections);
 
-      console.log("Loaded repeated sections:", newRepeatedSections);
+      logger.log("Loaded repeated sections:", newRepeatedSections);
     }
   }, [organizer]);
 
@@ -2459,7 +2460,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
         accountId={accountId}
         folderTree={folderTree}
         onUploadSuccess={(uploadedFileDataArray) => {
-          console.log("Files uploaded successfully:", uploadedFileDataArray);
+          logger.log("Files uploaded successfully:", uploadedFileDataArray);
 
           const key = Object.keys(pendingFiles).find(
             (k) => pendingFiles[k]?.length > 0,
@@ -2523,7 +2524,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
           setIsDocumentForm(false);
         }}
         onUploadError={(errorFiles) => {
-          console.error("File uploads failed:", errorFiles);
+          logger.error("File uploads failed:", errorFiles);
           const key = Object.keys(pendingFiles).find(
             (k) => pendingFiles[k]?.length > 0,
           );

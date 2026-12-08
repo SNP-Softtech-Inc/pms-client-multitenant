@@ -111,6 +111,7 @@ import { Loader2, User, Building2, Pencil, Save, X } from 'lucide-react';
 import { accountsAPI, contactsAPI } from '../services/api';
 import { useToast } from '../hooks/useToast';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
+import logger from "../lib/logger";
 
 const UserProfile = () => {
   const [selectedAccount] = useState(sessionStorage.getItem("accountId"));
@@ -151,7 +152,7 @@ const UserProfile = () => {
       setAccountInfo(res.data);
       setError(null);
     } catch (err) {
-      console.error("Error fetching account information:", err);
+      logger.error("Error fetching account information:", err);
       if (!silent) setError("Failed to fetch account information");
     } finally {
       if (!silent) setLoading(false);
@@ -171,7 +172,7 @@ const UserProfile = () => {
       setContact(data);
     } catch (err) {
       // The account panel is still useful without this, so don't fail the page
-      console.error("Error fetching contact details:", err);
+      logger.error("Error fetching contact details:", err);
     }
   };
 
@@ -248,7 +249,7 @@ const UserProfile = () => {
       toast.success("Profile updated successfully");
       setIsEditing(false);
     } catch (err) {
-      console.error("Error updating profile:", err);
+      logger.error("Error updating profile:", err);
       toast.error("Could not update your profile. Please try again.");
     } finally {
       setIsSaving(false);

@@ -162,6 +162,7 @@ import React, {
 import { useNavigate } from "react-router-dom";
 import { contactsAPI } from "../services/api";
 import { useToast } from "../hooks/useToast";
+import logger from "../lib/logger";
 
 const ContactAuthContext = createContext(null);
 
@@ -271,7 +272,7 @@ export const AuthProvider = ({ children }) => {
 
       return { success: true, accounts, role: userRole };
     } catch (error) {
-      console.error("Login error:", error);
+      logger.error("Login error:", error);
 
       return {
         success: false,
@@ -304,7 +305,7 @@ export const AuthProvider = ({ children }) => {
         return () => clearTimeout(timer);
       }
     } catch (err) {
-      console.error("Token decode failed", err);
+      logger.error("Token decode failed", err);
       logout();
     }
   }, [token, logout, toast]);

@@ -14,6 +14,7 @@ import CardAlert from "./CardAlert";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { accountsAPI } from "../services/api";
+import logger from "../lib/logger";
 
 function SideMenuMobile({ open, toggleDrawer }) {
   const navigate = useNavigate();
@@ -38,9 +39,9 @@ function SideMenuMobile({ open, toggleDrawer }) {
       const res = await accountsAPI.getAccountById(accountId);
       setAccountInfo(res.data);
 
-      console.log("result", res.data);
+      logger.log("result", res.data);
     } catch (error) {
-      console.error("Error fetching account details:", error);
+      logger.error("Error fetching account details:", error);
     }
   };
 

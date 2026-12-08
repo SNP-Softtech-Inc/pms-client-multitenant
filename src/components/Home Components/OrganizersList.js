@@ -7,6 +7,7 @@ import { ClipboardList, ArrowRight } from "lucide-react";
 
 import { organizerAPI } from "../../services/api"; // ✅ import API
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
+import logger from "../../lib/logger";
 
 const OrganizersList = ({ accountId }) => {
   const [organizers, setOrganizers] = useState([]);
@@ -17,10 +18,10 @@ const OrganizersList = ({ accountId }) => {
   const fetchOrganizers = async () => {
     try {
       const res = await organizerAPI.getPendingOrganizersByAccountId(accountId);
-      console.log("oragnizer pending list", res);
+      logger.log("oragnizer pending list", res);
       setOrganizers(res.data?.pendingOrganizers || []);
     } catch (error) {
-      console.error("Error fetching organizers:", error);
+      logger.error("Error fetching organizers:", error);
     }
   };
 

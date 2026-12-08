@@ -248,6 +248,7 @@ import Editor from "../../TextEditor/TextEditor";
 // ✅ API
 import { chatAPI } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
+import logger from "../../lib/logger";
 
 // Small inline spinner (no extra dependency)
 const Spinner = ({ className = "w-4 h-4" }) => (
@@ -350,7 +351,7 @@ function NewChat({ open, close, accId, accountName, onChatCreated }) {
       // Let the parent refresh its list and open the new chat
       if (onChatCreated) onChatCreated(createdChat);
     } catch (err) {
-      console.error("Error creating chat:", err);
+      logger.error("Error creating chat:", err);
       const msg =
         err?.response?.data?.message ||
         err?.message ||

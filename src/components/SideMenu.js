@@ -27,6 +27,7 @@ import { toast } from "material-react-toastify";
 import { accountsAPI } from "../services/api";
 
 import Logo from "../Images/snplogo-removebg-preview.png";
+import logger from "../lib/logger";
 
 const drawerWidth = 240;
 const collapsedWidth = 72;
@@ -76,7 +77,7 @@ export default function SideMenu() {
       const res = await accountsAPI.getAccountById(accountId);
       setAccountInfo(res.data);
     } catch (err) {
-      console.error(err);
+      logger.error(err);
       toast.error("Failed to fetch account");
     } finally {
       setLoading(false);

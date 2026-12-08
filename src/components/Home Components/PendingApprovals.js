@@ -558,6 +558,7 @@ import {
 } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
 import PayInvoice from "../../pages/Billing/PayInvoice";
+import logger from "../../lib/logger";
 
 const PendingApprovals = ({ accountId, adminUserId }) => {
   const [documents, setDocuments] = useState([]);
@@ -578,7 +579,7 @@ const toast =useToast()
       const res = await accountsAPI.getAccountById(accountId);
       setAccountName(res.data.accountName);
     } catch (error) {
-      console.error(error);
+      logger.error(error);
     }
   };
 
@@ -612,7 +613,7 @@ const toast =useToast()
           };
         });
     } catch (e) {
-      console.error(e);
+      logger.error(e);
       return [];
     }
   };
@@ -666,7 +667,7 @@ const toast =useToast()
     try {
       await fetchPendingApprovals();
     } catch (err) {
-      console.error("Failed to refresh after payment:", err);
+      logger.error("Failed to refresh after payment:", err);
     }
   };
 
@@ -690,7 +691,7 @@ const toast =useToast()
         );
       }
     } catch (err) {
-      console.error(err);
+      logger.error(err);
     }
   };
 
@@ -723,7 +724,7 @@ const toast =useToast()
 
       fetchPendingApprovals();
     } catch (e) {
-      console.error(e);
+      logger.error(e);
     }
   };
 
@@ -737,7 +738,7 @@ const toast =useToast()
       const res = await accountDocsAPI.getPendingApprovals(accountId);
       setDocuments(res.data.documents || []);
     } catch (e) {
-      console.error(e);
+      logger.error(e);
     } finally {
       setLoading(false);
     }

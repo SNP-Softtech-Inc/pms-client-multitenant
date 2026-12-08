@@ -570,13 +570,14 @@ import { AiFillFileUnknown } from "react-icons/ai";
 import { accountDocsAPI,accountsAPI } from "../services/api";
 import { useToast } from "../hooks/useToast";
 import { useAutoRefresh } from "../hooks/useAutoRefresh";
+import logger from "../lib/logger";
 
 const TrashedDocs = () => {
   const [accountId, setAccountId] = useState(
     sessionStorage.getItem("accountId")
   );
   const toast =useToast();
-  console.log("accountId in trashed docs", accountId);
+  logger.log("accountId in trashed docs", accountId);
 
   const FolderTreeView = ({ accountId }) => {
     const [expandedFolders, setExpandedFolders] = useState({});
@@ -648,7 +649,7 @@ const TrashedDocs = () => {
     const fetchFolderTree = async (accountId) => {
       try {
         const res = await accountDocsAPI.listTrashedItems(accountId);
-        console.log("janavi patil", res.data);
+        logger.log("janavi patil", res.data);
         const data = res.data;
         if (res.status === 200) {
           setFolderTree(data.contents?.Client || []);
@@ -656,18 +657,18 @@ const TrashedDocs = () => {
           setError("Failed to fetch folder tree");
         }
       } catch (err) {
-        console.error(err);
+        logger.error(err);
         setError("Error fetching folder tree");
       }
     };
  const fetchAccountDetails = async () => {
       try {
         const res = await accountsAPI.getAccountById(accountId);
-        console.log("Account details:", res.data);
+        logger.log("Account details:", res.data);
         setAccountName(res.data.accountName);
         // setAdminUserId(res.data.adminUserId.emailSyncEmail);
       } catch (error) {
-        console.error("Error fetching account details:", error);
+        logger.error("Error fetching account details:", error);
       }
     };
 
@@ -711,7 +712,7 @@ const TrashedDocs = () => {
           toast.error(data.message || "Restore failed");
         }
       } catch (err) {
-        console.error(err);
+        logger.error(err);
         toast.error("Error restoring item");
       }
       handleMenuClose();
@@ -756,13 +757,13 @@ const TrashedDocs = () => {
         a.remove();
         window.URL.revokeObjectURL(url);
       } catch (err) {
-        console.error("Download error:", err);
+        logger.error("Download error:", err);
       }
       handleMenuClose();
     };
 
     const deleteItem = async (item) => {
-      console.log("Deleting item:", item);
+      logger.log("Deleting item:", item);
       if (!item?.path) {
         toast.error("Invalid path");
         return;
@@ -790,7 +791,7 @@ const TrashedDocs = () => {
           toast.error(data.message || "Failed to delete");
         }
       } catch (err) {
-        console.error("Error deleting item:", err);
+        logger.error("Error deleting item:", err);
         toast.error("Error deleting file or folder");
       }
       handleMenuClose();
@@ -832,7 +833,7 @@ const TrashedDocs = () => {
         setSelectedPaths(new Set());
         await fetchFolderTree(accountId);
       } catch (err) {
-        console.error("Bulk delete failed:", err);
+        logger.error("Bulk delete failed:", err);
         toast.error("Failed to delete the selected items");
       } finally {
         setBulkDeleting(false);

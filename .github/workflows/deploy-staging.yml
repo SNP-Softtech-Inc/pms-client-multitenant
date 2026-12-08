@@ -34,6 +34,9 @@ jobs:
         run: |
           rm -f .env
           printf '%s\n' "$ENV_STAGING" > .env
+          # Staging keeps browser console logs for testing (src/lib/logger.js).
+          # deploy-production.yml does not set this, so production prints nothing.
+          printf '%s\n' "REACT_APP_DEBUG_LOGS=true" >> .env
 
       - run: npm ci
 
