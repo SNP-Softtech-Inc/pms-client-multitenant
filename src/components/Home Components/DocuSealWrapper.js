@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import DocuSealMultiSigner from "./DocuSealMultiSigner";
 import { esignAPI } from "../../services/api";
+import logger from "../../lib/logger";
 
 const DocuSealWrapper = () => {
   const [data, setData] = useState([]);
@@ -16,7 +17,7 @@ const DocuSealWrapper = () => {
 
         setData(res.data || []);
       } catch (error) {
-        console.error("Error fetching signature list:", error);
+        logger.error("Error fetching signature list:", error);
       } finally {
         setLoading(false);
       }

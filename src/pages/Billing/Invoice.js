@@ -313,6 +313,7 @@ import logo from "../../Images/snp.png";
 import { buildInvoicePDF, buildInvoicePrintHTML } from "./invoiceDocuments";
 import { isNewInvoiceRenderer, invoiceFilename, downloadBlob, printPdfBlob } from "../../lib/invoiceDocument";
 import InvoiceViewDialog from "./InvoiceViewDialog";
+import logger from "../../lib/logger";
 
 const Invoices = () => {
   const navigate = useNavigate();
@@ -360,12 +361,12 @@ const Invoices = () => {
     try {
       const response = await invoiceAPI.getInvoiceListByAccountId(accountId);
       const data = response.data;
-      console.log("invoices", data);
+      logger.log("invoices", data);
       // [] when the answer has no list: the table filters it, and an auto
       // refresh must not be what crashes the page.
       setBillingInvoice(data.invoice || []);
     } catch (error) {
-      console.error("Error fetching task templates:", error);
+      logger.error("Error fetching task templates:", error);
     }
   };
 
@@ -1074,7 +1075,7 @@ const handleDownload = async (_id, invoiceNumber) => {
       toast.success("Invoice downloaded successfully");
       handleMenuClose();
     } catch (error) {
-      console.error("Error downloading invoice:", error);
+      logger.error("Error downloading invoice:", error);
       toast.error("Failed to download invoice");
     }
     return;
@@ -1089,7 +1090,7 @@ const handleDownload = async (_id, invoiceNumber) => {
     toast.success("Invoice downloaded successfully");
     handleMenuClose();
   } catch (error) {
-    console.error("Error downloading invoice:", error);
+    logger.error("Error downloading invoice:", error);
     toast.error("Failed to download invoice");
   }
 };
@@ -1103,7 +1104,7 @@ const handlePrint = async (_id) => {
       printPdfBlob(res.data);
       handleMenuClose();
     } catch (error) {
-      console.error("Error printing invoice:", error);
+      logger.error("Error printing invoice:", error);
       toast.error("Failed to print invoice");
     }
     return;
@@ -1150,7 +1151,7 @@ const handlePrint = async (_id) => {
 
     handleMenuClose();
   } catch (error) {
-    console.error("Error printing invoice:", error);
+    logger.error("Error printing invoice:", error);
     toast.error("Failed to print invoice");
   }
 };

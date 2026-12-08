@@ -22,6 +22,7 @@ import Editor from "../components/Texteditor";
 import { chatAPI } from "../services/api";
 import { useToast } from "../hooks/useToast";
 import { useAutoRefresh } from "../hooks/useAutoRefresh";
+import logger from "../lib/logger";
 
 const ease = [0.16, 1, 0.3, 1];
 
@@ -116,7 +117,7 @@ const fetchAccount = async () => {
     const res = await accountsAPI.getAccountById(accountId);
     setAccount(res.data);
   } catch (err) {
-    console.error("Failed to fetch account:", err);
+    logger.error("Failed to fetch account:", err);
   } finally {
     setAccountLoading(false);
   }
@@ -141,7 +142,7 @@ const fetchInvoices = async () => {
     // an auto refresh must not be what crashes the page.
     setAccountInvoicesData(res.data?.invoice || []);
   } catch (err) {
-    console.error("Failed to fetch invoices:", err);
+    logger.error("Failed to fetch invoices:", err);
   } finally {
     setInvoiceLoading(false);
   }
@@ -203,7 +204,7 @@ const invoiceSummary = accountInvoicesData.reduce(
     setOpen(false);
     navigate("/chatstasks")
   } catch (error) {
-    console.error("Error creating chat:", error);
+    logger.error("Error creating chat:", error);
 
     toast.error("Failed to create new chat");
   } finally {

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Briefcase } from "lucide-react";
 import { jobAPI } from "../../services/api";
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
+import logger from "../../lib/logger";
 
 const ClientFacingJobs = ({ accountId }) => {
   const [jobs, setJobs] = useState([]);
@@ -20,9 +21,9 @@ const ClientFacingJobs = ({ accountId }) => {
         ) || [];
 
       setJobs(visibleJobs);
-      console.log("Fetched client-facing jobs:", visibleJobs);
+      logger.log("Fetched client-facing jobs:", visibleJobs);
     } catch (error) {
-      console.error("Error fetching jobs:", error);
+      logger.error("Error fetching jobs:", error);
     } finally {
       setLoading(false);
     }

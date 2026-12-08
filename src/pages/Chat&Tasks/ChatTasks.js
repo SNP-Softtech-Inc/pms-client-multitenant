@@ -250,6 +250,7 @@ import UpdateChat from "./UpdateChat";
 // ✅ API imports
 import { chatAPI, accountsAPI } from "../../services/api";
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
+import logger from "../../lib/logger";
 
 const ChatsTasks = () => {
   const [accountId] = useState(sessionStorage.getItem("accountId"));
@@ -266,7 +267,7 @@ const ChatsTasks = () => {
       const res = await accountsAPI.getAccountById(accountId);
       setAccountName(res.data.accountName);
     } catch (error) {
-      console.error("Error fetching account details:", error);
+      logger.error("Error fetching account details:", error);
     }
   }, [accountId]);
 
@@ -283,7 +284,7 @@ const ChatsTasks = () => {
       );
       setChatList(res.data.chataccountwise || []);
     } catch (error) {
-      console.error("Error fetching chats:", error);
+      logger.error("Error fetching chats:", error);
     } finally {
       setLoading(false);
     }
@@ -314,7 +315,7 @@ const ChatsTasks = () => {
       await chatAPI.markAllAsRead(chatId, accountId, "Admin");
       fetchChats();
     } catch (error) {
-      console.error("Error marking message as read:", error);
+      logger.error("Error marking message as read:", error);
     }
   };
 

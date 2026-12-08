@@ -6,6 +6,7 @@ import OrganizerDialog from "./OrganizerDialog";
 import { ClipboardList } from "lucide-react";
 import { motion } from "framer-motion";
 import { PageTransition, TableSkeletonRows } from "../../components/ui/motion";
+import logger from "../../lib/logger";
 const Organizers = () => {
   const [accountId] = useState(sessionStorage.getItem("accountId"));
   const [isActiveTrue, setIsActiveTrue] = useState(true);
@@ -24,9 +25,9 @@ const Organizers = () => {
       );
 
       setOrganizersList(res.data.organizerAccountWise || []);
-      console.log("organizer list by accountid", res.data);
+      logger.log("organizer list by accountid", res.data);
     } catch (error) {
-      console.error(error);
+      logger.error(error);
       // toast.error("Failed to fetch organizers");
     } finally {
       setIsLoading(false);

@@ -22,6 +22,7 @@ import SettingsIcon from "@mui/icons-material/Settings";
 
 // ✅ Import API
 import { sidebarAPI } from "../services/api";
+import logger from "../lib/logger";
 
 export default function MenuContent({ collapsed }) {
   const iconMapping = {
@@ -45,7 +46,7 @@ export default function MenuContent({ collapsed }) {
         const res = await sidebarAPI.getSidebar();
         setMenuItems(res.data); // axios response
       } catch (err) {
-        console.error("Failed to fetch menu:", err);
+        logger.error("Failed to fetch menu:", err);
       }
     };
 

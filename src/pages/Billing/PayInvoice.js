@@ -7,6 +7,7 @@ import { CreditCard, ChevronLeft } from "lucide-react";
 
 // ✅ ONLY ADDED THIS
 import { invoiceAPI,accountsAPI } from "../../services/api";
+import logger from "../../lib/logger";
 
 // Renders either as the /payinvoice page or embedded in a dialog. When
 // embedded, the caller passes the invoices directly and an onPaid callback;
@@ -35,7 +36,7 @@ const PayInvoice = ({
   const routeState = location.state || {};
   const selectedInvoices = invoicesProp ?? routeState.selectedInvoices ?? [];
   const accountName = accountNameProp ?? routeState.accountName ?? "";
-console.log("Selected Invoices:", selectedInvoices);
+logger.log("Selected Invoices:", selectedInvoices);
 const [account, setAccount] = useState(null);
 const [accountLoading, setAccountLoading] = useState(false);
   const [accountId] = useState(sessionStorage.getItem("accountId"));
@@ -46,7 +47,7 @@ const [accountLoading, setAccountLoading] = useState(false);
       const res = await accountsAPI.getAccountById(accountId);
  setAccount(res.data);
     } catch (err) {
-      console.error("Failed to fetch account:", err);
+      logger.error("Failed to fetch account:", err);
     } finally {
       setAccountLoading(false);
     }
@@ -67,7 +68,7 @@ const [accountLoading, setAccountLoading] = useState(false);
   const [selectedAccountType, setSelectedAccountType] = useState(
     accountTypeOptions[0]
   );
-  console.log("Selected Invoices:", selectedInvoices);
+  logger.log("Selected Invoices:", selectedInvoices);
 const accountCredit = account?.creaditAval || 0;
 
 const [applyCredit, setApplyCredit] = useState(true);
@@ -169,7 +170,7 @@ const amountToPay = invoiceTotal - creditApplied;
   const auth = btoa(`${secretKey}:`);
 
     try {
-      const response = await axios.post(
+      await axios.post(
         "https://api.affinipay.com/v1/charges",
         chargeData,
         {
@@ -179,8 +180,6 @@ const amountToPay = invoiceTotal - creditApplied;
           },
         }
       );
-
-      console.log("Payment success:", response.data);
 
       // ================= ONLY CHANGED PART (INVOICE UPDATE) =================
       const updatePromises = selectedInvoices.map((invoice) => {
@@ -238,7 +237,7 @@ paymentMethod: invoice.paymentMethod || "",
         );
       }
     } catch (error) {
-      console.error(
+      logger.error(
         "Payment error:",
         error.response?.data || error.message
       );

@@ -66,8 +66,9 @@ import {
   TooltipTrigger,
 } from "../components/ui/tooltip";
 import ContextMenu from './ContextMenu'; 
+import logger from "../lib/logger";
 const FolderTreeView = ({ accountId }) => {
-  console.log("folder structure of account is", accountId);
+  logger.log("folder structure of account is", accountId);
   const [invoiceDialogOpen, setInvoiceDialogOpen] = useState(false);
   const [selectedInvoiceFile, setSelectedInvoiceFile] = useState(null);
 
@@ -177,7 +178,7 @@ const FolderTreeView = ({ accountId }) => {
       setAccountName(res.data.accountName);
       setAdminUserId(res.data.adminUserId.emailSyncEmail);
     } catch (error) {
-      console.error("Error fetching account details:", error);
+      logger.error("Error fetching account details:", error);
     }
   };
 
@@ -188,11 +189,11 @@ const FolderTreeView = ({ accountId }) => {
   const fetchFolderTree = async (accountId) => {
     try {
       const res = await accountDocsAPI.clientListFoldersAndFiles(accountId);
-      console.log("response list for accounts", res);
+      logger.log("response list for accounts", res);
 
       if (res.status === 200 || res.status === 200) {
         const responseData = res;
-        console.log("janavi patil", responseData.contents);
+        logger.log("janavi patil", responseData.contents);
 
         if (responseData.data?.contents) {
           setFolderTree(responseData.data.contents);
@@ -204,7 +205,7 @@ const FolderTreeView = ({ accountId }) => {
         setError("Failed to fetch folder tree");
       }
     } catch (err) {
-      console.error("Error fetching folder tree:", err);
+      logger.error("Error fetching folder tree:", err);
       setError(
         "Error fetching folder tree: " + (err.message || "Unknown error"),
       );
@@ -237,7 +238,7 @@ const FolderTreeView = ({ accountId }) => {
     };
     traverseTree(treeItems);
     if (pendingApprovalFiles.length > 0) {
-      console.log("Found pending approval documents:", pendingApprovalFiles);
+      logger.log("Found pending approval documents:", pendingApprovalFiles);
     }
     return pendingApprovalFiles;
   };
@@ -315,7 +316,7 @@ const FolderTreeView = ({ accountId }) => {
       alert(data?.message || "Status updated successfully");
       fetchFolderTree(accountId);
     } catch (err) {
-      console.error("Error updating status:", err);
+      logger.error("Error updating status:", err);
       alert("Error updating status");
     }
   };
@@ -348,7 +349,7 @@ const FolderTreeView = ({ accountId }) => {
         alert("Error: " + (data.message || "Something went wrong"));
       }
     } catch (err) {
-      console.error(err);
+      logger.error(err);
       alert("Failed to update read-only status");
     }
   };
@@ -372,14 +373,14 @@ const FolderTreeView = ({ accountId }) => {
         accountName: accountName,
       });
       const data = res.data;
-      console.log("Bulk trash response:", data);
+      logger.log("Bulk trash response:", data);
       if (data.success) {
         toast.success(
           `${data.trashedItems.length} item(s) moved to trash successfully`,
         );
         if (data.failedItems?.length > 0) {
           toast.warning(`${data.failedItems.length} item(s) failed`);
-          console.log("Failed trash items:", data.failedItems);
+          logger.log("Failed trash items:", data.failedItems);
         }
         setSelectedItems(new Set());
         fetchFolderTree(accountId);
@@ -387,7 +388,7 @@ const FolderTreeView = ({ accountId }) => {
         toast.error(data.message || "Failed to trash items");
       }
     } catch (err) {
-      console.error("Bulk trash error:", err);
+      logger.error("Bulk trash error:", err);
       toast.error("Error moving items to trash: " + err.message);
     } finally {
       setBulkOperationLoading(false);
@@ -514,7 +515,7 @@ const handleBulkDownload = async () => {
 
     toast.success("Download started");
   } catch (err) {
-    console.error("Bulk download error:", err);
+    logger.error("Bulk download error:", err);
     toast.error("Failed to download items");
   } finally {
     setBulkOperationLoading(false);
@@ -543,14 +544,14 @@ const handleBulkDownload = async () => {
         toast.error(data.message || "Failed to move to trash");
       }
     } catch (err) {
-      console.error("Error trashing item:", err);
+      logger.error("Error trashing item:", err);
       toast.error("Error moving item to trash");
     }
     handleMenuClose();
   };
 
   const handleDownloadFile = async (item) => {
-    console.log("Downloading file:", item);
+    logger.log("Downloading file:", item);
     try {
       const res = await accountDocsAPI.downloadItems({
         paths: item.path,
@@ -567,7 +568,7 @@ const handleBulkDownload = async () => {
       a.remove();
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      console.error("Download error:", err);
+      logger.error("Download error:", err);
     }
   };
 
@@ -592,7 +593,7 @@ const handleBulkDownload = async () => {
         invoiceAPI.getInvoiceListById(id),
       );
       const results = await Promise.all(fetchPromises);
-      console.log("Fetched invoice results:", results);
+      logger.log("Fetched invoice results:", results);
       const invoices = results
         .map((res) => res.data)
         .filter((result) => result?.invoice)
@@ -637,14 +638,14 @@ const handleBulkDownload = async () => {
         });
       return invoices;
     } catch (error) {
-      console.error("Error fetching invoices:", error);
+      logger.error("Error fetching invoices:", error);
       return [];
     }
   };
 
   const handlePayInvoice = () => {
     if (!selectedInvoiceFile?.meta?.invoices?.length) return;
-    console.log("nbdshgcsdc invoie", selectedInvoiceFile?.meta?.invoices);
+    logger.log("nbdshgcsdc invoie", selectedInvoiceFile?.meta?.invoices);
     navigate("/payinvoice", {
       state: {
         selectedInvoices: selectedInvoiceFile.meta.invoices,
@@ -699,7 +700,7 @@ const handleBulkDownload = async () => {
             !submission.submitters ||
             !Array.isArray(submission.submitters)
           ) {
-            console.error("No submitters array found in response");
+            logger.error("No submitters array found in response");
             alert("Error loading signature request: Invalid data structure");
             return;
           }
@@ -729,7 +730,7 @@ const handleBulkDownload = async () => {
                 s.email?.toLowerCase() === targetEmail?.toLowerCase() &&
                 !s.completed_at,
             );
-          console.log("Matching Submitters:", matchingSubmitters);
+          logger.log("Matching Submitters:", matchingSubmitters);
 
           if (matchingSubmitters.length > 0) {
             const firstSlug = matchingSubmitters[0].slug;
@@ -760,7 +761,7 @@ const handleBulkDownload = async () => {
             }
           }
         } catch (error) {
-          console.error("Error fetching signature details:", error);
+          logger.error("Error fetching signature details:", error);
           alert("Error loading signature request.");
         }
 
@@ -780,7 +781,7 @@ const handleBulkDownload = async () => {
 
       openDocument(fullPath, fileName);
     } catch (error) {
-      console.error("Error opening/downloading file:", error);
+      logger.error("Error opening/downloading file:", error);
     }
   };
 
@@ -800,7 +801,7 @@ const handleBulkDownload = async () => {
         document.body.removeChild(link);
       }
     } catch (error) {
-      console.error("Error opening document:", error);
+      logger.error("Error opening document:", error);
       alert("Error opening document. Please try again.");
     }
   };
@@ -813,7 +814,7 @@ const handleBulkDownload = async () => {
       setOpenViewer(true);
       return data;
     } catch (error) {
-      console.error("Error fetching approval:", error);
+      logger.error("Error fetching approval:", error);
       return null;
     }
   };
@@ -849,9 +850,9 @@ const handleBulkDownload = async () => {
       setCancelReason("");
       fetchFolderTree(accountId);
     } catch (error) {
-      console.error(`❌ Error performing ${action} approval:`, error);
+      logger.error(`❌ Error performing ${action} approval:`, error);
       if (error.response)
-        console.error("Response data:", error.response.data);
+        logger.error("Response data:", error.response.data);
     }
   };
 
@@ -1342,17 +1343,17 @@ const handleBulkDownload = async () => {
       
       case 'share':
         // Implement share functionality if needed
-        console.log('Share:', item);
+        logger.log('Share:', item);
         break;
       
       case 'info':
         // Show file/folder info
-        console.log('Info:', item);
+        logger.log('Info:', item);
         break;
       
       case 'duplicate':
         // Implement duplicate functionality
-        console.log('Duplicate:', item);
+        logger.log('Duplicate:', item);
         break;
       
       default:
@@ -1626,7 +1627,7 @@ const handleBulkDownload = async () => {
           window.URL.revokeObjectURL(url);
           toast.success("Folder download started");
         } catch (err) {
-          console.error("Folder download error:", err);
+          logger.error("Folder download error:", err);
           toast.error("Failed to download folder");
         }
       };
@@ -2420,7 +2421,7 @@ const handleBulkDownload = async () => {
                     email={targetEmail}
                     
                     onComplete={async (data) => {
-                      console.log("Post-sign data:", data);
+                      logger.log("Post-sign data:", data);
 
                       try {
                         const updateSubmitterRes =
@@ -2435,12 +2436,12 @@ const handleBulkDownload = async () => {
                         const updateData = updateSubmitterRes.data;
 
                         if (updateData.success) {
-                          console.log(
+                          logger.log(
                             "✅ Document replaced with latest signature",
                           );
 
                           if (updateData.allCompleted) {
-                            console.log(
+                            logger.log(
                               "🎉 All submitters have completed signing!",
                             );
 
@@ -2450,7 +2451,7 @@ const handleBulkDownload = async () => {
                               )[1],
                             );
 
-                            console.log("Full file path:", fullPath);
+                            logger.log("Full file path:", fullPath);
 
                             await updateStatus(
                               {
@@ -2473,7 +2474,7 @@ const handleBulkDownload = async () => {
                               "All signatures completed! Document has been fully executed.",
                             );
                           } else {
-                            console.log(
+                            logger.log(
                               `✅ You have signed. Waiting for ${updateData.pendingCount} more signer(s).`,
                             );
 
@@ -2485,7 +2486,7 @@ const handleBulkDownload = async () => {
                           alert("Error updating signature status.");
                         }
                       } catch (err) {
-                        console.error(
+                        logger.error(
                           "Error handling post-sign actions",
                           err,
                         );
@@ -2666,7 +2667,7 @@ const handleBulkDownload = async () => {
         isBulkOperation={true}
         selectedPaths={Array.from(selectedItems)}
         onMoveComplete={(targetPath) => {
-          console.log("Bulk move completed to:", targetPath);
+          logger.log("Bulk move completed to:", targetPath);
           setSelectedItems(new Set());
         }}
       />

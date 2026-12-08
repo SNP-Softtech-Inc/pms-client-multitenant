@@ -408,6 +408,7 @@ import {
 import { AiFillFileUnknown } from "react-icons/ai";
 import { accountDocsAPI } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
+import logger from "../../lib/logger";
 
 const FileUploadDrawer = ({
   isOpen,
@@ -473,7 +474,7 @@ const toast = useToast()
             serverResponse: res.data,
           });
         } catch (err) {
-          console.error(`Upload error for ${file.name}:`, err);
+          logger.error(`Upload error for ${file.name}:`, err);
 
           uploadResults.failed.push({
             fileName: file.name,
@@ -519,7 +520,7 @@ const toast = useToast()
         }, 2500);
       }
     } catch (err) {
-      console.error("Upload process error:", err);
+      logger.error("Upload process error:", err);
 
       setMessage("❌ Error during upload process");
 

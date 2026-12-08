@@ -14,13 +14,14 @@ import EditIcon from '@mui/icons-material/Edit';
 import axios from 'axios';
 import { toast } from 'material-react-toastify';
 import { accountsAPI } from '../services/api';
+import logger from "../lib/logger";
 
 const ProfilePictureUpload = ({ accountId, currentImage, onUploadSuccess }) => {
   const [image, setImage] = useState(null);
   const [preview, setPreview] = useState(currentImage);
   const [isUploading, setIsUploading] = useState(false);
-console.log("Current Image:", currentImage);
-console.log("Preview Image:", preview);
+logger.log("Current Image:", currentImage);
+logger.log("Preview Image:", preview);
   // Update preview when currentImage changes
   useEffect(() => {
     if (currentImage) {
@@ -56,7 +57,7 @@ console.log("Preview Image:", preview);
 
     if (onUploadSuccess) onUploadSuccess();
   } catch (error) {
-    console.error("Upload error:", error);
+    logger.error("Upload error:", error);
 
     toast.error(
       error.response?.data?.message || "Failed to upload profile picture"

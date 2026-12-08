@@ -364,6 +364,7 @@ import React, { useState, useEffect } from "react";
 // import { toast } from "material-react-toastify";
 import { accountDocsAPI } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
+import logger from "../../lib/logger";
 
 const RenameDrawer = ({
   isOpen,
@@ -408,7 +409,7 @@ const RenameDrawer = ({
       onClose();
       await fetchFolderTree();
     } catch (err) {
-      console.error("Rename error:", err);
+      logger.error("Rename error:", err);
 
       setMessage(
         `❌ Error: ${err.response?.data?.error || "Server Error"}`
