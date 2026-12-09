@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import { CreditCard, ExternalLink } from "lucide-react";
 
 import { invoiceAPI } from "../../services/api";
-import { isSafePaymentLink } from "../../lib/paymentOptions";
+import { isSafePaymentLink, prefilledPaymentLink } from "../../lib/paymentOptions";
 import logger from "../../lib/logger";
 
 // Go-live #7 (Option B, 2026-12-08): clients pay on their firm's own payment
@@ -55,7 +55,15 @@ const PayInvoice = ({
   const balanceOf = (row) => Number(row?.balanceDueAmount || 0);
   const totalDue = selectedInvoices.reduce((sum, row) => sum + balanceOf(row), 0);
 
-  const openOption = (url) => {
+  // CPACharge / LawPay / AffiniPay pages open with the total due and the
+  // invoice number(s) already filled in (editable - a client may pay part).
+  // Any other link opens exactly as the firm saved it.
+  const openOption = (savedUrl) => {
+    if (!isSafePaymentLink(savedUrl)) return;
+    const url = prefilledPaymentLink(savedUrl, {
+      amount: totalDue,
+      invoiceNumbers: selectedInvoices.map((row) => row.invoicenumber),
+    });
     if (!isSafePaymentLink(url)) return;
     window.open(url, "_blank", "noopener,noreferrer");
   };

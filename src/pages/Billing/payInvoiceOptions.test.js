@@ -22,6 +22,13 @@ describe("PayInvoice uses the firm's payment links", () => {
     expect(src).toContain('window.open(url, "_blank", "noopener,noreferrer")');
   });
 
+  it("fills the payment page with the total due and the invoice numbers, amount still editable", () => {
+    expect(src).toContain("prefilledPaymentLink(");
+    expect(src).toMatch(/amount:\s*totalDue/);
+    expect(src).toMatch(/invoiceNumbers:\s*selectedInvoices\.map\(\(row\) => row\.invoicenumber\)/);
+    expect(src).not.toMatch(/readOnlyFields/);
+  });
+
   it("says so when the firm has no options", () => {
     expect(src).toContain("Online payment isn't available. Please contact your firm.");
   });
