@@ -8,6 +8,51 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-10 · v1.27.0 · new client design, phase 4 (Home) · staging only
+
+**Decision:** Home follows the design's layout - a card per category (icon
+tile, title, count line, "View all"), rows with a labelled action button on
+the right - built once in `src/components/home/HomeSection.jsx` and used by
+`OrganizersList`, `BillingList`, `ChatsList`, `ProposalsList`,
+`ClientFacingJobs` and the pending list in `DocuSealMultiSigner`. Only the
+returned markup changed in each; fetching, auto refresh, click handlers, the
+PMS-38 locked-document pay dialog and every dialog are as before.
+`QuickLinks` keeps its content (Quick Links, Balance, Contact Info, New Chat
+modal); only its card frame and header changed, and the extra card Home used
+to draw around it is gone.
+
+**How "no behaviour change" was checked:** `homeLists.test.js` (14 render
+tests) was written and run against the *old* Home components first - all
+pass - then unchanged against the new ones - all pass. It covers what each
+list fetches (with which account), what it shows, and what a click does
+(opens the organizer / proposal dialog, marks a chat read and opens it,
+billing's straight-to-pay vs. pay-inside-a-dialog when the invoice locks a
+document, refetch after a dialog closes).
+
+**Small visible changes, on purpose:**
+- Each row is now a real `<button>` (it was a clickable `<div>`), so it can
+  be reached with Tab and opened with Enter. Same handler, same target.
+- Billing rows read "Invoice # INV-…" with the amount on the right and a
+  "Pay" button, instead of "Pay Invoice $…" over "# INV-…". Same data.
+- "View all" links on each card go to that category's existing page
+  (`/organizers`, `/billing`, `/chatstasks`, `/proposalsels`, `/document`) -
+  the same places the top bar already links to.
+- `DocuSealMultiSigner` drew an empty `<div>` when nothing was pending; it
+  now draws nothing, so it does not leave a gap in the card grid.
+
+**Left out (as agreed for the whole refresh):** count cards at the top of
+Home, pending-count badges, the design's Upload button in the header, dark
+mode.
+
+**Found, not fixed (outside this change):** a local build with ESLint on
+fails on two undefined names already on staging - `setFolderUploadDrawerOpen`
+(`docs-management/DocsFolderTree.js:1464`) and `isInvoiceOverdue`
+(`pages/Billing/Payment.js:66`). `npm run build` sets
+`DISABLE_ESLINT_PLUGIN=true`, so the deploy still builds; each would throw
+when its line runs.
+
+---
+
 ## 2026-12-10 · v1.26.0 · new client design, phase 3 (sign-in screens) · staging only
 
 **Decision:** Sign in, Forgot password, Reset password and Activate account

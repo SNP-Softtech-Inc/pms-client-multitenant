@@ -7,7 +7,8 @@ import { useNavigate } from "react-router-dom";
 // import { useTheme } from "@mui/material/styles";
 import { chatAPI } from "../../services/api"; // ✅ use your API
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
-import { MessageSquare, ArrowRight } from "lucide-react";
+import { MessageSquare } from "lucide-react";
+import { HomeSection, HomeRows, HomeRow, CountPill, HOME_TONES } from "../home/HomeSection";
 import logger from "../../lib/logger";
 
 const ChatsList = ({ accountId }) => {
@@ -130,43 +131,40 @@ const ChatsList = ({ accountId }) => {
           </Box>
         </Box>
       )} */}
+      {/* New client design: one card per category (components/home/HomeSection) */}
       {chats.length > 0 && (
-        <div className="px-5 py-3">
-          <div className="flex items-center gap-2 mb-2.5">
-            <MessageSquare size={13} className="text-blue-400 shrink-0" />
-            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest">Chats & Tasks</span>
-            <span className="ml-auto text-[11px] font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
-              {chats.length}
-            </span>
-          </div>
-          <div className="flex flex-col gap-1.5">
+        <HomeSection
+          id="chats"
+          icon={MessageSquare}
+          tone={HOME_TONES.chats}
+          title="Chats & Tasks"
+          subtitle={`${chats.length} waiting on you`}
+          viewAllTo="/chatstasks"
+          className="xl:col-span-2"
+        >
+          <HomeRows>
             {chats.map((chat) => {
               const mostRecentMessage = chat.messages[chat.messages.length - 1];
               const sender = mostRecentMessage.sender || "Unknown Sender";
               const message = mostRecentMessage.message || "";
               return (
-                <div
+                <HomeRow
                   key={chat.chatId}
                   onClick={() => handleShowChat(chat.chatId)}
-                  className="group relative flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-background px-3.5 py-2.5 cursor-pointer hover:bg-muted/50 hover:border-border transition-all duration-200"
-                >
-                  {chat.unreadCount > 1 && (
-                    <span className="absolute top-2 right-8 min-w-[18px] h-[18px] rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center px-1">
-                      {chat.unreadCount}
-                    </span>
-                  )}
-                  <div className="min-w-0">
-                    <p className="text-[12px] font-semibold text-foreground truncate">{chat.chatSubject}</p>
-                    <p className="text-[12px] text-muted-foreground truncate mt-0.5">
-                      {sender}: {stripHtmlAndLimit(message, 15)}
-                    </p>
-                  </div>
-                  <ArrowRight size={13} className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
+                  title={chat.chatSubject}
+                  badge={
+                    chat.unreadCount > 1 && (
+                      <CountPill title={`${chat.unreadCount} unread`}>{chat.unreadCount}</CountPill>
+                    )
+                  }
+                  quote={`${sender}: ${stripHtmlAndLimit(message, 15)}`}
+                  action="Open"
+                  primary
+                />
               );
             })}
-          </div>
-        </div>
+          </HomeRows>
+        </HomeSection>
       )}
     </>
   );

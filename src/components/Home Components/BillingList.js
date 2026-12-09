@@ -8,7 +8,8 @@ import { useNavigate } from "react-router-dom";
 import { invoiceAPI, accountDocsAPI } from "../../services/api"; // ✅ adjust path if needed
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import { useToast } from "../../hooks/useToast";
-import { CreditCard, ArrowRight, Loader2, Lock, X } from "lucide-react";
+import { CreditCard, Lock, X } from "lucide-react";
+import { HomeSection, HomeRows, HomeRow, HOME_TONES } from "../home/HomeSection";
 import PayInvoice from "../../pages/Billing/PayInvoice";
 import { documentsLockedBy } from "../../lib/lockedDocs";
 import { previewUrl } from "../../lib/filePreview";
@@ -201,38 +202,35 @@ logger.log("responce",response.data)
     //   )}
     // </>
      <>
+      {/* New client design: one card per category (components/home/HomeSection) */}
       {billingInvoices.length > 0 && (
-        <div className="px-5 py-3">
-          <div className="flex items-center gap-2 mb-2.5">
-            <CreditCard size={13} className="text-emerald-500 shrink-0" />
-            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest">Billing</span>
-            <span className="ml-auto text-[11px] font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
-              {billingInvoices.length}
-            </span>
-          </div>
-          <div className="flex flex-col gap-1.5">
+        <HomeSection
+          id="billing"
+          icon={CreditCard}
+          tone={HOME_TONES.invoices}
+          title="Billing"
+          subtitle={`${billingInvoices.length} to pay`}
+          viewAllTo="/billing"
+        >
+          <HomeRows>
             {billingInvoices.map((invoice, index) => (
-              <div
+              <HomeRow
                 key={index}
                 onClick={() => handlePayInvoice(invoice)}
-                className="group flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-background px-3.5 py-2.5 cursor-pointer hover:bg-muted/50 hover:border-border transition-all duration-200"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <CreditCard size={11} className="text-emerald-500 shrink-0" />
-                    <p className="text-[12px] font-semibold text-foreground">Pay Invoice ${invoice.summary.total}</p>
-                  </div>
-                  <p className="text-[12px] text-muted-foreground mt-0.5"># {invoice.invoicenumber}</p>
-                </div>
-                {checkingId && checkingId === (invoice?._id || "checking") ? (
-                  <Loader2 size={13} className="shrink-0 animate-spin text-muted-foreground" aria-label="Opening" />
-                ) : (
-                  <ArrowRight size={13} className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                )}
-              </div>
+                title={`Invoice # ${invoice.invoicenumber}`}
+                meta="Pay Invoice"
+                aside={
+                  <span className="text-[0.9375rem] font-semibold tabular-nums text-foreground">
+                    ${invoice.summary.total}
+                  </span>
+                }
+                action="Pay"
+                primary
+                busy={Boolean(checkingId && checkingId === (invoice?._id || "checking"))}
+              />
             ))}
-          </div>
-        </div>
+          </HomeRows>
+        </HomeSection>
       )}
 
       {/* PMS-38: paying here unlocks a document, which opens afterwards. */}

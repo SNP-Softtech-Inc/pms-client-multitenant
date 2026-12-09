@@ -39,21 +39,18 @@ const cardVariants = {
 const CardShell = ({ children, className = "" }) => (
   <motion.div
     variants={cardVariants}
-    whileHover={{ y: -2, boxShadow: "0 4px 24px 0 rgba(0,0,0,0.07)" }}
-    transition={{ duration: 0.18 }}
-    className={`rounded-xl border border-border bg-card shadow-sm overflow-hidden ${className}`}
+    className={`rounded-xl border border-border bg-card text-card-foreground shadow-card overflow-hidden ${className}`}
   >
     {children}
   </motion.div>
 );
 
+// New client design: plain card title row, no tinted band.
 const CardHeader = ({ label, hint }) => (
-  <div className="flex items-center gap-2 px-5 py-3.5 border-b border-border bg-muted/40">
-    <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
-
-    <p className="text-[13px] font-semibold text-foreground tracking-tight flex-1">
+  <div className="flex items-center gap-2 px-5 py-4 border-b border-border">
+    <h2 className="text-[0.9375rem] font-semibold leading-tight text-foreground tracking-tight flex-1">
       {label}
-    </p>
+    </h2>
 
     {hint && (
       <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">

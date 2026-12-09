@@ -72,6 +72,20 @@ stay. See decisions.md for the phase plan and what was left out.
   `IconInput`, `RevealButton`, `FieldError`, `PasswordRules` /
   `RequirementItem`, `AuthStatus`, `Spinner`. Sign in with several accounts
   still opens the Select Account dialog on the same page.
+- **Home (v1.27.0, phase 4):** `pages/Home.js` shows the greeting, then
+  Work in Progress (`ClientFacingJobs`, only jobs with
+  `visibilityForClient`), then "Waiting for action": one card per category
+  that has something pending - Organizers, Billing, Chats & Tasks, Proposals
+  & ELs, Documents Awaiting Your Action (`DocuSealWrapper` →
+  `DocuSealMultiSigner`). A category with nothing pending draws nothing. The
+  cards come from `components/home/HomeSection.jsx` (`HomeSection`,
+  `HomeRows`, `HomeRow`, `CountPill`); each list still fetches its own data
+  and handles its own click. The whole row is the button; the "Pay" /
+  "Open" / "Complete" label on the right is part of it. Cards pair up 1280px
+  and wider (Chats and Documents take the full width). QuickLinks sits on the
+  right 1024px and wider, below the lists on narrower screens.
+  `DocuSealMultiSigner`'s outer wrapper is `display: contents`, so its card
+  is a cell of that grid and its dialogs (fixed position) take no space.
 
 ---
 
