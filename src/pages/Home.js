@@ -89,100 +89,81 @@ const Home = () => {
 
   return (
     <PageTransition className="w-full flex-1 min-h-screen bg-background">
-      <div className="page-container py-6 flex flex-col gap-6">
-        {/* Greeting */}
+      <div className="page-container py-6 sm:py-8 flex flex-col gap-6">
+        {/* Greeting (new client design page header) */}
         <FadeIn>
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            <h1 className="text-[1.625rem] font-semibold leading-tight tracking-tight text-foreground sm:text-[1.75rem]">
               {greeting}
               {accountName ? `, ${accountName}` : ""}
             </h1>
 
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[0.9375rem] text-muted-foreground">
               Here's what needs your attention today.
             </p>
           </div>
         </FadeIn>
-      
+
         {/* MAIN GRID */}
         <motion.div
           variants={containerVariants}
           initial="hidden"
           animate="show"
-          className="grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-6 items-start"
+          className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start"
         >
           {/* LEFT COLUMN */}
           <motion.div
             variants={cardVariants}
             ref={pendingRef}
-            className="
-            rounded-xl border border-border
-            bg-card shadow-sm
-            overflow-hidden
-            hover:shadow-md transition
-          "
+            className="flex min-w-0 flex-col gap-6 rounded-xl"
           >
             <ClientFacingJobs accountId={accountId} />
+
             {/* Header */}
-            <div
-              className="
-            flex items-center gap-3 px-5 py-3.5
-            border-b border-border
-            bg-muted/30
-          "
-            >
-              
+            <div className="flex items-center gap-2.5 px-1">
               {/* Live indicator */}
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-70" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-accent" />
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
               </span>
-  
-              <p className="text-sm font-semibold text-foreground">
+
+              <h2 className="text-sm font-semibold text-foreground">
                 Waiting for action
-              </p>
+              </h2>
 
               <span className="ml-auto text-xs text-muted-foreground">
                 Priority items
               </span>
             </div>
 
-            {/* Content */}
-            <div className="divide-y divide-border/60">
-              {accountLoading ? (
+            {/* Content: one card per category */}
+            {accountLoading ? (
+              <div className="rounded-xl border bg-card shadow-card overflow-hidden">
                 <HomeItemSkeletonRows rows={4} />
-              ) : (
-                <>
-                  <OrganizersList accountId={accountId} />
-                  <BillingList accountId={accountId} />
-                  <ChatsList accountId={accountId} />
-                  <ProposalsList accountId={accountId} />
-                  <DocuSealWrapper accountId={accountId} />
-                  {/* <DocuSealMultiSigner accountId={accountId} /> */}
-                  {/* <PendingApprovals
-                    accountId={accountId}
-                    adminUserId={adminUserId}
-                  /> */}
-                </>
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+                <OrganizersList accountId={accountId} />
+                <BillingList accountId={accountId} />
+                <ChatsList accountId={accountId} />
+                <ProposalsList accountId={accountId} />
+                <DocuSealWrapper accountId={accountId} />
+                {/* <DocuSealMultiSigner accountId={accountId} /> */}
+                {/* <PendingApprovals
+                  accountId={accountId}
+                  adminUserId={adminUserId}
+                /> */}
+              </div>
+            )}
           </motion.div>
 
-          {/* RIGHT COLUMN (Quick Links) */}
+          {/* RIGHT COLUMN (Quick Links: its own cards) */}
           <motion.div
             variants={cardVariants}
             ref={quickLinksRef}
-            className="sticky top-20"
+            className="min-w-0 rounded-xl lg:sticky lg:top-20"
           >
-            <div
-              className="
-            rounded-xl border border-border
-            bg-card shadow-sm
-            p-4
-          "
-            >
-              <QuickLinks accountId={accountId} accountName={accountName} />
-            </div>
+            <QuickLinks accountId={accountId} accountName={accountName} />
           </motion.div>
         </motion.div>
       </div>

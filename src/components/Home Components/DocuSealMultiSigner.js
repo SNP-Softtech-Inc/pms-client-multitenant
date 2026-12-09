@@ -262,7 +262,8 @@
 import React, { useEffect, useState } from "react";
 import { DocusealForm } from "@docuseal/react";
 import { esignAPI, accountDocsAPI, accountsAPI, invoiceAPI } from "../../services/api";
-import { X, Info, Maximize2, Minimize2 } from "lucide-react";
+import { X, Info, Maximize2, Minimize2, FileSignature } from "lucide-react";
+import { HomeSection, HomeRows, HomeRow, HOME_TONES } from "../home/HomeSection";
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import PayInvoice from "../../pages/Billing/PayInvoice";
 import { previewUrl } from "../../lib/filePreview";
@@ -915,10 +916,10 @@ const DocuSealMultiSigner = ({ accountId }) => {
   // Loading states
   if (loading || accountLoading) {
     return (
-      <div className="flex items-center justify-center p-8">
+      <div className="flex items-center justify-center rounded-xl border bg-card p-8 shadow-card xl:col-span-2">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
-          <p className="text-sm text-gray-500">Loading documents...</p>
+          <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-primary border-t-transparent"></div>
+          <p className="text-sm text-muted-foreground">Loading documents...</p>
         </div>
       </div>
     );
@@ -926,14 +927,14 @@ const DocuSealMultiSigner = ({ accountId }) => {
 
   if (error) {
     return (
-      <div className="p-6 text-center">
-        <div className="inline-flex items-center gap-2 rounded-lg bg-red-50 px-4 py-3 text-red-700">
+      <div className="rounded-xl border bg-card p-6 text-center shadow-card xl:col-span-2">
+        <div className="inline-flex items-center gap-2 rounded-lg bg-destructive/10 px-4 py-3 text-destructive">
           <span className="text-sm font-medium">Error:</span>
           <span className="text-sm">{error}</span>
         </div>
         <button
           onClick={fetchFolderTree}
-          className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          className="mt-3 block mx-auto rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-xs hover:bg-primary/90"
         >
           Retry
         </button>
@@ -942,91 +943,65 @@ const DocuSealMultiSigner = ({ accountId }) => {
   }
 
   return (
-    <div>
-      {/* Pending Documents Section */}
+    // "contents": on Home this sits in a grid, so the wrapper adds no box of its own.
+    <div className="contents">
+      {/* Pending Documents Section (new client design card) */}
       {allPendingItems.length > 0 ? (
-        <div className="px-5 py-3">
-          <div className="flex items-center gap-2 mb-3">
-            <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-widest">
-              Documents Awaiting Your Action
-            </span>
-            <span className="ml-auto inline-flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-[11px] font-semibold text-blue-600">
-              {allPendingItems.length}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-2">
+        <HomeSection
+          id="documents"
+          icon={FileSignature}
+          tone={HOME_TONES.documents}
+          title="Documents Awaiting Your Action"
+          subtitle={`${allPendingItems.length} to sign or approve`}
+          viewAllTo="/document"
+          className="xl:col-span-2"
+        >
+          <HomeRows>
             {allPendingItems.map((s, index) => (
-              <div
+              <HomeRow
                 key={index}
                 onClick={() => handleFileClick(s.path, s.fileName, s.meta)}
-                className="group flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 cursor-pointer hover:border-blue-300 hover:bg-blue-50/50 transition-all duration-200 shadow-sm hover:shadow-md"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    {s.type === 'approval' ? (
-                      <div className="h-2 w-2 rounded-full bg-yellow-400 animate-pulse"></div>
-                    ) : (
-                      <div className="h-2 w-2 rounded-full bg-orange-400 animate-pulse"></div>
-                    )}
-                    <p className="text-[13px] font-semibold text-gray-800 truncate">
-                      {s.templateName || s.fileName || "Document"}
-                    </p>
-                    {s.type === 'approval' ? (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-yellow-100 text-yellow-700">
-                        Pending Approval
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-orange-100 text-orange-700">
-                        Pending Signature
-                      </span>
-                    )}
-                  </div>
-                  
-                  <div className="flex items-center gap-3 mt-1">
-                    <p className="text-[11px] text-gray-500 truncate">
-                      {s.fileName || s.name}
-                    </p>
-                    <span className="text-[10px] text-gray-400">•</span>
-                    <p className="text-[11px] text-gray-500">
-                      {s.role || (s.type === 'approval' ? 'Approver' : 'Signer')}
-                    </p>
+                title={s.templateName || s.fileName || "Document"}
+                badge={
+                  s.type === 'approval' ? (
+                    <span className="inline-flex items-center rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
+                      Pending Approval
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700">
+                      Pending Signature
+                    </span>
+                  )
+                }
+                meta={
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="min-w-0 truncate">{s.fileName || s.name}</span>
+                    <span aria-hidden="true">•</span>
+                    <span>{s.role || (s.type === 'approval' ? 'Approver' : 'Signer')}</span>
                     {s.type === 'signature' && s.submissionData?.submitters && (
                       <>
-                        <span className="text-[10px] text-gray-400">•</span>
-                        <p className="text-[11px] text-gray-400">
+                        <span aria-hidden="true">•</span>
+                        <span>
                           {s.submissionData.submitters.filter((sub) => sub.completed_at).length} of{" "}
                           {s.submissionData.submitters.length} signed
-                        </p>
+                        </span>
                       </>
                     )}
                     {s.type === 'approval' && s.meta?.uploadedBy && (
                       <>
-                        <span className="text-[10px] text-gray-400">•</span>
-                        <p className="text-[11px] text-gray-400">
-                          Uploaded by: {s.meta.uploadedBy}
-                        </p>
+                        <span aria-hidden="true">•</span>
+                        <span>Uploaded by: {s.meta.uploadedBy}</span>
                       </>
                     )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-medium text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">
-                    {s.type === 'approval' ? 'Review' : 'Sign Now'}
                   </span>
-                  <span className="text-gray-400 group-hover:text-blue-600 transition-colors">
-                    →
-                  </span>
-                </div>
-              </div>
+                }
+                action={s.type === 'approval' ? 'Review' : 'Sign Now'}
+                primary
+              />
             ))}
-          </div>
-        </div>
-      ) : (
-        
-        <div></div>
-      )}
+          </HomeRows>
+        </HomeSection>
+      ) : null}
 
       
 {dialogOpen && (
