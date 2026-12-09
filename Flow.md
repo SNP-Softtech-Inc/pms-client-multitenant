@@ -64,6 +64,14 @@ stay. See decisions.md for the phase plan and what was left out.
   lists every account (Active marked); picking another calls
   `setSelectedAccount` and goes to `/home`; Settings → `/settings`; Logout →
   the context's `logout()`. Escape or a click outside closes the menus.
+- **Sign-in screens (v1.26.0, phase 3):** `/login` (`Signin.js`),
+  `/forgot-password`, `/reset-password/:token`, `/updatepassword/:token`
+  (`ActivateAccount.js`) render inside `login-signup/AuthShell.jsx` - navy
+  brand panel 1024px and wider, a compact navy bar above the form below that.
+  AuthShell also holds the shared pieces: `AuthHeading`, `AuthAlert`,
+  `IconInput`, `RevealButton`, `FieldError`, `PasswordRules` /
+  `RequirementItem`, `AuthStatus`, `Spinner`. Sign in with several accounts
+  still opens the Select Account dialog on the same page.
 
 ---
 
