@@ -8,6 +8,58 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-10 · v1.25.0 · new client design, phases 1–2 · staging only
+
+**Decision:** bring the new client design (`C:\NewClientDesign\pms-client-design`,
+a React 19 + shadcn prototype on sample data) into this app as a **reskin**:
+markup and Tailwind classes change; API calls, context, hooks, routes and
+behaviour do not. Copying the prototype's app over was rejected: every
+screen in it reads sample data (`src/data/*`), and it carries a placeholder
+brand ("Harbor Client Portal").
+
+**Phases** (each to staging and QA before the next): 1 colours/fonts/shared
+components · 2 top bar and page frame · 3 sign-in screens · 4 pages one at a
+time (Home, Settings, Billing, Proposals, Organizers, Chats & Tasks, then
+Documents last) · 5 release. This entry covers 1 and 2.
+
+**Left out on purpose (user, 2026-12-10)**, because each would be a feature,
+not a look:
+- the design's in-browser bank-account payment form — Pay Invoice stays on
+  Option B (the firm's payment page, v1.23.x/v1.24.0);
+- dark mode and the Settings appearance panel (theme, font, number style) —
+  the dark colour values are in `index.css` but nothing switches them on;
+- pending-count badges on the menu and Home's count cards — they need totals
+  the app does not load at that level.
+
+**Kept from this app, not taken from the design:** the SNP logo; the fixed
+64px bar with `pt-16` (Documents' sticky toolbar depends on it - the design
+uses a sticky header); body text at 14px and the heading base styles (every
+page relies on them - revisit page by page in phase 4); the success/warning
+colours and the existing utilities; "Settings"/"Logout" wording; all
+accounts listed in Switch Account with the open one marked Active (the design
+lists only the others); React 18 and lucide 0.546 (no upgrades).
+
+**One new package:** `tailwindcss-animate` (dev). The app already used its
+`animate-in`/`fade-in-0` classes in dialogs, tooltips and the document
+context menus, where they did nothing; they now animate as written. No Radix
+dropdown package was added: the account menu stays the app's own
+click-outside menu, restyled, with Escape added.
+
+**Render tests are possible again:** `Navbar.test.js` loads react-router-dom
+from `dist/index.js` and react-router/dom from its CommonJS build via
+`jest.mock(..., { virtual: true })` and polyfills `TextEncoder` - Jest 27
+(Create React App) does not read package `exports`, and react-router-dom
+7's `main` names a file it does not ship. Copy that header for later page
+tests.
+
+**Known look changes beyond the bar:** the page background is the design's
+off-white; `--accent` is now a grey-blue tint, so buttons styled `bg-accent`
+(e.g. Chats & Tasks "New Chat") are grey rather than light blue until their
+page is done in phase 4; tables using `components/ui/table` (Payments) get
+small upper-case headers.
+
+---
+
 ## 2026-12-09 · v1.24.0 · go-live #7 (payment links) · staging only
 
 **Background (v1.23.x, 2026-12-08, Option B):** Pay Invoice no longer

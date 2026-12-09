@@ -11,38 +11,40 @@
    ============================================================ */
 
 @layer base {
+  /* Values follow the new client design (pms-client-design/src/index.css).
+     Success and warning are client-only and unchanged. */
   :root {
-    /* ── Backgrounds ── */
-    --background:        0 0% 100%;
-    --foreground:        220 30% 6%;
+    /* ── Backgrounds (soft off-white canvas) ── */
+    --background:        220 20% 98%;
+    --foreground:        224 32% 11%;
 
     /* ── Card / Surface ── */
     --card:              0 0% 100%;
-    --card-foreground:   220 30% 6%;
+    --card-foreground:   224 32% 11%;
 
     /* ── Popover ── */
     --popover:           0 0% 100%;
-    --popover-foreground: 220 30% 6%;
+    --popover-foreground: 224 32% 11%;
 
-    /* ── Primary (brand blue — hsl(210, 98%, 48%)) ── */
-    --primary:           210 98% 48%;
-    --primary-foreground: 210 100% 95%;
+    /* ── Primary (brand blue #2850DB) ── */
+    --primary:           226 71% 50%;
+    --primary-foreground: 0 0% 100%;
 
     /* ── Secondary (light gray surface) ── */
-    --secondary:         220 20% 88%;
-    --secondary-foreground: 220 30% 6%;
+    --secondary:         220 16% 95%;
+    --secondary-foreground: 224 32% 11%;
 
-    /* ── Muted (very light gray) ── */
-    --muted:             220 35% 97%;
-    --muted-foreground:  220 20% 42%;
+    /* ── Muted ── */
+    --muted:             220 16% 95%;
+    --muted-foreground:  220 9% 42%;
 
-    /* ── Accent (brand light blue tint) ── */
-    --accent:            210 100% 92%;
-    --accent-foreground: 220 30% 6%;
+    /* ── Accent (light blue-gray tint) ── */
+    --accent:            222 40% 95%;
+    --accent-foreground: 224 32% 11%;
 
     /* ── Destructive (error red) ── */
-    --destructive:       0 90% 40%;
-    --destructive-foreground: 0 100% 97%;
+    --destructive:       0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
 
     /* ── Success ── */
     --success:           120 59% 30%;
@@ -53,46 +55,64 @@
     --warning-foreground: 45 100% 97%;
 
     /* ── Borders / Inputs / Focus Ring ── */
-    --border:            220 20% 88%;
-    --input:             220 20% 88%;
-    --ring:              210 98% 48%;
+    --border:            220 14% 90%;
+    --input:             220 13% 86%;
+    --ring:              226 71% 50%;
 
     /* ── Border radius ── */
-    --radius:            0.5rem;
+    --radius:            0.625rem;
+
+    /* ── Navy brand panel (sign-in screens) ── */
+    --navy:              224 50% 13%;
+    --navy-foreground:   0 0% 100%;
+    --navy-muted:        222 25% 76%;
+    --navy-active:       224 35% 24%;
+
+    /* ── Extra surfaces ── */
+    --subtle:            220 20% 98.5%;
+    --line-strong:       220 12% 78%;
+
+    /* ── Chat ── */
+    --chat-wall:         220 18% 95%;
+    --chat-in:           0 0% 100%;
+    --chat-out:          224 85% 94%;
+    --chat-meta:         220 9% 42%;
   }
 
+  /* Dark values from the design. The client has no dark-mode switch today,
+     so these are inactive. */
   .dark {
     /* ── Backgrounds ── */
-    --background:        220 35% 3%;
-    --foreground:        0 0% 100%;
+    --background:        224 24% 6%;
+    --foreground:        220 20% 96%;
 
     /* ── Card / Surface ── */
-    --card:              220 30% 7%;
-    --card-foreground:   0 0% 100%;
+    --card:              224 20% 9%;
+    --card-foreground:   220 20% 96%;
 
     /* ── Popover ── */
-    --popover:           220 30% 7%;
-    --popover-foreground: 0 0% 100%;
+    --popover:           224 20% 10%;
+    --popover-foreground: 220 20% 96%;
 
     /* ── Primary ── */
-    --primary:           210 98% 48%;
-    --primary-foreground: 210 100% 95%;
+    --primary:           226 85% 60%;
+    --primary-foreground: 0 0% 100%;
 
     /* ── Secondary ── */
-    --secondary:         220 20% 25%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary:         224 16% 15%;
+    --secondary-foreground: 220 20% 96%;
 
     /* ── Muted ── */
-    --muted:             220 30% 7%;
-    --muted-foreground:  220 20% 65%;
+    --muted:             224 16% 14%;
+    --muted-foreground:  220 12% 66%;
 
     /* ── Accent ── */
-    --accent:            210 100% 16%;
-    --accent-foreground: 0 0% 100%;
+    --accent:            224 18% 16%;
+    --accent-foreground: 220 20% 96%;
 
     /* ── Destructive ── */
-    --destructive:       0 90% 40%;
-    --destructive-foreground: 0 100% 97%;
+    --destructive:       0 63% 52%;
+    --destructive-foreground: 0 0% 100%;
 
     /* ── Success ── */
     --success:           120 59% 35%;
@@ -103,9 +123,20 @@
     --warning-foreground: 45 100% 97%;
 
     /* ── Borders / Inputs / Focus Ring ── */
-    --border:            220 20% 25%;
-    --input:             220 20% 25%;
-    --ring:              210 98% 55%;
+    --border:            224 14% 17%;
+    --input:             224 12% 24%;
+    --ring:              226 85% 62%;
+
+    --navy:              224 30% 10%;
+    --navy-active:       224 18% 20%;
+
+    --subtle:            224 20% 8%;
+    --line-strong:       224 10% 32%;
+
+    --chat-wall:         224 22% 7%;
+    --chat-in:           224 18% 14%;
+    --chat-out:          226 45% 24%;
+    --chat-meta:         220 12% 62%;
   }
 }
 
@@ -141,7 +172,20 @@
     -moz-osx-font-smoothing: grayscale;
     font-size: 14px;
     line-height: 1.5;
+    /* New client design: Inter's clearer alternates, sharper text */
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
   }
+
+  html { -webkit-tap-highlight-color: transparent; }
+  ::selection { background: hsl(var(--primary) / 0.18); }
+
+  /* New client design: slim, quiet scrollbars */
+  * { scrollbar-width: thin; scrollbar-color: hsl(var(--line-strong) / 0.7) transparent; }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-thumb { background: hsl(var(--line-strong) / 0.6); border-radius: 9999px; border: 3px solid transparent; background-clip: content-box; }
+  *::-webkit-scrollbar-thumb:hover { background-color: hsl(var(--line-strong)); }
+  *::-webkit-scrollbar-track { background: transparent; }
 
   code,
   pre,
@@ -223,6 +267,37 @@
   .scrollbar-sidebar::-webkit-scrollbar-thumb:hover {
     background-color: hsl(var(--muted-foreground) / 0.4);
   }
+
+  /* ── New client design utilities ── */
+
+  /* Scrolls sideways if needed, without showing a scrollbar */
+  .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+
+  /* Children rise in one after another (page blocks, card grids). Capped so long lists don't drag. */
+  .stagger > * { animation: fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .stagger > *:nth-child(2) { animation-delay: 50ms; }
+  .stagger > *:nth-child(3) { animation-delay: 100ms; }
+  .stagger > *:nth-child(4) { animation-delay: 150ms; }
+  .stagger > *:nth-child(5) { animation-delay: 200ms; }
+  .stagger > *:nth-child(6) { animation-delay: 240ms; }
+  .stagger > *:nth-child(n + 7) { animation-delay: 280ms; }
+
+  /* Faint dotted grid used behind brand panels */
+  .bg-grid {
+    background-image: radial-gradient(hsl(0 0% 100% / 0.09) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Respect the device's "reduce motion" setting */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
 /* ============================================================

@@ -39,6 +39,34 @@ Route protection is `src/context/ProtecteRoute.js` — spelled as shown
 
 ---
 
+## Look: the new client design (v1.25.0, phases 1–2)
+
+The portal is being reskinned to the new client design (`pms-client-design`,
+a separate prototype on sample data). Only looks change; data and behaviour
+stay. See decisions.md for the phase plan and what was left out.
+
+- **Colours, radius, shadows, animations:** the shadcn-style CSS variables in
+  `src/index.css` (`--primary`, `--border`, … plus the design's `--navy`,
+  `--subtle`, `--line-strong`, `--chat-*`) feed `tailwind.config.js`
+  (`bg-primary`, `shadow-card`, `animate-fade-up`, …). Changing a value there
+  changes every page that uses the token. `tailwindcss-animate` supplies
+  `animate-in` / `fade-in-0` / `zoom-in-95` etc.
+- **Font:** Inter, loaded in `public/index.html`.
+- **Shared components:** `src/components/ui/*` (button, badge, card, dialog,
+  table, tooltip, avatar, label, skeleton).
+- **Page frame:** `Dashboard.js` puts `Navbar.js` in a fixed bar exactly 4rem
+  (`h-16`) tall and offsets the page with `pt-16`; Documents' sticky toolbar
+  uses `top-16` against it, so the bar's height must not change.
+- **Top bar (`Navbar.js`):** menu items from `sidebarAPI.getSidebar()` (MUI
+  icon names → lucide icons via `src/lib/icons.js`; unknown name → a circle),
+  the open account from `accountsAPI.getAccountById(accountId)`. 1280px and
+  wider: menu inline. Narrower: a menu button opens a panel. The account menu
+  lists every account (Active marked); picking another calls
+  `setSelectedAccount` and goes to `/home`; Settings → `/settings`; Logout →
+  the context's `logout()`. Escape or a click outside closes the menus.
+
+---
+
 ## The API layer
 
 ```
