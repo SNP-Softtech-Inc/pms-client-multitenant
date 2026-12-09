@@ -8,6 +8,40 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-10 · v1.26.0 · new client design, phase 3 (sign-in screens) · staging only
+
+**Decision:** Sign in, Forgot password, Reset password and Activate account
+(the four routed sign-in screens) take the design's split layout - navy brand
+panel, form on the right, a compact navy bar on phones - through one shared
+`src/login-signup/AuthShell.jsx`. In each file only the returned markup was
+replaced: everything above it (state, validation, API calls, toasts,
+redirects and their delays) is byte-for-byte the same, and so is the
+commented-out old copy at the top of each file.
+
+**How "no behaviour change" was checked:** `signInScreens.test.js` (16
+render tests) was written and run against the *old* screens first - all
+pass - and then unchanged against the new ones - all pass. It drives each
+screen by placeholder and button text and checks the API calls, messages
+and where it navigates.
+
+**Kept on purpose:** the portal's own wording (no new marketing lines such as
+the design's "bank-level encryption" claims); the SNP logo, on a white tile
+so its dark lettering reads on navy; the browser's own email check on submit
+(no `noValidate`); the choose-account dialog after sign-in (the design uses a
+separate page) with Cancel, Continue and backdrop-click as before.
+
+**Not touched:** `AccountSelectPage.js` and `Signup.js` - neither is routed
+or imported anywhere.
+
+**Found, not fixed (behaviour, out of scope):**
+- Reset password → "Request New Reset Link" links to `/client/forgot-password`;
+  with the router's `/client` basename that becomes `/client/client/...`
+  and shows a blank page.
+- Activate account → an expired link shows only the error, with no way back
+  to sign in or to ask for a new link.
+
+---
+
 ## 2026-12-10 · v1.25.0 · new client design, phases 1–2 · staging only
 
 **Decision:** bring the new client design (`C:\NewClientDesign\pms-client-design`,

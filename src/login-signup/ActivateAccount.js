@@ -275,20 +275,29 @@
 
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { 
-  Eye, 
-  EyeOff, 
-  CheckCircle, 
-  XCircle,
+import {
+  Eye,
+  EyeOff,
   Shield,
   Key,
   User,
-  AlertCircle
 } from "lucide-react";
 
 import { contactsAPI } from "../services/api";
 import { useToast } from "../hooks/useToast";
 import logger from "../lib/logger";
+import { Button } from "../components/ui/button";
+import { Label } from "../components/ui/label";
+import AuthShell, {
+  AuthAlert,
+  AuthHeading,
+  AuthStatus,
+  IconInput,
+  PasswordRules,
+  RequirementItem,
+  RevealButton,
+  Spinner,
+} from "./AuthShell";
 
 const UpdatePassword = () => {
   const { token } = useParams();
@@ -411,192 +420,138 @@ const toast=useToast();
     }
   };
 
+  // Look follows the new client design (sign-in screens). Token check, rules,
+  // activation request and redirect above are unchanged.
   // Validation Item Component
-  const ValidationItem = ({ valid, text }) => (
-    <div className="flex items-center py-1.5">
-      <div className="min-w-[32px]">
-        {valid ? (
-          <CheckCircle className="w-4 h-4 text-green-500" />
-        ) : (
-          <XCircle className="w-4 h-4 text-red-400" />
-        )}
-      </div>
-      <span
-        className={`text-sm ${
-          valid
-            ? "text-green-600"
-            : "text-red-500 line-through opacity-70"
-        }`}
-      >
-        {text}
-      </span>
-    </div>
-  );
+  const ValidationItem = ({ valid, text }) => <RequirementItem valid={valid} text={text} />;
 
   // ================= UI STATES =================
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 flex items-center justify-center">
-        <div className="bg-white rounded-xl shadow-2xl p-8 flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-          <p className="text-gray-600">Loading...</p>
-        </div>
-      </div>
+      <AuthShell mobileIntro="Set a password to open your client portal.">
+        <AuthStatus>Loading...</AuthStatus>
+      </AuthShell>
     );
   }
 
   if (verifying) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 flex items-center justify-center">
-        <div className="bg-white rounded-xl shadow-2xl p-8">
-          <p className="text-gray-600">Verifying activation link...</p>
-        </div>
-      </div>
+      <AuthShell mobileIntro="Set a password to open your client portal.">
+        <AuthStatus>Verifying activation link...</AuthStatus>
+      </AuthShell>
     );
   }
 
   if (error && !contactInfo) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 flex items-center justify-center p-4">
-        <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-8">
-          <div className="flex items-center space-x-2 p-4 bg-red-50 border-l-4 border-red-500 rounded-lg">
-            <AlertCircle className="w-5 h-5 text-red-500" />
-            <span className="text-red-700 text-sm">{error}</span>
-          </div>
-        </div>
-      </div>
+      <AuthShell mobileIntro="Set a password to open your client portal.">
+        <AuthHeading title="Set Your Password" />
+        <AuthAlert>{error}</AuthAlert>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-8">
-        {/* Header */}
-        <div className="text-center mb-6">
-          <div className="mx-auto w-16 h-16 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl flex items-center justify-center mb-4 shadow-lg">
-            <Key className="w-8 h-8 text-white" />
-          </div>
-          <h1 className="text-2xl font-bold text-gray-800 mb-2">
-            Set Your Password
-          </h1>
-          {contactInfo && (
-            <div className="flex items-center justify-center space-x-2 text-gray-600">
-              <User className="w-4 h-4" />
-              <p className="text-sm">
-                Hello <strong className="text-blue-600">{contactInfo.name}</strong>
-              </p>
-            </div>
-          )}
+    <AuthShell mobileIntro="Set a password to open your client portal.">
+      {/* Header */}
+      <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/15">
+        <Key className="h-6 w-6" aria-hidden="true" />
+      </span>
+      <AuthHeading title="Set Your Password">
+        {contactInfo && (
+          <span className="flex items-center gap-1.5">
+            <User className="h-4 w-4" aria-hidden="true" />
+            <span>
+              Hello <strong className="font-semibold text-foreground">{contactInfo.name}</strong>
+            </span>
+          </span>
+        )}
+      </AuthHeading>
+
+      {/* Error Alert */}
+      {error && <AuthAlert>{error}</AuthAlert>}
+
+      {/* Success Alert */}
+      {success && <AuthAlert tone="success">{success}</AuthAlert>}
+
+      {/* Update Password Form */}
+      <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+        {/* New Password Field */}
+        <div className="space-y-2">
+          <Label htmlFor="activate-password">New Password</Label>
+          <IconInput
+            id="activate-password"
+            icon={Shield}
+            type={showPassword ? "text" : "password"}
+            name="password"
+            autoComplete="new-password"
+            value={formData.password}
+            onChange={handleChange}
+            placeholder="Enter new password"
+            trailing={
+              <RevealButton shown={showPassword} onClick={handleTogglePasswordVisibility}>
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </RevealButton>
+            }
+          />
         </div>
 
-        {/* Error Alert */}
-        {error && (
-          <div className="mb-4 p-4 bg-red-50 border-l-4 border-red-500 rounded-lg animate-fade-in">
-            <div className="flex items-center space-x-2">
-              <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
-              <span className="text-red-700 text-sm">{error}</span>
-            </div>
-          </div>
+        {/* Password Requirements */}
+        {formData.password && (
+          <PasswordRules>
+            <ValidationItem valid={passwordValidation.hasMinLength} text="8+ characters" />
+            <ValidationItem valid={passwordValidation.hasUpperCase} text="Uppercase letter" />
+            <ValidationItem valid={passwordValidation.hasLowerCase} text="Lowercase letter" />
+            <ValidationItem valid={passwordValidation.hasNumber} text="Number" />
+            <ValidationItem valid={passwordValidation.hasSpecialChar} text="Special character" />
+          </PasswordRules>
         )}
 
-        {/* Success Alert */}
-        {success && (
-          <div className="mb-4 p-4 bg-green-50 border-l-4 border-green-500 rounded-lg animate-fade-in">
-            <div className="flex items-center space-x-2">
-              <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
-              <span className="text-green-700 text-sm">{success}</span>
-            </div>
-          </div>
-        )}
-
-        {/* Update Password Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* New Password Field */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              New Password
-            </label>
-            <div className="relative">
-              <Shield className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type={showPassword ? "text" : "password"}
-                name="password"
-                value={formData.password}
-                onChange={handleChange}
-                className="w-full pl-10 pr-12 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                placeholder="Enter new password"
-              />
-              <button
-                type="button"
-                onClick={handleTogglePasswordVisibility}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-              >
-                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Password Requirements */}
-          {formData.password && (
-            <div className="bg-gray-50 rounded-lg p-3 space-y-1">
-              <ValidationItem valid={passwordValidation.hasMinLength} text="8+ characters" />
-              <ValidationItem valid={passwordValidation.hasUpperCase} text="Uppercase letter" />
-              <ValidationItem valid={passwordValidation.hasLowerCase} text="Lowercase letter" />
-              <ValidationItem valid={passwordValidation.hasNumber} text="Number" />
-              <ValidationItem valid={passwordValidation.hasSpecialChar} text="Special character" />
-            </div>
-          )}
-
-          {/* Confirm Password Field */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Confirm Password
-            </label>
-            <div className="relative">
-              <Shield className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type={showConfirmPassword ? "text" : "password"}
-                name="confirmPassword"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                className="w-full pl-10 pr-12 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                placeholder="Confirm new password"
-              />
-              <button
-                type="button"
-                onClick={handleToggleConfirmPasswordVisibility}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-              >
-                {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={
-              submitting ||
-              !isPasswordValid() ||
-              formData.password !== formData.confirmPassword
+        {/* Confirm Password Field */}
+        <div className="space-y-2">
+          <Label htmlFor="activate-confirm">Confirm Password</Label>
+          <IconInput
+            id="activate-confirm"
+            icon={Shield}
+            type={showConfirmPassword ? "text" : "password"}
+            name="confirmPassword"
+            autoComplete="new-password"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+            placeholder="Confirm new password"
+            trailing={
+              <RevealButton shown={showConfirmPassword} onClick={handleToggleConfirmPasswordVisibility}>
+                {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </RevealButton>
             }
-            className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold py-2.5 rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 shadow-md flex items-center justify-center space-x-2"
-          >
-            {submitting ? (
-              <>
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                <span>Setting Password...</span>
-              </>
-            ) : (
-              <>
-                <Key className="w-5 h-5" />
-                <span>Set Password</span>
-              </>
-            )}
-          </button>
-        </form>
-      </div>
-    </div>
+          />
+        </div>
+
+        {/* Submit Button */}
+        <Button
+          type="submit"
+          size="lg"
+          disabled={
+            submitting ||
+            !isPasswordValid() ||
+            formData.password !== formData.confirmPassword
+          }
+          className="w-full"
+        >
+          {submitting ? (
+            <>
+              <Spinner />
+              <span>Setting Password...</span>
+            </>
+          ) : (
+            <>
+              <Key />
+              <span>Set Password</span>
+            </>
+          )}
+        </Button>
+      </form>
+    </AuthShell>
   );
 };
 
