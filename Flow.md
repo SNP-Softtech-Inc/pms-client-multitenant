@@ -160,6 +160,23 @@ inside the dialog instead of `window.history.back()`. Only the standalone
 `/payinvoice` route (reached from Billing → Pay Invoice, or a Home Billing row
 whose invoice locks nothing) still ends on Billing → Invoices.
 
+### Inside PayInvoice: paying on the firm's page (v1.24.0)
+
+```
+PayInvoice
+  ├─ invoiceAPI.getPaymentOptions()   firm's enabled links (invoice-backend
+  │                                   /account/invoicelist/payment-options)
+  │                                   kept only if isSafePaymentLink (https, no user:pass)
+  ├─ table: Invoice # · Status · Balance due  → Total due
+  └─ option button → prefilledPaymentLink(saved url, {
+                        amount: Total due, invoiceNumbers: [invoicenumber…] })
+        secure.cpacharge.com / secure.lawpay.com / secure.affinipay.com:
+          + amount=150 (or 150.50) & Invoice=INV-1, INV-2   - editable
+        any other host: the saved link unchanged
+     → window.open(url, "_blank", "noopener,noreferrer")
+  nothing here marks an invoice paid - staff do, once the money arrives
+```
+
 ---
 
 ## Invoices (PMS-116, v1.19.0)

@@ -8,6 +8,38 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-09 · v1.24.0 · go-live #7 (payment links) · staging only
+
+**Background (v1.23.x, 2026-12-08, Option B):** Pay Invoice no longer
+charges a card from the browser. It lists the firm's payment links (admin →
+Payment options) as buttons that open the firm's own payment page in a new
+tab; staff mark the invoice paid.
+
+**Decision:** for CPACharge / LawPay / AffiniPay pages
+(`secure.cpacharge.com`, `secure.lawpay.com`, `secure.affinipay.com`) the
+button adds `amount` = the page's **Total due** (sum of the selected
+invoices' balances) and `Invoice` = their numbers, comma-separated
+(`prefilledPaymentLink`, src/lib/paymentOptions.js). Nothing is made
+read-only: the client can change the amount (partial payments).
+
+**Why:** the page opened at $0 and clients had to type the amount and the
+invoice number. 8am's payment-page link parameters
+(developers.8am.com/pagelink/create-payment-page-link) fill those fields;
+`Invoice` matches the page's own "Invoice" box.
+
+**Details:** whole dollars are sent as `150`, otherwise `150.50` (8am's
+example is `amount=1000` → "$1000"; confirm on the test-mode page before
+go-live). Spaces are `%20`, as in 8am's examples. Parameters already in the
+saved link (e.g. `utm_medium`) are kept; an `amount` in it is replaced by
+the invoice's. Any other host opens exactly as saved. Nothing to fill (zero
+due, no numbers) → the saved link unchanged.
+
+**Rejected:** `readOnlyFields=amount` (user: the client must be able to
+edit the amount); `reference` (left free for the client - "More information
+about this payment"); `email` (not needed to match a payment).
+
+---
+
 ## 2026-12-06 · v1.23.0 · PMS-38 · staging only
 
 ### Home → Billing: pay for a locked document there, and it opens

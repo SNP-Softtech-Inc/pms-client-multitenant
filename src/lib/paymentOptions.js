@@ -23,6 +23,43 @@ export function paymentLinkError(raw) {
 
 export const isSafePaymentLink = (url) => paymentLinkError(url) === "";
 
+// Payment pages that take prefilled fields in the link (8am / AffiniPay:
+// CPACharge, LawPay, AffiniPay) - developers.8am.com/pagelink/create-payment-page-link.
+// `amount` and `Invoice` (capital I) fill those boxes; nothing is made
+// read-only, so the client can still change the amount.
+const PREFILL_HOSTS = new Set(["secure.cpacharge.com", "secure.lawpay.com", "secure.affinipay.com"]);
+
+// "150" for whole dollars, "150.50" otherwise; "" when there is nothing to fill.
+export function formatPrefillAmount(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  const cents = Math.round(n * 100);
+  return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
+}
+
+// The firm's link with the invoice's amount and number filled in, for the
+// payment pages above. Any other link is returned exactly as saved.
+export function prefilledPaymentLink(url, { amount, invoiceNumbers = [] } = {}) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  if (!PREFILL_HOSTS.has(parsed.hostname.toLowerCase())) return url;
+
+  const amountText = formatPrefillAmount(amount);
+  const invoices = invoiceNumbers.map((v) => (v == null ? "" : String(v).trim())).filter(Boolean);
+  if (!amountText && invoices.length === 0) return url;
+
+  if (amountText) parsed.searchParams.set("amount", amountText);
+  if (invoices.length) parsed.searchParams.set("Invoice", invoices.join(", "));
+  // URLSearchParams writes spaces as "+"; the payment pages' own examples
+  // use %20. (A real "+" is already %2B, so this only touches spaces.)
+  parsed.search = parsed.searchParams.toString().replace(/\+/g, "%20");
+  return parsed.toString();
+}
+
 // Returns { label, url, note } error messages ("" when fine).
 export function paymentOptionErrors({ label, url, note }) {
   const L = PAYMENT_OPTION_LIMITS;
