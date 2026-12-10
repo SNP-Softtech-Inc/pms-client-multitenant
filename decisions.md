@@ -8,6 +8,23 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-10 · v1.30.0 · new client design, phase 4 (Proposals & ELs) · staging only
+
+**Decision:** As in the design, the list is split into "Waiting for your
+signature (n)" (status Pending or Partially Signed) and "Signed & past"
+(everything else), one row per proposal: name, status badge, date, and
+"Review & sign" or "View" on the right. The whole row is a button that opens
+the same `ProposalPreviewDialog` as before; closing it refetches as before.
+The table header row (Proposal Name / Status / Date) is gone - each row
+carries the same three things. Only markup and the status colours changed;
+fetching, auto refresh (paused while a proposal is open) and the dialog are
+untouched. `ProposalPreviewDialog.jsx` (the signing flow) is not touched.
+
+**How "no behaviour change" was checked:** `pages/Proposals/proposalsPage.test.js`
+(5 tests) passed on the old page, then unchanged on the new one.
+
+---
+
 ## 2026-12-10 · v1.29.0 · new client design, phase 4 (Billing) · staging only
 
 **Decision:** Billing follows the design: page title, then one card with the

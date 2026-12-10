@@ -98,6 +98,10 @@ stay. See decisions.md for the phase plan and what was left out.
   `/billing/invoices`: `invoiceAPI.getInvoiceListByAccountId`; select rows →
   Pay Invoice → `/payinvoice`) and `Payment.js` (`/billing/payments`:
   `invoiceAPI.getOfflinePaymentsByAccountId`).
+- **Proposals & ELs (v1.30.0):** `pages/Proposals/Proposals.js` -
+  `proposalAPI.getAccountProposalsByAccountIds([accountId])`, grouped into
+  waiting (Pending, Partially Signed) and the rest; a row opens
+  `ProposalPreviewDialog` (unchanged).
 
 ---
 
