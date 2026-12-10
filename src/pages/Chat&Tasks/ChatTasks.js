@@ -251,6 +251,9 @@ import UpdateChat from "./UpdateChat";
 import { chatAPI, accountsAPI } from "../../services/api";
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import logger from "../../lib/logger";
+import { MessageSquare, MessageSquareText, SquarePen } from "lucide-react";
+import { PageHeader } from "../../components/page";
+import { Button } from "../../components/ui/button";
 
 const ChatsTasks = () => {
   const [accountId] = useState(sessionStorage.getItem("accountId"));
@@ -326,39 +329,30 @@ const ChatsTasks = () => {
     setOpen(false);
     fetchChats();
   };
+  // New client design (pms-client-design ChatsTasks): page title with the
+  // New Chat button, then one card split into the thread list and the open
+  // conversation. Same data, same click handling.
 return (
-  <div className="w-full max-w-[1700px] flex-1 min-h-screen bg-background p-4 sm:p-6">
+  <div className="w-full flex-1 min-h-screen bg-background">
+   <div className="page-container py-6 sm:py-8 flex flex-col gap-6">
 
     {/* HEADER */}
-    <div className="flex items-center justify-between gap-4 mb-4">
-
-      <h1 className="text-2xl sm:text-3xl font-semibold text-foreground">
-        Chats & Tasks
-      </h1>
-
-      <button
-        onClick={handleOpen}
-        className="
-          inline-flex items-center justify-center
-          rounded-lg px-4 py-2 text-sm font-medium
-          bg-accent text-accent-foreground
-          hover:opacity-90 transition
-          shadow-sm
-        "
-      >
-        New Chat
-      </button>
-    </div>
+    <PageHeader
+      title="Chats & Tasks"
+      description="Messages and requests between you and your tax team."
+      action={
+        <Button onClick={handleOpen}>
+          <SquarePen />
+          New Chat
+        </Button>
+      }
+    />
 
     {/* TWO-PANE: thread list on the left, conversation on the right */}
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 h-[calc(100vh-12rem)] min-h-[520px]">
+    <div className="grid grid-cols-1 overflow-hidden rounded-xl border bg-card shadow-card lg:grid-cols-12 lg:h-[calc(100vh-14rem)] lg:min-h-[520px]">
 
     {/* LEFT: THREAD LIST */}
-    <div className="
-      lg:col-span-4 flex flex-col min-h-0
-      rounded-xl border border-border
-      bg-card shadow-sm overflow-y-auto
-    ">
+    <div className="lg:col-span-4 flex flex-col min-h-0 max-h-[60vh] lg:max-h-none overflow-y-auto border-b lg:border-b-0 lg:border-r">
 
       {/* LOADING */}
       {loading && (
@@ -369,14 +363,15 @@ return (
 
       {/* EMPTY */}
       {!loading && chatList.length === 0 && (
-        <p className="p-4 text-sm text-muted-foreground">
+        <p className="px-4 py-6 text-sm text-muted-foreground">
           No chats found
         </p>
       )}
 
       {/* LIST */}
-      {!loading &&
-        chatList.map((chat) => {
+      {!loading && (
+        <ul aria-label="Chats">
+        {chatList.map((chat) => {
           const unreadCount = countUnreadAdminMessages(chat);
 
           const formattedTime = new Date(chat.updatedAt)
@@ -401,108 +396,80 @@ return (
               ? "You"
               : latest?.senderid || "";
 
+          const active = selectedChatId === chat._id;
+
           return (
-            <div
-              key={chat._id}
+            <li key={chat._id}>
+            <button
+              type="button"
               onClick={() => handleShowChat(chat._id)}
-              className={`
-                px-5 py-4 cursor-pointer
-                transition
-                border-b border-border last:border-none
-                ${
-                  selectedChatId === chat._id
-                    ? "bg-primary/10 ring-1 ring-inset ring-primary/20"
-                    : "hover:bg-muted/50"
-                }
-              `}
+              aria-current={active ? "true" : undefined}
+              className={`flex w-full items-start gap-3 border-b border-border/60 px-4 py-3.5 text-left transition-colors focus-visible:bg-muted focus-visible:outline-none ${
+                active ? "bg-blue-50 dark:bg-primary/15" : "hover:bg-muted"
+              }`}
             >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300" aria-hidden="true">
+                <MessageSquare className="h-[18px] w-[18px]" />
+              </span>
 
-              {/* TOP ROW */}
-              <div className="flex justify-between items-start mb-1">
-
-                <div className="flex items-center gap-2">
-                  <svg
-                    className="w-4 h-4 text-muted-foreground"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-                    />
-                  </svg>
-
-                  <span className="text-xs text-muted-foreground">
-                    Chat with {chat.accountid?.accountName}
+              <span className="min-w-0 flex-1">
+                {/* SUBJECT + TIME */}
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="truncate font-semibold text-foreground">
+                    {chat.chatsubject}
                   </span>
-                </div>
-
-                {/* TIME */}
-                <span className="text-xs text-muted-foreground">
-                  {formattedTime}
+                  <span className={`shrink-0 text-xs ${unreadCount > 0 ? "font-semibold text-primary" : "text-muted-foreground"}`}>
+                    {formattedTime}
+                  </span>
                 </span>
-              </div>
 
-              {/* SUBJECT + UNREAD */}
-              <div className="flex items-center justify-between gap-2">
+                {/* LAST MESSAGE + UNREAD */}
+                <span className="mt-0.5 flex items-center justify-between gap-2">
+                  <span className={`truncate text-sm ${unreadCount > 0 ? "font-medium text-foreground" : "text-muted-foreground"}`}>
+                    {latest
+                      ? `${sender}: ${
+                          cleanMessage.length > 40
+                            ? cleanMessage.slice(0, 40) + "..."
+                            : cleanMessage
+                        }`
+                      : "No messages yet"}
+                  </span>
 
-                <p className="text-sm font-semibold text-foreground">
-                  {chat.chatsubject}
-                </p>
+                  {unreadCount > 0 && (
+                    <span
+                      title={`${unreadCount} unread`}
+                      className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground"
+                    >
+                      {unreadCount}
+                    </span>
+                  )}
+                </span>
 
-                {unreadCount > 0 && (
-                  <div className="
-                    bg-accent text-accent-foreground
-                    rounded-full min-w-[20px] h-5 px-1.5
-                    flex items-center justify-center text-xs font-medium
-                  ">
-                    {unreadCount}
-                  </div>
-                )}
-              </div>
-
-              {/* LAST MESSAGE */}
-              <p className="text-xs text-muted-foreground mt-1">
-                {latest
-                  ? `${sender}: ${
-                      cleanMessage.length > 40
-                        ? cleanMessage.slice(0, 40) + "..."
-                        : cleanMessage
-                    }`
-                  : "No messages yet"}
-              </p>
-
-            </div>
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  Chat with {chat.accountid?.accountName}
+                </span>
+              </span>
+            </button>
+            </li>
           );
         })}
+        </ul>
+      )}
     </div>
 
     {/* RIGHT: CONVERSATION */}
-    <div className="lg:col-span-8 min-h-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <div className="lg:col-span-8 min-h-[420px] lg:min-h-0 overflow-hidden">
       {selectedChatId ? (
         <UpdateChat key={selectedChatId} chatId={selectedChatId} embedded />
       ) : (
-        <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
-          <svg
-            className="h-10 w-10 text-muted-foreground/60"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-            />
-          </svg>
-          <p className="text-sm font-medium text-foreground">
+        <div className="flex h-full min-h-[320px] flex-col items-center justify-center gap-3 bg-chat-wall p-8 text-center">
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-card/80 text-muted-foreground shadow-sm">
+            <MessageSquareText className="h-8 w-8" aria-hidden="true" />
+          </span>
+          <p className="text-lg font-semibold text-foreground">
             No conversation selected
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="max-w-xs text-sm text-muted-foreground">
             Choose a chat from the list to read the full conversation.
           </p>
         </div>
@@ -510,6 +477,7 @@ return (
     </div>
 
     </div>
+   </div>
 
     {/* MODAL */}
     {/* <NewChat
