@@ -87,6 +87,12 @@ stay. See decisions.md for the phase plan and what was left out.
   right 1024px and wider, below the lists on narrower screens.
   `DocuSealMultiSigner`'s outer wrapper is `display: contents`, so its card
   is a cell of that grid and its dialogs (fixed position) take no space.
+- **Settings (v1.28.0):** `pages/Settings.js` - `PageHeader`, profile banner
+  (`ProfilePictureUpload`), Personal Details (Edit Profile → First / Middle /
+  Last name, Phone → `contactsAPI.updateContactWithoutPassword`; email is
+  read-only), Account Details (read-only, from `accountsAPI.getAccountById`).
+  Shared page pieces: `src/components/page.jsx` (`PageHeader`, `Section`,
+  `SectionHeading`, `EmptyState`).
 
 ---
 

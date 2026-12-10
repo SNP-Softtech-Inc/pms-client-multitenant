@@ -8,6 +8,26 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-10 · v1.28.0 · new client design, phase 4 (Settings) · staging only
+
+**Decision:** Settings takes the design's layout - page title, a profile
+banner (photo, name, "Signed in", email · account), then the Personal Details
+and Account Details panels - using the design's shared `PageHeader` /
+`SectionHeading` (`src/components/page.jsx`, copied from the design) and the
+`ui` Button / Input / Label / Badge. Only the returned markup changed; the
+fetches, auto refresh, edit form state and the contact update are the same.
+`ProfilePictureUpload` only got a smaller avatar (80px, was 120px) and a round
+edit button; its upload logic is untouched.
+
+**How "no behaviour change" was checked:** `pages/settingsPage.test.js` (7
+tests) passed on the old page, then unchanged on the new one.
+
+**Left out (as agreed):** the design's Reminders switches, Theme and Font
+panels, and its "Your accounts" list - the portal has no backend for the
+first three, and account switching already lives in the top bar.
+
+---
+
 ## 2026-12-10 · v1.27.0 · new client design, phase 4 (Home) · staging only
 
 **Decision:** Home follows the design's layout - a card per category (icon
