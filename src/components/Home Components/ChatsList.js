@@ -140,7 +140,7 @@ const ChatsList = ({ accountId }) => {
           title="Chats & Tasks"
           subtitle={`${chats.length} waiting on you`}
           viewAllTo="/chatstasks"
-          className="xl:col-span-2"
+          className="basis-full"
         >
           <HomeRows>
             {chats.map((chat) => {
