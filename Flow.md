@@ -110,6 +110,9 @@ stay. See decisions.md for the phase plan and what was left out.
   → `markAllAsRead` and shows `UpdateChat` with `embedded` on the right). New
   Chat → `NewChat`. `/updatechat/:id` (from Home) renders `UpdateChat` alone,
   in its own cards.
+- **Documents (v1.33.0):** `docs-management/DocsFolderTree.js` (route
+  `/document`) and `TrashedDocs.js` (`/trashDocs`) - restyled by class names
+  only; data loading, uploads and actions unchanged.
 
 ---
 

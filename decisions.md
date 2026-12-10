@@ -8,6 +8,33 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-10 · v1.33.0 · new client design, phase 4 (Documents) · staging only
+
+**Decision:** Documents (`docs-management/DocsFolderTree.js`) and Trash
+(`TrashedDocs.js`) get the design's frame by changing class names only: the
+standard page width and spacing on a plain background, a flat header card
+(title, description, Create Folder in blue; Upload File, Upload Folder and
+Trash as outline buttons, Trash in red text), the bulk-selection bar in a light
+blue tint, and the explorer as a flat card with a grey table header in small
+uppercase. The sticky header keeps its position under the top bar.
+
+**Why class names only:** this is the largest and most fragile page (uploads,
+drag and drop, folder tree, approvals, signing, bulk actions). Rebuilding its
+markup would risk behaviour, so no element, handler, text or condition was
+added, removed or moved.
+
+**How "no behaviour change" was checked:** for both files, every
+`className="..."` and ``className={`...`}`` was stripped from the old and new
+versions and the rest compared: identical. The full test suite (including the
+existing documents tests) gives the same result as before (one known failure in
+`brandAssets.test.js`, unrelated, fixed on the PMS-116 branch). Screenshots at
+1440, 1024 and 375 px on fake data were compared before and after.
+
+**Left out:** the folder-tree rows, menus, upload drawers and dialogs inside the
+page keep their current look.
+
+---
+
 ## 2026-12-10 · v1.32.0 · new client design, phase 4 (Chats & Tasks) · staging only
 
 **Decision:** As in the design, the thread list and the open conversation

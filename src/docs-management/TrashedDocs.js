@@ -1008,9 +1008,9 @@ const TrashedDocs = () => {
     });
 
     return (
-      <div className="max-w-7xl mx-auto p-6">
-        <div className="bg-white rounded-lg shadow-lg p-6 mt-3">
-          <h2 className="text-xl font-semibold mb-4 text-gray-800">
+      <div className="page-container py-6 sm:py-8">
+        <div className="rounded-xl border bg-card p-5 shadow-card sm:p-6">
+          <h2 className="mb-4 text-lg font-semibold text-foreground">
             📜 Folder Explorer
           </h2>
 
@@ -1058,9 +1058,9 @@ const TrashedDocs = () => {
           )}
 
           {folderTree && folderTree.length > 0 ? (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-lg border">
               <table className="min-w-full border-collapse">
-                <thead className="bg-gray-100">
+                <thead className="bg-subtle">
                   <tr>
                     <th className="py-3 px-4 w-[48px] border-b border-gray-200">
                       <input
@@ -1071,13 +1071,13 @@ const TrashedDocs = () => {
                         className="h-4 w-4 cursor-pointer accent-blue-600"
                       />
                     </th>
-                    <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700 border-b border-gray-200">
+                    <th className="py-2.5 px-4 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground border-b">
                       Name
                     </th>
-                    <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700 border-b border-gray-200">
+                    <th className="py-2.5 px-4 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground border-b">
                       Trashed
                     </th>
-                    <th className="py-3 px-4 text-right text-sm font-semibold text-gray-700 border-b border-gray-200">
+                    <th className="py-2.5 px-4 text-right text-xs font-medium uppercase tracking-wide text-muted-foreground border-b">
                       Actions
                     </th>
                   </tr>
@@ -1088,7 +1088,7 @@ const TrashedDocs = () => {
               </table>
             </div>
           ) : (
-            <p className="p-8 text-center text-gray-500">
+            <p className="p-8 text-center text-sm text-muted-foreground">
               🗑️ Trash is empty.
             </p>
           )}

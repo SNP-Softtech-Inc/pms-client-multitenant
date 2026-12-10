@@ -2112,26 +2112,26 @@ const DocsFolderTree = () => {
     });
 
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100 p-6">
-        <div className="max-w-7xl mx-auto space-y-6">
+      <div className="min-h-screen bg-background">
+        <div className="page-container py-6 sm:py-8 space-y-6">
           {/* Header - sticks below the fixed navbar (Dashboard offsets its
               content by pt-16) so Create Folder / Upload File / Upload Folder
               / Trash stay reachable while scrolling a long folder list */}
-          <div className="sticky top-16 z-30 bg-white/95 backdrop-blur-xl border border-white/30 rounded-3xl shadow-xl p-6">
+          <div className="sticky top-16 z-30 rounded-xl border bg-card/95 backdrop-blur p-5 shadow-card">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
               <div>
-                <h1 className="text-3xl font-bold text-slate-800 tracking-tight">
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem] sm:leading-9">
                   Document Management
                 </h1>
-                <p className="text-slate-500 mt-1 text-sm">
+                <p className="mt-1 text-[0.9375rem] text-muted-foreground">
                   Manage folders, files, approvals, signatures and invoices
                 </p>
               </div>
 
               {/* Action Buttons */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                 <button
-                  className="group h-12 px-4 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 text-white font-medium shadow-lg shadow-blue-500/20 hover:shadow-blue-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2"
+                  className="group inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 active:translate-y-px"
                   onClick={() => {
                     setNewFolderDrawerOpen(true);
                     handleMenuClose();
@@ -2142,23 +2142,23 @@ const DocsFolderTree = () => {
                 </button>
 
                 <button
-                  className="group h-12 px-4 rounded-2xl bg-white border border-slate-200 text-slate-700 font-medium hover:bg-slate-50 shadow-sm hover:shadow-md transition-all duration-200 flex items-center justify-center gap-2"
+                  className="group inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent active:translate-y-px"
                   onClick={() => setFileUploadDrawerOpen(true)}
                 >
-                  <UploadFileIcon className="w-5 h-5 text-blue-600" />
+                  <UploadFileIcon className="w-5 h-5 text-primary" />
                   <span>Upload File</span>
                 </button>
 
                 <button
-                  className="group h-12 px-4 rounded-2xl bg-white border border-slate-200 text-slate-700 font-medium hover:bg-slate-50 shadow-sm hover:shadow-md transition-all duration-200 flex items-center justify-center gap-2"
+                  className="group inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent active:translate-y-px"
                   onClick={() => setFolderUploaDrawerOpen(true)}
                 >
-                  <DriveFolderUploadIcon className="w-5 h-5 text-blue-600" />
+                  <DriveFolderUploadIcon className="w-5 h-5 text-primary" />
                   <span>Upload Folder</span>
                 </button>
 
                 <button
-                  className="group h-12 px-4 rounded-2xl bg-gradient-to-r from-red-500 to-red-600 text-white font-medium shadow-lg shadow-red-500/20 hover:shadow-red-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2"
+                  className="group inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium text-destructive shadow-xs transition-colors hover:bg-destructive/5 active:translate-y-px"
                   onClick={handleTrashClick}
                 >
                   <DeleteIcon className="w-5 h-5" />
@@ -2170,18 +2170,18 @@ const DocsFolderTree = () => {
 
           {/* Bulk Operations */}
           {selectedItems.size > 0 && (
-            <div className="bg-white/80 backdrop-blur-xl border border-blue-100 rounded-3xl shadow-lg p-5">
+            <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4 shadow-xs">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="h-11 w-11 rounded-2xl bg-blue-100 flex items-center justify-center">
-                    <CheckCircle2 className="w-6 h-6 text-blue-600" />
+                  <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <CheckCircle2 className="w-5 h-5 text-primary" />
                   </div>
 
                   <div>
-                    <p className="font-semibold text-slate-800">
+                    <p className="font-semibold text-foreground">
                       {selectedItems.size} item(s) selected
                     </p>
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-muted-foreground">
                       Perform bulk actions on selected documents
                     </p>
                   </div>
@@ -2189,7 +2189,7 @@ const DocsFolderTree = () => {
 
                 <div className="flex flex-wrap gap-3">
                   <button
-                    className="h-11 px-5 rounded-2xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition-all flex items-center gap-2 shadow-md"
+                    className="h-9 px-4 rounded-lg bg-primary text-sm text-primary-foreground font-medium hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-xs"
                     onClick={() => setBulkMoveDrawerOpen(true)}
                     disabled={bulkOperationLoading}
                   >
@@ -2198,7 +2198,7 @@ const DocsFolderTree = () => {
                   </button>
 
                   <button
-                    className="h-11 px-5 rounded-2xl bg-red-600 text-white font-medium hover:bg-red-700 transition-all flex items-center gap-2 shadow-md"
+                    className="h-9 px-4 rounded-lg bg-destructive text-sm text-destructive-foreground font-medium hover:bg-destructive/90 transition-colors flex items-center gap-2 shadow-xs"
                     onClick={handleBulkTrash}
                     disabled={bulkOperationLoading}
                   >
@@ -2207,7 +2207,7 @@ const DocsFolderTree = () => {
                   </button>
 
                   <button
-                    className="h-11 px-5 rounded-2xl bg-emerald-600 text-white font-medium hover:bg-emerald-700 transition-all flex items-center gap-2 shadow-md"
+                    className="h-9 px-4 rounded-lg bg-emerald-600 text-sm text-white font-medium hover:bg-emerald-700 transition-colors flex items-center gap-2 shadow-xs"
                     onClick={handleBulkDownload}
                     disabled={bulkOperationLoading}
                   >
@@ -2216,7 +2216,7 @@ const DocsFolderTree = () => {
                   </button>
 
                   <button
-                    className="h-11 px-5 rounded-2xl border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 transition-all"
+                    className="h-9 px-4 rounded-lg border border-input bg-card text-sm text-foreground font-medium hover:bg-accent transition-colors"
                     onClick={() => setSelectedItems(new Set())}
                     disabled={bulkOperationLoading}
                   >
@@ -2228,23 +2228,23 @@ const DocsFolderTree = () => {
           )}
 
           {/* Folder Explorer */}
-          <div className="bg-white/80 backdrop-blur-xl border border-white/30 rounded-3xl shadow-2xl overflow-hidden">
+          <div className="rounded-xl border bg-card shadow-card overflow-hidden">
             {/* Explorer Header */}
-            <div className="px-6 py-5 border-b border-slate-200 bg-gradient-to-r from-slate-50 to-blue-50">
+            <div className="px-5 py-4 border-b bg-card">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                    <FolderOpenIcon className="w-6 h-6 text-blue-600" />
+                  <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
+                    <FolderOpenIcon className="w-5 h-5 text-primary" />
                     Folder Explorer
                   </h2>
-                  <p className="text-sm text-slate-500 mt-1">
+                  <p className="text-sm text-muted-foreground mt-0.5">
                     Browse and manage your documents
                   </p>
                 </div>
 
-                <div className="hidden md:flex items-center gap-2 px-4 py-2 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border shadow-xs">
                   <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></div>
-                  <span className="text-sm font-medium text-slate-600">
+                  <span className="text-sm font-medium text-muted-foreground">
                     Synced
                   </span>
                 </div>
@@ -2255,34 +2255,34 @@ const DocsFolderTree = () => {
               <div className="overflow-x-auto">
                 <table className="w-full border-separate border-spacing-0">
                   {/* Table Head */}
-                  <thead className="sticky top-0 z-10 bg-white/90 backdrop-blur-md">
+                  <thead className="sticky top-0 z-10 bg-subtle">
                     <tr>
-                      <th className="w-[60px] px-5 py-4 text-left">
+                      <th className="w-[60px] border-b px-5 py-2.5 text-left">
                         <input
                           type="checkbox"
                           checked={selectAll}
                           onChange={handleSelectAll}
-                          className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                          className="w-4 h-4 rounded border-slate-300 accent-primary focus:ring-ring"
                         />
                       </th>
 
-                      <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <th className="border-b px-5 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Name
                       </th>
 
-                      <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <th className="border-b px-5 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Status
                       </th>
 
-                      <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <th className="border-b px-5 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Uploaded
                       </th>
 
-                      <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <th className="border-b px-5 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Uploaded By
                       </th>
 
-                      <th className="px-5 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <th className="border-b px-5 py-2.5 text-right text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Actions
                       </th>
                     </tr>
@@ -2296,15 +2296,15 @@ const DocsFolderTree = () => {
               </div>
             ) : (
               <div className="py-20 flex flex-col items-center justify-center text-center">
-                <div className="h-24 w-24 rounded-full bg-slate-100 flex items-center justify-center mb-5">
-                  <FolderOpenIcon className="w-12 h-12 text-slate-400" />
+                <div className="h-14 w-14 rounded-xl border bg-card shadow-raised flex items-center justify-center mb-4">
+                  <FolderOpenIcon className="w-6 h-6 text-muted-foreground" />
                 </div>
 
-                <h3 className="text-lg font-semibold text-slate-700">
+                <h3 className="font-semibold text-foreground">
                   Loading folder data...
                 </h3>
 
-                <p className="text-slate-500 mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   Please wait while documents are being fetched
                 </p>
               </div>
@@ -2872,7 +2872,7 @@ const DocsFolderTree = () => {
   };
 
   return (
-    <div className="p-6">
+    <div>
       <FolderTreeView accountId={accountId} />
     </div>
   );
