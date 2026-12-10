@@ -22,6 +22,7 @@ import { MoreVertical, Receipt, CreditCard } from "lucide-react";
 import { invoiceAPI, accountsAPI } from '../../services/api'
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import logger from "../../lib/logger";
+import { EmptyState } from "../../components/page";
 const Payment = () => {
       const [accountId] = useState(sessionStorage.getItem("accountId"));
     const [account, setAccount] = useState(null);
@@ -160,16 +161,18 @@ useAutoRefresh(() => Promise.all([fetchPayments({ silent: true }), fetchAccount(
           const status = row.original.status;
 
           return (
+            // New client design: Badge variants instead of solid fills.
             <Badge
-              className={
+              variant={
                 status === "Successful"
-                  ? "bg-green-500 hover:bg-green-500"
+                  ? "success"
                   : status === "Pending"
-                  ? "bg-yellow-500 hover:bg-yellow-500"
+                  ? "warning"
                   : status === "Refunded"
-                  ? "bg-blue-500 hover:bg-blue-500"
-                  : "bg-red-500 hover:bg-red-500"
+                  ? "info"
+                  : "danger"
               }
+              dot={status === "Successful"}
             >
               {status}
             </Badge>
@@ -233,107 +236,77 @@ useAutoRefresh(() => Promise.all([fetchPayments({ silent: true }), fetchAccount(
     getCoreRowModel: getCoreRowModel(),
   });
 
+  // Money columns line up on the right.
+  const RIGHT = new Set(["amount", "refundAmt"]);
+
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-40">
+      <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
         Loading...
       </div>
     );
   }
 
- return (
-  <div className="w-full h-screen bg-background text-foreground flex flex-col">
-    <div className="flex-1 overflow-auto p-4 flex flex-col gap-5">
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[960px] text-sm">
+        <thead>
+          <tr className="border-b bg-subtle">
+            {table.getHeaderGroups()[0].headers.map((header) => (
+              <th
+                key={header.id}
+                className={`h-10 whitespace-nowrap px-4 text-xs font-medium uppercase tracking-wide text-muted-foreground first:pl-5 ${
+                  RIGHT.has(header.column.id) ? "text-right" : "text-left"
+                }`}
+              >
+                {flexRender(
+                  header.column.columnDef.header,
+                  header.getContext()
+                )}
+              </th>
+            ))}
+          </tr>
+        </thead>
 
-      {/* Summary Cards */}
-     
-      {/* Payment Table */}
-      <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-
-        <div className="overflow-auto">
-
-          <table className="w-full text-sm">
-
-            <thead>
-              <tr className="border-b border-border bg-muted/40">
-
-                {table.getHeaderGroups()[0].headers.map((header) => (
-                  <th
-                    key={header.id}
-                    className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-widest text-muted-foreground whitespace-nowrap"
+        <tbody>
+          {table.getRowModel().rows.length ? (
+            table.getRowModel().rows.map((row) => (
+              <tr
+                key={row.id}
+                className="border-b transition-colors last:border-0 hover:bg-muted/40"
+              >
+                {row.getVisibleCells().map((cell) => (
+                  <td
+                    key={cell.id}
+                    className={`px-4 py-3.5 first:pl-5 first:font-semibold first:text-foreground ${
+                      RIGHT.has(cell.column.id)
+                        ? "text-right tabular-nums text-foreground"
+                        : "text-muted-foreground"
+                    }`}
                   >
                     {flexRender(
-                      header.column.columnDef.header,
-                      header.getContext()
+                      cell.column.columnDef.cell,
+                      cell.getContext()
                     )}
-                  </th>
-                ))}
-
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-border/60">
-
-              {table.getRowModel().rows.length ? (
-                table.getRowModel().rows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="hover:bg-muted/40 transition-colors"
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <td
-                        key={cell.id}
-                        className="px-4 py-3 text-muted-foreground"
-                      >
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td
-                    colSpan={columns.length}
-                    className="py-16 text-center"
-                  >
-                    <div className="flex flex-col items-center gap-3">
-
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-                        <CreditCard
-                          size={22}
-                          className="text-muted-foreground"
-                          strokeWidth={1.5}
-                        />
-                      </div>
-
-                      <p className="text-sm font-medium text-foreground">
-                        No payments found
-                      </p>
-
-                      <p className="text-[13px] text-muted-foreground">
-                        Payment history will appear here once a payment is
-                        received.
-                      </p>
-
-                    </div>
                   </td>
-                </tr>
-              )}
-
-            </tbody>
-
-          </table>
-
-        </div>
-
-      </div>
-
+                ))}
+              </tr>
+            ))
+          ) : (
+            <tr>
+              <td colSpan={columns.length}>
+                <EmptyState
+                  icon={CreditCard}
+                  title="No payments found"
+                  description="Payment history will appear here once a payment is received."
+                />
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
     </div>
-  </div>
-);
+  );
 };
 
 export default Payment

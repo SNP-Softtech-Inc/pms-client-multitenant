@@ -8,6 +8,30 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-10 · v1.29.0 · new client design, phase 4 (Billing) · staging only
+
+**Decision:** Billing follows the design: page title, then one card with the
+Invoices / Payments tabs along its top edge and the tab's table inside
+(`Billing.js` draws the title and card; `Invoice.js` and `Payment.js` now draw
+only their table). Money columns are right-aligned, statuses are `Badge`
+variants with the same text, empty tables use `EmptyState` with the same
+wording. Only markup changed: fetching, auto refresh, selection, Pay Invoice
+(→ `/payinvoice` with the same state), the row menu (View / Download / Print,
+PMS-116 rules) and the view dialog are untouched.
+
+**Small visible changes:** the Invoices tab is also highlighted at `/billing`
+(it already showed the invoice list there, with no tab marked); checkboxes
+and the row menu button got accessible names.
+
+**How "no behaviour change" was checked:** `pages/Billing/billingPages.test.js`
+(8 tests) passed on the old pages, then unchanged on the new ones; the
+existing `payInline` / `payInvoiceOptions` tests still pass.
+
+**Not touched:** `PayInvoice.js` (the payment-link page, also embedded in the
+PMS-38 dialogs) and `InvoiceViewDialog.js`.
+
+---
+
 ## 2026-12-10 · v1.28.0 · new client design, phase 4 (Settings) · staging only
 
 **Decision:** Settings takes the design's layout - page title, a profile

@@ -93,6 +93,11 @@ stay. See decisions.md for the phase plan and what was left out.
   read-only), Account Details (read-only, from `accountsAPI.getAccountById`).
   Shared page pieces: `src/components/page.jsx` (`PageHeader`, `Section`,
   `SectionHeading`, `EmptyState`).
+- **Billing (v1.29.0):** `pages/Billing/Billing.js` (title + card with the
+  Invoices / Payments tabs, `Outlet` inside) → `Invoice.js` (index and
+  `/billing/invoices`: `invoiceAPI.getInvoiceListByAccountId`; select rows →
+  Pay Invoice → `/payinvoice`) and `Payment.js` (`/billing/payments`:
+  `invoiceAPI.getOfflinePaymentsByAccountId`).
 
 ---
 
