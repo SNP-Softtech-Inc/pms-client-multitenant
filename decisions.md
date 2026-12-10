@@ -8,6 +8,30 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-10 · v1.32.0 · new client design, phase 4 (Chats & Tasks) · staging only
+
+**Decision:** As in the design, the thread list and the open conversation
+share one card (list on the left, conversation and Client Tasks on the right;
+stacked on phones), with the design's page title and a blue New Chat button.
+Threads are buttons with an icon tile, subject, time, last message, an unread
+pill and "Chat with ...". With nothing open, the right side shows the chat-wall
+"No conversation selected" placeholder. In `UpdateChat.js` only class names
+changed: no second frame when it is embedded in the card, the chat-wall
+background, the design's in/out bubble colours (blue for "You" instead of
+green), white date chips, and Send / Save Changes / reply markers in `primary`
+(they used `accent`, which became grey-blue with the phase 1 colours).
+`NewChat.js`: its Create button likewise moves from `accent` to `primary`.
+Fetching, mark-as-read, refresh, editing, replies, uploads and tasks are
+untouched.
+
+**Left out:** the design's chat search box (new behaviour) and its
+list-or-chat switching on phones (the page keeps stacking both).
+
+**How "no behaviour change" was checked:** `pages/Chat&Tasks/chatTasksPage.test.js`
+(5 tests) passed on the old page, then unchanged on the new one.
+
+---
+
 ## 2026-12-10 · v1.31.0 · new client design, phase 4 (Organizers) · staging only
 
 **Decision:** As in the design, organizers are a two-column grid of cards

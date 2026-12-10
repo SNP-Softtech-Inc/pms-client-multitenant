@@ -105,6 +105,11 @@ stay. See decisions.md for the phase plan and what was left out.
 - **Organizers (v1.31.0):** `pages/Organizers/Organizers.js` -
   `organizerAPI.getActiveOrganizerByAccountId(accountId, true)`, shown as cards;
   a card opens `OrganizerDialog` (unchanged).
+- **Chats & Tasks (v1.32.0):** `pages/Chat&Tasks/ChatTasks.js` - one card: thread
+  list (`chatAPI.getChatsByAccountAndStatus(accountId, true, "client")`; a click
+  → `markAllAsRead` and shows `UpdateChat` with `embedded` on the right). New
+  Chat → `NewChat`. `/updatechat/:id` (from Home) renders `UpdateChat` alone,
+  in its own cards.
 
 ---
 

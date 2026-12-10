@@ -482,7 +482,7 @@ return (
   <div
     className={
       embedded
-        ? "w-full flex-1 min-h-0 h-full flex flex-col md:flex-row gap-4 overflow-hidden bg-background"
+        ? "w-full flex-1 min-h-0 h-full flex flex-col md:flex-row overflow-hidden bg-card"
         : "w-full max-w-[1700px] flex-1 h-[90vh] p-2 flex flex-col md:flex-row gap-4 overflow-hidden bg-background"
     }
   >
@@ -526,7 +526,7 @@ return (
               type="button"
               onClick={handleSaveEdit}
               disabled={!editContent.trim()}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Save Changes
             </button>
@@ -574,10 +574,10 @@ return (
     )}
 
     {/* Left panel — Chat */}
-    <div className="flex flex-col flex-1 min-h-0 rounded-xl border border-border bg-card shadow-sm overflow-hidden">
+    <div className={embedded ? "flex flex-col flex-1 min-h-0 overflow-hidden bg-card" : "flex flex-col flex-1 min-h-0 rounded-xl border border-border bg-card shadow-card overflow-hidden"}>
 
       {/* Chat header */}
-    <div className="shrink-0 px-4 py-3 border-b border-border bg-muted/30">
+    <div className="shrink-0 px-4 py-3.5 border-b border-border bg-card">
   <h2 className="flex items-center gap-2 text-base font-semibold text-foreground truncate">
     {!embedded && (
       <button
@@ -594,7 +594,7 @@ return (
 </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+      <div className="flex-1 overflow-y-auto bg-chat-wall px-4 py-4 space-y-3">
 
       
 {Array.isArray(groupedMessages) && groupedMessages.length > 0 ? (
@@ -605,7 +605,7 @@ return (
           key={`date-${index}`}
           className="flex justify-center my-4"
         >
-          <div className="bg-muted px-3 py-1 rounded-full text-xs font-medium shadow-sm">
+          <div className="bg-card/90 px-3 py-1 rounded-full text-xs font-medium text-muted-foreground shadow-xs">
             {item.label}
           </div>
         </div>
@@ -653,14 +653,14 @@ return (
         }`}
       >
         <div
-          className={`relative max-w-[75%] rounded-2xl px-4 py-3 shadow-sm border transition-all
+          className={`relative max-w-[75%] rounded-2xl px-4 py-3 shadow-xs border transition-all
 
           ${
             isHighlighted
               ? "ring-2 ring-yellow-400"
               : isClient
-              ? "bg-green-100 dark:bg-green-900 border-green-200 dark:border-green-700"
-              : "bg-card border-border"
+              ? "bg-chat-out border-transparent"
+              : "bg-chat-in border-transparent"
           }
         `}
         >
@@ -677,7 +677,7 @@ return (
 
               return (
                 <div
-                  className="mb-2 border-l-2 border-accent pl-2 bg-muted/40 rounded cursor-pointer"
+                  className="mb-2 border-l-2 border-primary pl-2 bg-background/60 rounded cursor-pointer"
                   onClick={() => {
                     const el =
                       messageRefs.current[
@@ -704,7 +704,7 @@ return (
                     }
                   }}
                 >
-                  <p className="text-[11px] font-bold text-accent">
+                  <p className="text-[11px] font-bold text-primary">
                     {repliedMsg.fromwhome ===
                     "client"
                       ? "You"
@@ -805,7 +805,7 @@ return (
 
      
       {replyTo && (
-        <div className="shrink-0 mx-4 mb-2 flex items-start gap-2 rounded-lg border-l-4 border-accent bg-muted/40 px-3 py-2">
+        <div className="shrink-0 mx-4 mb-2 flex items-start gap-2 rounded-lg border-l-4 border-primary bg-muted/40 px-3 py-2">
           <div className="flex-1 min-w-0">
             <p className="text-xs font-bold text-foreground mb-0.5">
               Replying to {replyTo.fromwhome === "client" ? "You" : replyTo.senderid || "Admin"}
@@ -828,7 +828,7 @@ return (
           </button>
         </div>
       )}
-<div className="flex flex-col ">
+<div className="flex flex-col border-t bg-card px-4 pt-3">
   {/* Scrollable Editor */}
   <div className="flex-1 min-h-0 overflow-hidden">
     <div className="h-full max-h-[300px] overflow-y-auto border rounded-lg">
@@ -859,12 +859,12 @@ return (
   </div>
 
   {/* Sticky Footer */}
-  <div className="mt-3 flex justify-end bg-white pt-2">
+  <div className="flex justify-end bg-card pb-3 pt-2">
     <button
       type="button"
       onClick={() => updateChatDescription()}
       disabled={isSending || !editorContent.trim()}
-      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground hover:opacity-90 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {isSending ? (
         <Loader2 size={15} className="animate-spin" />
@@ -922,9 +922,9 @@ return (
     </div>
 
     {/* Tasks */}
-    <div className="flex flex-col md:w-[360px] shrink-0 rounded-xl border border-border bg-card shadow-sm overflow-hidden">
+    <div className={embedded ? "flex flex-col md:w-[300px] shrink-0 border-t md:border-t-0 md:border-l border-border bg-card overflow-hidden" : "flex flex-col md:w-[360px] shrink-0 rounded-xl border border-border bg-card shadow-card overflow-hidden"}>
       
-      <div className="shrink-0 px-4 py-3 border-b border-border bg-muted/30">
+      <div className="shrink-0 px-4 py-3.5 border-b border-border bg-card">
         <h2 className="text-base font-semibold text-foreground">Client Tasks</h2>
       </div>
 
@@ -936,7 +936,7 @@ return (
               onClick={() => handleTaskToggle(task.id)}
               className="flex items-center gap-3 rounded-lg border border-border bg-background px-3 py-2.5 hover:bg-muted/40 transition cursor-pointer"
             >
-              <button type="button" className="text-accent">
+              <button type="button" className="text-primary">
                 {task.checked
                   ? <CheckSquare size={18} />
                   : <Square size={18} className="text-muted-foreground" />
