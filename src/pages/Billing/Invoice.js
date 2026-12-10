@@ -314,6 +314,9 @@ import { buildInvoicePDF, buildInvoicePrintHTML } from "./invoiceDocuments";
 import { isNewInvoiceRenderer, invoiceFilename, downloadBlob, printPdfBlob } from "../../lib/invoiceDocument";
 import InvoiceViewDialog from "./InvoiceViewDialog";
 import logger from "../../lib/logger";
+import { Button } from "../../components/ui/button";
+import { Badge } from "../../components/ui/badge";
+import { EmptyState } from "../../components/page";
 
 const Invoices = () => {
   const navigate = useNavigate();
@@ -1155,194 +1158,179 @@ const handlePrint = async (_id) => {
     toast.error("Failed to print invoice");
   }
 };
-  const getStatusBadge = (status) => {
+  // New client design: status as a Badge variant (same text as before).
+  const getStatusVariant = (status) => {
     const s = status?.toLowerCase();
-    if (s === "paid")
-      return "bg-green-500/15 text-green-700 dark:text-green-400 border border-green-500/30";
-    if (s === "unpaid" || s === "overdue")
-      return "bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/30";
-    if (s === "pending")
-      return "bg-yellow-500/15 text-yellow-700 dark:text-yellow-400 border border-yellow-500/30";
-    return "bg-gray-100 text-gray-600 border border-gray-300";
+    if (s === "paid") return "success";
+    if (s === "unpaid" || s === "overdue") return "danger";
+    if (s === "pending") return "warning";
+    return "neutral";
   };
+
+  // Same columns as before; the money ones are right-aligned.
+  const COLUMNS = [
+    { label: "Invoice #" },
+    { label: "Status" },
+    { label: "Posted" },
+    { label: "Total", right: true },
+    { label: "Amount Paid", right: true },
+    { label: "Balance due", right: true },
+    { label: "Last Paid" },
+    { label: "Description" },
+    { label: "Action", right: true },
+  ];
+
   return (
-    <div className="w-full h-screen bg-background text-foreground flex flex-col">
-      <div className="flex-1 overflow-auto p-4 flex flex-col gap-5">
-        {/* Page header */}
-       
+    <div className="flex flex-col">
+      {/* Selection bar */}
+      {selected.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-primary/[0.04] px-5 py-2.5">
+          <span className="text-sm font-medium text-foreground">
+            {selected.length} selected
+          </span>
 
-        <div>
-             {selected.length > 0 && (
-            <div className="flex items-center gap-3 shrink-0">
-              <span className="text-[12px] text-muted-foreground font-medium">
-                {selected.length} selected
-              </span>
-
-              <button
-                onClick={handlePayInvoice}
-                disabled={hasPaidInvoiceSelected}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-[13px] font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 active:scale-[0.98] transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <CreditCard size={14} />
-                Pay Invoice
-              </button>
-            </div>
-          )}
+          <Button size="sm" onClick={handlePayInvoice} disabled={hasPaidInvoiceSelected}>
+            <CreditCard />
+            Pay Invoice
+          </Button>
         </div>
+      )}
 
-        {/* Table */}
-        <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-          <div className="overflow-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border bg-muted/40">
-                  <th className="sticky left-0 z-10 bg-muted/40 px-3 py-3.5 text-center w-10">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 rounded accent-primary cursor-pointer"
-                      checked={
-                        selected.length === BillingInvoice.length &&
-                        BillingInvoice.length > 0
-                      }
-                      onChange={() => {
-                        if (selected.length === BillingInvoice.length) {
-                          setSelected([]);
-                        } else {
-                          setSelected(BillingInvoice.map((item) => item._id));
-                        }
-                      }}
-                    />
-                  </th>
+      {/* Table */}
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[960px] text-sm">
+          <thead>
+            <tr className="border-b bg-subtle">
+              <th className="w-12 py-2.5 pl-5 pr-2 text-left">
+                <input
+                  type="checkbox"
+                  aria-label="Select all invoices"
+                  className="h-4 w-4 cursor-pointer rounded accent-primary align-middle"
+                  checked={
+                    selected.length === BillingInvoice.length &&
+                    BillingInvoice.length > 0
+                  }
+                  onChange={() => {
+                    if (selected.length === BillingInvoice.length) {
+                      setSelected([]);
+                    } else {
+                      setSelected(BillingInvoice.map((item) => item._id));
+                    }
+                  }}
+                />
+              </th>
 
-                  {[
-                    "Invoice #",
-                    "Status",
-                    "Posted",
-                    "Total",
-                    "Amount Paid",
-                    "Balance due",
-                    "Last Paid",
-                    "Description",
-                    "Action",
-                  ].map((label, index) => (
-                    <th
-                      key={index}
-                      className="px-4 py-3.5 text-left text-[11px] font-semibold text-muted-foreground uppercase tracking-widest min-w-[100px]"
+              {COLUMNS.map((col, index) => (
+                <th
+                  key={index}
+                  className={`h-10 whitespace-nowrap px-4 text-xs font-medium uppercase tracking-wide text-muted-foreground ${
+                    col.right ? "text-right" : "text-left"
+                  }`}
+                >
+                  {col.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+
+          <tbody>
+            {BillingInvoice.length === 0 ? (
+              <tr>
+                <td colSpan={10}>
+                  <EmptyState
+                    icon={Receipt}
+                    title="No invoices found"
+                    description="Your invoices will appear here once created."
+                  />
+                </td>
+              </tr>
+            ) : (
+              BillingInvoice.map((invoice) => {
+                const isSelected = selected.includes(invoice._id);
+
+                return (
+                  <tr
+                    key={invoice._id}
+                    onClick={() => handleSelect(invoice._id)}
+                    className={`cursor-pointer border-b transition-colors last:border-0 hover:bg-muted/40 ${
+                      isSelected ? "bg-primary/[0.05]" : ""
+                    }`}
+                  >
+                    <td
+                      className="py-3.5 pl-5 pr-2"
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      {label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
+                      <input
+                        type="checkbox"
+                        aria-label={`Select invoice ${invoice.invoicenumber}`}
+                        className="h-4 w-4 cursor-pointer rounded accent-primary align-middle"
+                        checked={isSelected}
+                        onChange={() => handleSelect(invoice._id)}
+                      />
+                    </td>
 
-              <tbody className="divide-y divide-border/60">
-                {BillingInvoice.length === 0 ? (
-                  <tr>
-                    <td colSpan={10} className="py-16 text-center">
-                      <div className="flex flex-col items-center gap-3">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-                          <Receipt
-                            size={22}
-                            className="text-muted-foreground"
-                            strokeWidth={1.5}
-                          />
-                        </div>
+                    <td className="whitespace-nowrap px-4 py-3.5 font-semibold text-foreground">
+                      {invoice.invoicenumber}
+                    </td>
 
-                        <p className="text-sm font-medium text-foreground">
-                          No invoices found
-                        </p>
-                        <p className="text-[13px] text-muted-foreground">
-                          Your invoices will appear here once created.
-                        </p>
-                      </div>
+                    <td className="px-4 py-3.5">
+                      <Badge
+                        variant={getStatusVariant(invoice.invoiceStatus)}
+                        dot={invoice.invoiceStatus?.toLowerCase() === "paid"}
+                      >
+                        {invoice.invoiceStatus || "N/A"}
+                      </Badge>
+                    </td>
+
+                    <td className="whitespace-nowrap px-4 py-3.5 text-muted-foreground">
+                      {new Date(invoice.invoicedate).toLocaleDateString()}
+                    </td>
+
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right tabular-nums text-foreground">
+                      ${invoice.summary?.total?.toFixed(2)}
+                    </td>
+
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right tabular-nums text-muted-foreground">
+                      {invoice.paidAmount
+                        ? `$${invoice.paidAmount.toFixed(2)}`
+                        : "—"}
+                    </td>
+
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold tabular-nums text-foreground">
+                     ${invoice.summary.total - invoice.paidAmount}
+                    </td>
+
+                    <td className="whitespace-nowrap px-4 py-3.5 text-muted-foreground">
+                      {invoice.lastPaid}
+                    </td>
+
+                    <td
+                      className="max-w-[200px] truncate px-4 py-3.5 text-muted-foreground"
+                      title={invoice.description}
+                    >
+                      {invoice.description}
+                    </td>
+
+                    <td
+                      className="px-4 py-3.5 text-right"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        aria-label={`Actions for invoice ${invoice.invoicenumber}`}
+                        aria-haspopup="menu"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={(e) => handleMenuOpen(e, invoice)}
+                      >
+                        <MoreVertical size={16} />
+                      </button>
                     </td>
                   </tr>
-                ) : (
-                  BillingInvoice.map((invoice) => {
-                    const isSelected = selected.includes(invoice._id);
-
-                    return (
-                      <tr
-                        key={invoice._id}
-                        onClick={() => handleSelect(invoice._id)}
-                        className={`cursor-pointer transition-colors duration-150 hover:bg-muted/40 ${
-                          isSelected ? "bg-primary/[0.06]" : ""
-                        }`}
-                      >
-                        <td
-                          className="px-3 py-3 text-center"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <input
-                            type="checkbox"
-                            className="h-4 w-4 rounded accent-primary cursor-pointer"
-                            checked={isSelected}
-                            onChange={() => handleSelect(invoice._id)}
-                          />
-                        </td>
-
-                        <td className="px-4 py-3 font-medium text-foreground">
-                          {invoice.invoicenumber}
-                        </td>
-
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${getStatusBadge(
-                              invoice.invoiceStatus,
-                            )}`}
-                          >
-                            {invoice.invoiceStatus || "N/A"}
-                          </span>
-                        </td>
-
-                        <td className="px-4 py-3 text-muted-foreground">
-                          {new Date(invoice.invoicedate).toLocaleDateString()}
-                        </td>
-
-                        <td className="px-4 py-3 font-medium text-foreground">
-                          ${invoice.summary?.total?.toFixed(2)}
-                        </td>
-
-                        <td className="px-4 py-3 text-muted-foreground">
-                          {invoice.paidAmount
-                            ? `$${invoice.paidAmount.toFixed(2)}`
-                            : "—"}
-                        </td>
-
-                        <td className="px-4 py-3 text-muted-foreground">
-                         ${invoice.summary.total - invoice.paidAmount}
-                        </td>
-
-                        <td className="px-4 py-3 text-muted-foreground">
-                          {invoice.lastPaid}
-                        </td>
-
-                        <td
-                          className="px-4 py-3 text-muted-foreground max-w-[180px] truncate"
-                          title={invoice.description}
-                        >
-                          {invoice.description}
-                        </td>
-
-                        <td
-                          className="px-4 py-3 text-center"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <button
-                            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                            onClick={(e) => handleMenuOpen(e, invoice)}
-                          >
-                            <MoreVertical size={15} />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                );
+              })
+            )}
+          </tbody>
+        </table>
       </div>
 
       {/* Dropdown */}
@@ -1355,13 +1343,13 @@ const handlePrint = async (_id) => {
             left: menuPos.left - 144,
             zIndex: 9999,
           }}
-          className="w-36 rounded-lg border border-border bg-card shadow-xl text-sm overflow-hidden"
+          className="w-36 overflow-hidden rounded-lg border bg-popover p-1 text-sm text-popover-foreground shadow-pop"
         >
           {/* PMS-116: view any invoice; with the new renderer, Pending ones
               can be downloaded and printed too (the email already sends them). */}
           {newRenderer && (
             <button
-              className="w-full px-4 py-2.5 text-left text-foreground hover:bg-muted transition-colors"
+              className="w-full rounded-md px-3 py-2 text-left transition-colors hover:bg-muted"
               onClick={() => {
                 setViewing({ _id: selectedInvoice._id, invoicenumber: selectedInvoice.invoicenumber });
                 handleMenuClose();
@@ -1372,7 +1360,7 @@ const handlePrint = async (_id) => {
           )}
 
           <button
-            className="w-full px-4 py-2.5 text-left text-foreground hover:bg-muted transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full rounded-md px-3 py-2 text-left transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
             disabled={!newRenderer && selectedInvoice?.invoiceStatus?.toLowerCase() !== "paid"}
             onClick={() => {
               handleDownload(selectedInvoice._id, selectedInvoice.invoicenumber);
@@ -1383,7 +1371,7 @@ const handlePrint = async (_id) => {
           </button>
 
           <button
-            className="w-full px-4 py-2.5 text-left text-foreground hover:bg-muted transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full rounded-md px-3 py-2 text-left transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
             disabled={!newRenderer && selectedInvoice?.invoiceStatus?.toLowerCase() !== "paid"}
             onClick={() => {
               handlePrint(selectedInvoice._id);
