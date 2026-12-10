@@ -142,7 +142,7 @@ const Home = () => {
                 <HomeItemSkeletonRows rows={4} />
               </div>
             ) : (
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+              <div className="flex flex-wrap items-start gap-6">
                 <OrganizersList accountId={accountId} />
                 <BillingList accountId={accountId} />
                 <ChatsList accountId={accountId} />

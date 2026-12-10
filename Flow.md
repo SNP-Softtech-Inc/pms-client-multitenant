@@ -81,8 +81,9 @@ stay. See decisions.md for the phase plan and what was left out.
   cards come from `components/home/HomeSection.jsx` (`HomeSection`,
   `HomeRows`, `HomeRow`, `CountPill`); each list still fetches its own data
   and handles its own click. The whole row is the button; the "Pay" /
-  "Open" / "Complete" label on the right is part of it. Cards pair up 1280px
-  and wider (Chats and Documents take the full width). QuickLinks sits on the
+  "Open" / "Complete" label on the right is part of it. Cards wrap: two share a
+  row when there is room (24rem each), a card alone in its row stretches
+  across, Chats and Documents always take the full width. QuickLinks sits on the
   right 1024px and wider, below the lists on narrower screens.
   `DocuSealMultiSigner`'s outer wrapper is `display: contents`, so its card
   is a cell of that grid and its dialogs (fixed position) take no space.

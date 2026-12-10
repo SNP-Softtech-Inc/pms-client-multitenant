@@ -23,7 +23,7 @@ export function HomeSection({ id, icon: Icon, tone, title, subtitle, viewAllTo, 
   return (
     <section
       aria-labelledby={headingId}
-      className={cn("min-w-0 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-card", className)}
+      className={cn("min-w-0 flex-[1_1_24rem] overflow-hidden rounded-xl border bg-card text-card-foreground shadow-card", className)}
     >
       <div className="flex items-center gap-3 border-b px-4 py-4 sm:px-5">
         <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", tone)} aria-hidden="true">

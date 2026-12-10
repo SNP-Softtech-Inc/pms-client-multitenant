@@ -916,7 +916,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
   // Loading states
   if (loading || accountLoading) {
     return (
-      <div className="flex items-center justify-center rounded-xl border bg-card p-8 shadow-card xl:col-span-2">
+      <div className="flex items-center justify-center rounded-xl border bg-card p-8 shadow-card basis-full">
         <div className="flex flex-col items-center gap-3">
           <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-primary border-t-transparent"></div>
           <p className="text-sm text-muted-foreground">Loading documents...</p>
@@ -927,7 +927,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
 
   if (error) {
     return (
-      <div className="rounded-xl border bg-card p-6 text-center shadow-card xl:col-span-2">
+      <div className="rounded-xl border bg-card p-6 text-center shadow-card basis-full">
         <div className="inline-flex items-center gap-2 rounded-lg bg-destructive/10 px-4 py-3 text-destructive">
           <span className="text-sm font-medium">Error:</span>
           <span className="text-sm">{error}</span>
@@ -954,7 +954,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
           title="Documents Awaiting Your Action"
           subtitle={`${allPendingItems.length} to sign or approve`}
           viewAllTo="/document"
-          className="xl:col-span-2"
+          className="basis-full"
         >
           <HomeRows>
             {allPendingItems.map((s, index) => (

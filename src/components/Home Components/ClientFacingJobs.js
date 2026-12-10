@@ -46,6 +46,7 @@ const ClientFacingJobs = ({ accountId }) => {
       icon={Briefcase}
       tone={HOME_TONES.work}
       title="Work in Progress"
+      className="flex-none"
       subtitle={loading ? "Loading…" : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} underway`}
     >
      <div className="p-4 sm:p-5">
