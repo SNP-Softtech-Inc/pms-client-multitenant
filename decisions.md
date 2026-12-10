@@ -8,6 +8,21 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-10 · v1.31.0 · new client design, phase 4 (Organizers) · staging only
+
+**Decision:** As in the design, organizers are a two-column grid of cards
+(name, status badge, date, then "Open organizer" - or a lock and "Sealed" for
+sealed ones) instead of a table. A card is a button that opens the same
+`OrganizerDialog` as the old row; closing refetches as before. The design's
+progress bar and "n of m questions answered" are left out - the list API does
+not return those counts. Fetching and auto refresh (paused while an organizer
+is open) are untouched; `OrganizerDialog.js` is not touched.
+
+**How "no behaviour change" was checked:** `pages/Organizers/organizersPage.test.js`
+(4 tests) passed on the old page, then unchanged on the new one.
+
+---
+
 ## 2026-12-10 · v1.30.0 · new client design, phase 4 (Proposals & ELs) · staging only
 
 **Decision:** As in the design, the list is split into "Waiting for your
