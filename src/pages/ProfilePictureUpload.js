@@ -73,7 +73,8 @@ logger.log("Preview Image:", preview);
       <Box sx={{ position: 'relative' }}>
         <Avatar
           src={preview || currentImage}
-          sx={{ width: 120, height: 120, border: '2px solid #eee' }}
+          // New client design: smaller avatar with a card-coloured ring (Settings banner)
+          sx={{ width: 80, height: 80, border: '4px solid hsl(var(--card))', boxShadow: '0 1px 2px rgba(15,23,42,0.08)' }}
         />
         <input
           accept="image/*"
@@ -89,14 +90,20 @@ logger.log("Preview Image:", preview);
               position: 'absolute',
               bottom: 0,
               right: 0,
-              borderRadius: '10px',
+              borderRadius: '9999px',
               cursor: 'pointer',
-              padding: '6px 8px',
-              backgroundColor: 'primary.main',
-              '&:hover': { backgroundColor: 'primary.dark' },
+              width: 28,
+              height: 28,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              border: '2px solid hsl(var(--card))',
+              backgroundColor: 'hsl(var(--primary))',
+              '&:hover': { backgroundColor: 'hsl(var(--primary) / 0.9)' },
             }}
+            title="Change photo"
           >
-            <EditIcon sx={{ color: 'white' }} fontSize="small" />
+            <EditIcon sx={{ color: 'white', fontSize: 14 }} />
           </Box>
         </label>
       </Box>
