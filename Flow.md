@@ -102,6 +102,9 @@ stay. See decisions.md for the phase plan and what was left out.
   `proposalAPI.getAccountProposalsByAccountIds([accountId])`, grouped into
   waiting (Pending, Partially Signed) and the rest; a row opens
   `ProposalPreviewDialog` (unchanged).
+- **Organizers (v1.31.0):** `pages/Organizers/Organizers.js` -
+  `organizerAPI.getActiveOrganizerByAccountId(accountId, true)`, shown as cards;
+  a card opens `OrganizerDialog` (unchanged).
 
 ---
 
