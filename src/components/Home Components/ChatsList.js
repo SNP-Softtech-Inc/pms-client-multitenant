@@ -20,10 +20,14 @@ const initialsOf = (name = "") =>
     .map((w) => w[0].toUpperCase())
     .join("") || "?";
 
-const ChatsList = ({ accountId }) => {
+const ChatsList = ({ accountId, onSummary }) => {
   const [chats, setChats] = useState([]);
   // Shown (with "All done") once loaded, as in the design; hidden while loading or on error.
   const [loaded, setLoaded] = useState(false);
+  // Home count cards (display only): report what is pending once loaded.
+  useEffect(() => {
+    if (loaded) onSummary?.({ count: chats.length, unread: chats.reduce((sum, c) => sum + (Number(c.unreadCount) || 0), 0) });
+  }, [loaded, chats, onSummary]);
   // const theme = useTheme();
   const navigate = useNavigate();
 
@@ -149,7 +153,7 @@ const ChatsList = ({ accountId }) => {
           id="chats"
           icon={MessageSquare}
           tone={HOME_TONES.chats}
-          title="Chats & Tasks"
+          title="Chats"
           subtitle={chats.length ? `${chats.length} waiting on you` : "All done"}
           viewAllTo="/chatstasks"
           className="basis-full md:col-span-2"
@@ -179,7 +183,7 @@ const ChatsList = ({ accountId }) => {
                     )
                   }
                   quote={`${sender}: ${stripHtmlAndLimit(message, 15)}`}
-                  action="Open"
+                  action="Reply"
                   primary
                 />
               );

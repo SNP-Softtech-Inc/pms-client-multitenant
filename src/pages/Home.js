@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import QuickLinks from "../components/QuickLinks";
 import OrganizersList from "../components/Home Components/OrganizersList";
 import BillingList from "../components/Home Components/BillingList";
 import ChatsList from "../components/Home Components/ChatsList";
@@ -21,6 +20,8 @@ import { Link } from "react-router-dom";
 import { Upload } from "lucide-react";
 import { PageHeader } from "../components/page";
 import { Button } from "../components/ui/button";
+import HomeSummary, { formatMoney } from "../components/home/HomeSummary";
+import RecentlyCompleted from "../components/home/RecentlyCompleted";
 const ease = [0.16, 1, 0.3, 1];
 
 const containerVariants = {
@@ -54,6 +55,26 @@ const Home = () => {
   const [accountName, setAccountName] = useState("");
   const [adminUserId, setAdminUserId] = useState("");
   const [accountLoading, setAccountLoading] = useState(true);
+
+  // Counts reported by each list once it has loaded (null until then), for the
+  // design's count cards. Display only: no extra requests.
+  const [summary, setSummary] = useState({ chats: null, invoices: null, proposals: null, organizers: null, documents: null });
+  const report = useCallback((key) => (value) => setSummary((s) => ({ ...s, [key]: value })), []);
+  const onChats = useCallback((v) => report("chats")(v), [report]);
+  const onInvoices = useCallback((v) => report("invoices")(v), [report]);
+  const onProposals = useCallback((v) => report("proposals")(v), [report]);
+  const onOrganizers = useCallback((v) => report("organizers")(v), [report]);
+  const onDocuments = useCallback((v) => report("documents")(v), [report]);
+
+  const cards = {
+    chats: summary.chats && { value: summary.chats.unread, extra: "unread" },
+    invoices: summary.invoices && { value: formatMoney(summary.invoices.amount), extra: "due" },
+    proposals: summary.proposals && { value: summary.proposals.count, extra: "to sign" },
+    organizers: summary.organizers && { value: summary.organizers.count, extra: "to finish" },
+    documents: summary.documents && { value: summary.documents.count, extra: "to sign or approve" },
+  };
+  const allLoaded = Object.values(summary).every(Boolean);
+  const total = allLoaded ? Object.values(summary).reduce((sum, v) => sum + (v.count || 0), 0) : null;
 
   const pendingRef = useRef(null);
   const quickLinksRef = useRef(null);
@@ -98,7 +119,20 @@ const Home = () => {
         <FadeIn>
           <PageHeader
             title={`${greeting}${accountName ? `, ${accountName}` : ""}`}
-            description="Here's what needs your attention today."
+            description={
+              total === null ? (
+                "Here's what needs your attention today."
+              ) : total ? (
+                <>
+                  <strong className="font-semibold text-foreground">
+                    {total} {total === 1 ? "thing" : "things"}
+                  </strong>{" "}
+                  {total === 1 ? "needs" : "need"} your attention
+                </>
+              ) : (
+                "You’re all caught up."
+              )
+            }
             action={
               <Button asChild size="lg">
                 <Link to="/document">
@@ -108,6 +142,9 @@ const Home = () => {
             }
           />
         </FadeIn>
+
+        {/* Count cards (design), display only */}
+        <HomeSummary values={cards} />
 
         {/* MAIN GRID */}
         <motion.div
@@ -133,11 +170,11 @@ const Home = () => {
               </div>
             ) : (
               <div className="contents">
-                <ChatsList accountId={accountId} />
-                <BillingList accountId={accountId} />
-                <ProposalsList accountId={accountId} />
-                <OrganizersList accountId={accountId} />
-                <DocuSealWrapper accountId={accountId} />
+                <ChatsList accountId={accountId} onSummary={onChats} />
+                <BillingList accountId={accountId} onSummary={onInvoices} />
+                <ProposalsList accountId={accountId} onSummary={onProposals} />
+                <OrganizersList accountId={accountId} onSummary={onOrganizers} />
+                <DocuSealWrapper accountId={accountId} onSummary={onDocuments} />
                 {/* <DocuSealMultiSigner accountId={accountId} /> */}
                 {/* <PendingApprovals
                   accountId={accountId}
@@ -147,13 +184,14 @@ const Home = () => {
             )}
           </motion.div>
 
-          {/* RIGHT COLUMN (Quick Links: its own cards) */}
+          {/* RIGHT COLUMN: Recently completed (design). Quick Links, Balance
+              and Contact Info were removed at the user's request (12-11). */}
           <motion.div
             variants={cardVariants}
             ref={quickLinksRef}
             className="min-w-0 rounded-xl lg:sticky lg:top-20"
           >
-            <QuickLinks accountId={accountId} accountName={accountName} />
+            <RecentlyCompleted accountId={accountId} />
           </motion.div>
         </motion.div>
       </div>
