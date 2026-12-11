@@ -8,6 +8,39 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-11 · v1.36.0 · new client design: Documents and Trash in full · staging only
+
+**Decision:** Documents now uses the prototype's look throughout, light and
+dark: page title "Documents" with the prototype's description; one explorer
+card whose toolbar (sticky under the top bar, as the old header was) holds
+"All folders", Synced, Trash, New folder, Upload folder and Upload file -
+the same four actions and handlers as before, moved from the old header card;
+the prototype's table header; amber folder icons and coloured file-type tiles
+(`docs-management/docStyles.jsx`, copied from the prototype's
+FileTypeIcon); status chips, "Sealed" and the row menu in the prototype's badge
+and menu styles; muted dates and a small avatar for "Uploaded by". The five
+side panels (New folder, Upload file, Upload folder, Rename, Move) become the
+prototype's centred dialogs - their outer box's classes only. The page's own
+dialogs (approval viewer, cancel reason, invoices, signing) get the design's
+surfaces, borders, text colours and sizes. Trash gets a page title, the
+60-day notice as an amber strip, and the design's empty state.
+
+**Kept, although the prototype differs:** our expanding tree table, columns
+(Status, Uploaded, Uploaded by), checkboxes, bulk bar, drag and drop and
+upload-folder - the prototype's folder sidebar, breadcrumbs and grid view would
+change how the page works, so they were not copied.
+
+**How "no behaviour change" was checked:** the five panels and the
+rest of `TrashedDocs.js` outside its frame are class-only (old and new files are
+identical with every className removed). `DocsFolderTree.js` differs only in:
+the file-icon function (now `FileTypeIcon`), colour props/inline colours
+removed, menu icon colour strings, and the header buttons moved into the
+toolbar with the same onClick handlers. Full suite 342/343 (known
+`brandAssets.test.js`). Screenshots on fake data (tree expanded, every status
+chip, the dialogs, Trash) at 1440/1024/375 px in light and dark.
+
+---
+
 ## 2026-12-11 · v1.35.0 · new client design: Home layout as in the prototype · staging only
 
 **Decision:** Home now follows the prototype's layout: page title with an

@@ -1122,38 +1122,33 @@ const FolderUploadDrawer = ({
       <div
         {...getRootProps()}
         className={`
-          fixed top-0 right-0 z-50 h-full
-          w-full sm:w-[640px] md:w-[520px]
-          bg-white dark:bg-gray-900
-          text-gray-900 dark:text-gray-100
-          border-l border-gray-200 dark:border-gray-700
-          shadow-lg flex flex-col
-          transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]
-          ${isOpen ? "translate-x-0" : "translate-x-full"}
+          fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg bg-card text-card-foreground rounded-xl border shadow-pop flex flex-col overflow-hidden transition duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]
+          ${isOpen ? "visible -translate-x-1/2 -translate-y-1/2 scale-100 opacity-100" : "invisible pointer-events-none -translate-x-1/2 -translate-y-[46%] scale-95 opacity-0"}
+        
         `}
       >
         {isDragActive && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center border-2 border-dashed border-blue-500 bg-blue-500/10">
-            <p className="text-sm font-semibold text-blue-700 dark:text-blue-300">
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center border-2 border-dashed border-primary bg-blue-500/10">
+            <p className="text-sm font-semibold text-primary dark:text-blue-300">
               Drop folders to add them
             </p>
           </div>
         )}
 
         {/* HEADER */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div className="flex flex-col">
-            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
+            <h2 className="text-sm font-semibold text-foreground">
               📁 Upload Folder
             </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-muted-foreground">
               Upload an entire folder structure to your selected location
             </p>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white transition"
+            className="p-1.5 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground transition"
           >
             ✕
           </button>
@@ -1163,29 +1158,29 @@ const FolderUploadDrawer = ({
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {/* SELECT FOLDER */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
               Select Folder to Upload
             </label>
 
-            <div className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-blue-400/50 bg-blue-50 dark:bg-blue-900/10 px-4 py-6 text-center">
+            <div className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-blue-400/50 bg-primary/10 dark:bg-blue-900/10 px-4 py-6 text-center">
               <span className="text-xl">📁</span>
 
-              <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">
+              <p className="text-sm font-semibold text-foreground">
                 Drag folders here
               </p>
 
-              <p className="text-xs text-gray-500 dark:text-gray-400">
+              <p className="text-xs text-muted-foreground">
                 Drop as many as you like anywhere in this panel - no browser
                 prompt.
               </p>
             </div>
 
             <div className="mt-2 flex items-center justify-center gap-2">
-              <span className="text-xs text-gray-400">Can't drag?</span>
+              <span className="text-xs text-muted-foreground">Can't drag?</span>
               <button
                 onClick={handleClick}
                 disabled={uploading}
-                className="text-xs font-medium text-gray-500 underline underline-offset-2 hover:text-gray-700 disabled:opacity-50"
+                className="text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-50"
               >
                 {folderNames.length > 0
                   ? "Browse for another folder"
@@ -1208,8 +1203,8 @@ const FolderUploadDrawer = ({
                 <div
                   className={`text-xs font-medium ${
                     totalBytes > MAX_TOTAL_BYTES
-                      ? "text-red-600"
-                      : "text-blue-600 dark:text-blue-400"
+                      ? "text-destructive"
+                      : "text-primary dark:text-blue-400"
                   }`}
                 >
                   {folderNames.length} folder
@@ -1222,13 +1217,13 @@ const FolderUploadDrawer = ({
                 {folderNames.map((name) => (
                   <div
                     key={name}
-                    className="flex items-center justify-between gap-2 rounded-md border border-gray-200 dark:border-gray-700 px-3 py-2"
+                    className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2"
                   >
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-gray-700 dark:text-gray-200">
+                      <div className="truncate text-sm font-medium text-foreground">
                         {name}
                       </div>
-                      <div className="text-xs text-gray-400">
+                      <div className="text-xs text-muted-foreground">
                         {folderGroups[name].length} file(s)
                       </div>
                     </div>
@@ -1237,7 +1232,7 @@ const FolderUploadDrawer = ({
                       onClick={() => removeFolder(name)}
                       disabled={uploading}
                       aria-label={`Remove ${name}`}
-                      className="shrink-0 rounded px-2 text-gray-400 hover:text-gray-700 disabled:opacity-40"
+                      className="shrink-0 rounded px-2 text-muted-foreground hover:text-foreground disabled:opacity-40"
                     >
                       ✕
                     </button>
@@ -1276,11 +1271,12 @@ const FolderUploadDrawer = ({
                 text-sm p-3 rounded-md
                 ${
                   message.includes("success")
-                    ? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800"
+                    ? "bg-emerald-50 dark:bg-emerald-500/10 dark:bg-green-900/20 text-emerald-700 dark:text-emerald-300 dark:text-green-400 border border-green-200 dark:border-green-800"
                     : message.includes("fail")
-                    ? "bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800"
-                    : "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800"
+                    ? "bg-destructive/10 dark:bg-red-900/20 text-destructive dark:text-red-400 border border-destructive/30 dark:border-red-800"
+                    : "bg-primary/10 dark:bg-blue-900/20 text-primary dark:text-blue-400 border border-primary/30 dark:border-blue-800"
                 }
+              
               `}
             >
               {message.includes("Zipping") || message.includes("Uploading") ? (
@@ -1308,11 +1304,11 @@ const FolderUploadDrawer = ({
 
           {/* TREE */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
               Select Parent Folder
             </label>
 
-            <div className="rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 max-h-96 overflow-y-auto p-2">
+            <div className="rounded-md border border-border bg-muted/50 max-h-96 overflow-y-auto p-2">
               <FolderTreeSelector
                 items={folderTree}
                 onSelect={handleFolderSelect}
@@ -1321,7 +1317,7 @@ const FolderUploadDrawer = ({
             </div>
 
             {selectedFolder && (
-              <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+              <p className="text-xs text-primary dark:text-blue-400 mt-1">
                 Target: {selectedFolder}/
                 {folderNames.length === 1
                   ? folderNames[0]
@@ -1332,10 +1328,10 @@ const FolderUploadDrawer = ({
         </div>
 
         {/* FOOTER */}
-        <div className="border-t border-gray-200 dark:border-gray-700 px-6 py-4 flex justify-end gap-3 bg-white dark:bg-gray-900">
+        <div className="border-t border-border px-6 py-4 flex justify-end gap-3 bg-card">
           <button
             onClick={onClose}
-            className="text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white px-3 py-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
+            className="text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md hover:bg-accent"
           >
             Cancel
           </button>
@@ -1343,7 +1339,7 @@ const FolderUploadDrawer = ({
           <button
             onClick={handleUpload}
             disabled={files.length === 0 || !selectedFolder}
-            className="bg-blue-600 text-white px-4 py-1.5 rounded-md text-sm hover:bg-blue-700 disabled:opacity-50"
+            className="bg-primary text-white px-4 py-1.5 rounded-md text-sm hover:bg-primary/90 disabled:opacity-50"
           >
             🚀 Upload Folder
           </button>
@@ -1377,8 +1373,10 @@ const FolderTreeSelector = ({ items, onSelect, selectedFolder, level = 0 }) => {
             <div
               className={`
                 rounded-md
-                ${isSelected ? "bg-blue-100 dark:bg-blue-900/30" : "hover:bg-gray-100 dark:hover:bg-gray-800"}
+                ${isSelected ? "bg-primary/10 dark:bg-blue-900/30" : "hover:bg-accent"}
+                
                 ${isReadOnly ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}
+              
               `}
               style={{ paddingLeft: `${level * 12}px` }}
               onClick={() => !isReadOnly && onSelect(item.path)}
@@ -1399,8 +1397,8 @@ const FolderTreeSelector = ({ items, onSelect, selectedFolder, level = 0 }) => {
                 <span
                   className={`${
                     isSelected
-                      ? "text-blue-600 dark:text-blue-400 font-semibold"
-                      : "text-gray-700 dark:text-gray-300"
+                      ? "text-primary dark:text-blue-400 font-semibold"
+                      : "text-foreground"
                   }`}
                 >
                   {item.name}

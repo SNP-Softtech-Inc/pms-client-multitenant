@@ -1058,23 +1058,18 @@ const toast =useToast()
       {/* DRAWER */}
       <div
         className={`
-          fixed top-0 right-0 z-50 h-full
-          w-full sm:w-[640px] md:w-[520px]
-          bg-white dark:bg-gray-900
-          text-gray-900 dark:text-gray-100
-          border-l border-gray-200 dark:border-gray-700
-          shadow-lg flex flex-col
-          transition-transform duration-300
-          ${isOpen ? "translate-x-0" : "translate-x-full"}
+          fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg bg-card text-card-foreground rounded-xl border shadow-pop flex flex-col overflow-hidden transition duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]
+          ${isOpen ? "visible -translate-x-1/2 -translate-y-1/2 scale-100 opacity-100" : "invisible pointer-events-none -translate-x-1/2 -translate-y-[46%] scale-95 opacity-0"}
+        
         `}
       >
         {/* HEADER */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
             <h2 className="text-sm font-semibold">
               {isBulkOperation ? "📦 Move Multiple Items" : "📁 Move Item"}
             </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-muted-foreground">
               {isBulkOperation
                 ? "Move multiple items to a new location"
                 : "Move this item to a different folder"}
@@ -1083,7 +1078,7 @@ const toast =useToast()
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-md text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
+            className="p-1.5 rounded-md text-muted-foreground hover:bg-accent"
           >
             ✕
           </button>
@@ -1093,20 +1088,20 @@ const toast =useToast()
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
 
           {/* Source */}
-          <div className="space-y-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-md">
-            <div className="text-xs font-semibold text-blue-700 dark:text-blue-300 uppercase">
+          <div className="space-y-2 p-3 bg-primary/10 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-md">
+            <div className="text-xs font-semibold text-primary dark:text-blue-300 uppercase">
               {isBulkOperation ? "Items to Move:" : "Item to Move:"}
             </div>
 
             <div className="flex flex-wrap gap-2">
               {sourcePaths.slice(0, 5).map((path, i) => (
-                <span key={i} className="px-2 py-1 text-xs rounded border bg-white dark:bg-gray-800 border-blue-300 text-blue-700 dark:text-blue-300">
+                <span key={i} className="px-2 py-1 text-xs rounded border bg-card border-primary/40 text-primary dark:text-blue-300">
                   {getItemNameFromPath(path)}
                 </span>
               ))}
             </div>
 
-            <div className="text-xs text-gray-500 dark:text-gray-400">
+            <div className="text-xs text-muted-foreground">
               Total: {sourcePaths.length}
             </div>
           </div>
@@ -1115,8 +1110,8 @@ const toast =useToast()
           {message && (
             <div className={`text-sm p-3 rounded-md border ${
               message.includes("failed")
-                ? "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-300 dark:border-red-800"
-                : "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-300 dark:border-blue-800"
+                ? "bg-destructive/10 text-destructive border-destructive/30 dark:bg-red-900/20 dark:text-red-300 dark:border-red-800"
+                : "bg-primary/10 text-primary border-primary/30 dark:bg-blue-900/20 dark:text-blue-300 dark:border-blue-800"
             }`}>
               {message}
             </div>
@@ -1124,18 +1119,18 @@ const toast =useToast()
 
           {/* WARNING */}
           {isInvalidDestination(destinationPath) && (
-            <div className="text-sm p-3 rounded-md bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300 border border-yellow-200 dark:border-yellow-800">
+            <div className="text-sm p-3 rounded-md bg-amber-50 dark:bg-amber-500/10 dark:bg-yellow-900/20 text-amber-700 dark:text-amber-300 dark:text-yellow-300 border border-amber-200 dark:border-amber-500/20 dark:border-yellow-800">
               ⚠️ Cannot move into itself/subfolder
             </div>
           )}
 
           {/* TREE */}
           <div>
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+            <label className="text-xs font-medium text-muted-foreground uppercase">
               Select Destination Folder
             </label>
 
-            <div className="mt-2 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-2 max-h-96 overflow-y-auto">
+            <div className="mt-2 rounded-md border border-border bg-muted/50 p-2 max-h-96 overflow-y-auto">
               <FolderTreeSelector
                 items={folderTree}
                 onSelect={setDestinationPath}
@@ -1144,17 +1139,17 @@ const toast =useToast()
               />
             </div>
 
-            <div className="text-xs mt-2 p-2 bg-gray-100 dark:bg-gray-800 rounded text-gray-600 dark:text-gray-300">
+            <div className="text-xs mt-2 p-2 bg-muted rounded text-muted-foreground">
               Selected: {destinationPath || "None"}
             </div>
           </div>
         </div>
 
         {/* FOOTER */}
-        <div className="border-t border-gray-200 dark:border-gray-700 px-6 py-4 flex justify-end gap-3">
+        <div className="border-t border-border px-6 py-4 flex justify-end gap-3">
           <button
             onClick={onClose}
-            className="text-sm px-3 py-1.5 rounded hover:bg-gray-100 dark:hover:bg-gray-800"
+            className="text-sm px-3 py-1.5 rounded hover:bg-accent"
           >
             Cancel
           </button>
@@ -1162,7 +1157,7 @@ const toast =useToast()
           <button
             onClick={handleMove}
             disabled={!destinationPath || loading || isInvalidDestination(destinationPath)}
-            className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+            className="px-4 py-1.5 text-sm bg-primary text-white rounded hover:bg-primary/90 disabled:opacity-50"
           >
             {loading ? "Moving..." : "Move Items"}
           </button>
@@ -1203,13 +1198,15 @@ const FolderTreeSelector = ({ items, onSelect, selectedFolder, level = 0, disabl
               style={{ paddingLeft: `${level * 12}px` }}
               className={`
                 flex items-center gap-2 py-1.5 px-2 rounded
-                ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700"}
-                ${selected ? "bg-blue-100 dark:bg-blue-900/40" : ""}
+                ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:bg-accent"}
+                
+                ${selected ? "bg-primary/10 dark:bg-blue-900/40" : ""}
+              
               `}
             >
-              <span className="text-yellow-600 dark:text-yellow-400">📁</span>
+              <span className="text-amber-600 dark:text-amber-400 dark:text-yellow-400">📁</span>
 
-              <span className={`text-sm ${selected ? "font-semibold text-blue-700 dark:text-blue-300" : ""}`}>
+              <span className={`text-sm ${selected ? "font-semibold text-primary dark:text-blue-300" : ""}`}>
                 {item.name}
               </span>
             </div>

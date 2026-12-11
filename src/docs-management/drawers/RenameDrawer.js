@@ -432,30 +432,25 @@ const RenameDrawer = ({
       {/* DRAWER */}
       <div
         className={`
-          fixed top-0 right-0 z-50 h-full
-          w-full sm:w-[640px] md:w-[520px]
-          bg-white dark:bg-gray-900
-          text-gray-900 dark:text-gray-100
-          border-l border-gray-200 dark:border-gray-700
-          shadow-lg flex flex-col
-          transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]
-          ${isOpen ? "translate-x-0" : "translate-x-full"}
+          fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg bg-card text-card-foreground rounded-xl border shadow-pop flex flex-col overflow-hidden transition duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]
+          ${isOpen ? "visible -translate-x-1/2 -translate-y-1/2 scale-100 opacity-100" : "invisible pointer-events-none -translate-x-1/2 -translate-y-[46%] scale-95 opacity-0"}
+        
         `}
       >
         {/* HEADER */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div className="flex flex-col">
             <h2 className="text-sm font-semibold">
               ✏️ Rename Item
             </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-muted-foreground">
               Change the name of your file or folder
             </p>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-md text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white transition"
+            className="p-1.5 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground transition"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -468,10 +463,10 @@ const RenameDrawer = ({
           {/* Current Path */}
           {currentPath && (
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                 Current Path
               </label>
-              <div className="text-sm text-gray-600 dark:text-gray-300 p-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md break-all">
+              <div className="text-sm text-muted-foreground p-2 bg-muted/50 border border-border rounded-md break-all">
                 {currentPath}
               </div>
             </div>
@@ -479,7 +474,7 @@ const RenameDrawer = ({
 
           {/* Input */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
               New Name
             </label>
 
@@ -489,16 +484,7 @@ const RenameDrawer = ({
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Enter new file or folder name"
               className="
-                w-full rounded-md
-                border border-gray-200 dark:border-gray-700
-                bg-white dark:bg-gray-800
-                px-3 py-2 text-sm
-                text-gray-900 dark:text-gray-100
-                placeholder:text-gray-400
-                focus:outline-none
-                focus:ring-2 focus:ring-blue-500/30
-                focus:border-blue-500
-                transition
+                w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition
               "
             />
           </div>
@@ -508,14 +494,17 @@ const RenameDrawer = ({
             <div className={`
               text-sm p-3 rounded-md border
               ${message.includes("✅") 
-                ? "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-300 dark:border-green-800" 
+                ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-green-200 dark:bg-green-900/20 dark:text-green-300 dark:border-green-800" 
                 : ""}
+              
               ${message.includes("❌") 
-                ? "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-300 dark:border-red-800" 
+                ? "bg-destructive/10 text-destructive border-destructive/30 dark:bg-red-900/20 dark:text-red-300 dark:border-red-800" 
                 : ""}
+              
               ${!message.includes("✅") && !message.includes("❌") 
-                ? "bg-yellow-50 text-yellow-700 border-yellow-200 dark:bg-yellow-900/20 dark:text-yellow-300 dark:border-yellow-800" 
+                ? "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/20 dark:bg-yellow-900/20 dark:text-yellow-300 dark:border-yellow-800" 
                 : ""}
+            
             `}>
               {message}
             </div>
@@ -523,10 +512,10 @@ const RenameDrawer = ({
         </div>
 
         {/* FOOTER */}
-        <div className="border-t border-gray-200 dark:border-gray-700 px-6 py-4 flex items-center justify-end gap-3 bg-white dark:bg-gray-900">
+        <div className="border-t border-border px-6 py-4 flex items-center justify-end gap-3 bg-card">
           <button
             onClick={onClose}
-            className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition px-3 py-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
+            className="text-sm font-medium text-muted-foreground hover:text-foreground transition px-3 py-1.5 rounded-md hover:bg-accent"
           >
             Cancel
           </button>
@@ -535,12 +524,7 @@ const RenameDrawer = ({
             onClick={handleRename}
             disabled={!newName.trim()}
             className="
-              inline-flex items-center justify-center
-              rounded-md px-4 py-1.5 text-sm font-medium
-              bg-blue-600 text-white
-              hover:bg-blue-700
-              transition shadow-sm
-              disabled:opacity-50 disabled:cursor-not-allowed
+              inline-flex items-center justify-center rounded-md px-4 py-1.5 text-sm font-medium bg-primary text-white hover:bg-primary/90 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed
             "
           >
             Rename

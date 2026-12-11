@@ -79,6 +79,9 @@ import {
   TooltipTrigger,
 } from "../components/ui/tooltip";
 import logger from "../lib/logger";
+import { FileTypeIcon, FOLDER_ICON, chipClass } from "./docStyles";
+import { FolderPlus, FolderUp, House, Trash2, Upload } from "lucide-react";
+import { PageHeader } from "../components/page";
 
 const DocsFolderTree = () => {
   const [accountId, setAccountId] = useState(
@@ -1057,27 +1060,8 @@ const DocsFolderTree = () => {
     };
 
     const getFileIcon = (fileName) => {
-      const ext = fileName.split(".").pop().toLowerCase();
-      switch (ext) {
-        case "pdf":
-          return <FaFilePdf color="#d32f2f" size={18} />;
-        case "jpg":
-        case "jpeg":
-        case "png":
-        case "gif":
-          return <FaFileImage color="#1976d2" size={18} />;
-        case "doc":
-        case "docx":
-          return <FaFileWord color="#1565c0" size={18} />;
-        case "xls":
-        case "xlsx":
-          return <FaFileExcel color="#2e7d32" size={18} />;
-        case "txt":
-        case "md":
-          return <FaFileAlt color="#616161" size={18} />;
-        default:
-          return <AiFillFileUnknown color="#757575" size={18} />;
-      }
+      // New client design: coloured tile per file type (docStyles.jsx)
+      return <FileTypeIcon name={fileName} />;
     };
 
     const INVOICE_LOCK_STATUSES = ["pendingpayment", "paymentcompleted"];
@@ -1126,7 +1110,7 @@ const DocsFolderTree = () => {
     const UploadedInfo = ({ meta }) => {
       if (!meta?.uploadedAt) return null;
       return (
-        <span className="text-xs font-bold">
+        <span className="tabular-nums">
           {formatUploadedAt(meta.uploadedAt)}
         </span>
       );
@@ -1176,15 +1160,7 @@ const DocsFolderTree = () => {
             style={{ display: "flex", flexDirection: "column", gap: 4 }}
           >
             <span
-              className={`inline-flex w-fit items-center px-2 py-0.5 rounded text-xs font-medium border whitespace-nowrap ${
-                color === "orange"
-                  ? "border-orange-500 text-orange-700 bg-orange-50"
-                  : color === "green"
-                    ? "border-green-500 text-green-700 bg-green-50"
-                    : color === "blue"
-                      ? "border-blue-500 text-blue-700 bg-blue-50"
-                      : "border-gray-500 text-gray-700 bg-gray-50"
-              }`}
+              className={chipClass(color, "w-fit")}
             >
               {signText}
             </span>
@@ -1194,12 +1170,11 @@ const DocsFolderTree = () => {
                 <span
                   key={s.email || idx}
                   title={s.email}
-                  style={{
-                    fontSize: 11,
-                    fontWeight: s.signed ? 400 : 600,
-                    color: s.signed ? "#15803d" : "#c2410c",
-                    whiteSpace: "nowrap",
-                  }}
+                  className={`whitespace-nowrap text-[11px] ${
+                    s.signed
+                      ? "text-emerald-700 dark:text-emerald-400"
+                      : "font-semibold text-amber-700 dark:text-amber-400"
+                  }`}
                 >
                   {s.signed ? "✓" : "⏳"}{" "}
                   {(s.name || s.email || "").replace(/\s+/g, " ").trim()}
@@ -1221,10 +1196,10 @@ const DocsFolderTree = () => {
               className="relative inline-block group"
               key="approvalCanceledChip"
             >
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border border-red-500 text-red-700 bg-red-50 cursor-pointer">
+              <span className={chipClass("red", "cursor-pointer")}>
                 Approval Canceled
               </span>
-              <div className="absolute z-10 hidden group-hover:block bg-gray-800 text-white text-xs rounded py-1 px-2 -mt-8 whitespace-nowrap">
+              <div className="absolute z-10 hidden group-hover:block rounded-md bg-foreground px-2 py-1 -mt-8 text-xs text-background shadow-pop whitespace-nowrap">
                 {meta.cancelReason}
               </div>
             </div>
@@ -1233,15 +1208,7 @@ const DocsFolderTree = () => {
           chip = (
             <span
               key="approvalChip"
-              className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${
-                color === "orange"
-                  ? "border-orange-500 text-orange-700 bg-orange-50"
-                  : color === "green"
-                    ? "border-green-500 text-green-700 bg-green-50"
-                    : color === "red"
-                      ? "border-red-500 text-red-700 bg-red-50"
-                      : "border-gray-500 text-gray-700 bg-gray-50"
-              }`}
+              className={chipClass(color)}
             >
               {approvalStatusTextMap[meta.authStatus]}
             </span>
@@ -1256,13 +1223,7 @@ const DocsFolderTree = () => {
         chips.push(
           <span
             key="invoiceLockChip"
-            className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${
-              color === "orange"
-                ? "border-orange-500 text-orange-700 bg-orange-50"
-                : color === "green"
-                  ? "border-green-500 text-green-700 bg-green-50"
-                  : "border-gray-500 text-gray-700 bg-gray-50"
-            }`}
+            className={chipClass(color)}
           >
             {invoiceStatusTextMap[meta.lockInvoiceStatus]}
           </span>,
@@ -1296,7 +1257,7 @@ const DocsFolderTree = () => {
             name: "Create New Folder",
             icon: FolderPlusIcon,
             action: "createFolder",
-            color: "text-blue-600",
+            color: "text-primary",
           },
         ];
       }
@@ -1318,7 +1279,7 @@ const DocsFolderTree = () => {
                   name: "Open in New Tab",
                   icon: ArrowTopRightOnSquareIcon,
                   action: "openInNewTab",
-                  color: "text-blue-600",
+                  color: "text-primary",
                 },
                 { separator: true },
               ]
@@ -1328,21 +1289,21 @@ const DocsFolderTree = () => {
             icon: PencilIcon,
             action: "rename",
             disabled: isLocked,
-            color: "text-gray-600",
+            color: "text-muted-foreground",
           },
           {
             name: "Move",
             icon: ArrowRightCircleIcon,
             action: "move",
             disabled: isLocked,
-            color: "text-gray-600",
+            color: "text-muted-foreground",
           },
           {
             // Saving a copy reads the document, it does not change it.
             name: "Download",
             icon: ArrowDownTrayIcon,
             action: "download",
-            color: "text-gray-600",
+            color: "text-muted-foreground",
           },
           { separator: true },
           {
@@ -1364,7 +1325,7 @@ const DocsFolderTree = () => {
             icon: FolderPlusIcon,
             action: "createFolder",
             disabled: isLocked,
-            color: "text-blue-600",
+            color: "text-primary",
           },
           {
             name: "Upload File",
@@ -1386,7 +1347,7 @@ const DocsFolderTree = () => {
             icon: PencilIcon,
             action: "rename",
             disabled: isLocked,
-            color: "text-indigo-600",
+            color: "text-indigo-600 dark:text-indigo-400",
           },
           {
             name: "Move",
@@ -1626,13 +1587,12 @@ const DocsFolderTree = () => {
             <tr
               data-doc-path={fullPath}
               className={`
-            group transition-all duration-200
-            border-b border-slate-100
-            hover:bg-gradient-to-r hover:from-blue-50 hover:to-slate-50
+            group transition-colors
+            border-b border-border/60
             ${
               isSelected
-                ? "bg-blue-50 border-blue-100 shadow-inner"
-                : "bg-white"
+                ? "bg-primary/[0.05] hover:bg-primary/[0.07]"
+                : "bg-card hover:bg-muted/40"
             }
           `}
               style={{
@@ -1641,18 +1601,18 @@ const DocsFolderTree = () => {
               }}
             >
               {/* CHECKBOX */}
-              <td className="px-5 py-4 w-[60px] align-middle">
+              <td className="px-4 py-2.5 w-[56px] align-middle">
                 <div className="flex items-center justify-center">
                   {isFolder ? (
                     <input
                       type="checkbox"
                       className="
-                    w-4 h-4 rounded-md
-                    border-slate-300
-                    text-blue-600
-                    focus:ring-2 focus:ring-blue-500
+                    h-4 w-4 rounded
+                    border-input
+                    accent-[hsl(var(--primary))]
+                    focus:ring-2 focus:ring-ring
                     disabled:opacity-40
-                    transition-all
+                    transition-colors
                   "
                       checked={isSelected}
                       ref={(el) => {
@@ -1671,12 +1631,12 @@ const DocsFolderTree = () => {
                     <input
                       type="checkbox"
                       className="
-                    w-4 h-4 rounded-md
-                    border-slate-300
-                    text-blue-600
-                    focus:ring-2 focus:ring-blue-500
+                    h-4 w-4 rounded
+                    border-input
+                    accent-[hsl(var(--primary))]
+                    focus:ring-2 focus:ring-ring
                     disabled:opacity-40
-                    transition-all
+                    transition-colors
                   "
                       checked={isSelected}
                       disabled={insideRestricted || meta.readOnly}
@@ -1692,7 +1652,7 @@ const DocsFolderTree = () => {
 
               {/* NAME */}
               <td
-                className="px-5 py-4"
+                className="px-4 py-2.5"
                 style={{
                   paddingLeft: `${level * 22 + 12}px`,
                 }}
@@ -1703,12 +1663,10 @@ const DocsFolderTree = () => {
                     <>
                       <button
                         className="
-                      h-9 w-9 rounded-xl
+                      h-8 w-8 rounded-md
                       flex items-center justify-center
-                      hover:bg-white hover:shadow-sm
-                      border border-transparent
-                      hover:border-slate-200
-                      transition-all duration-200
+                      hover:bg-accent
+                      transition-colors
                       disabled:opacity-50
                     "
                         // Sealing is applied recursively, so leaving this
@@ -1717,11 +1675,10 @@ const DocsFolderTree = () => {
                         onClick={() => toggleFolder(fullPath, meta.readOnly)}
                       >
                         {expandedFolders[fullPath] ? (
-                          <FolderOpenIcon color="#2563eb" className="w-5 h-5" />
+                          <FolderOpenIcon className={FOLDER_ICON} />
                         ) : (
                           <FolderClosedIcon
-                            color="#64748b"
-                            className="w-5 h-5"
+                            className={FOLDER_ICON}
                           />
                         )}
                       </button>
@@ -1734,8 +1691,8 @@ const DocsFolderTree = () => {
                           href={folderHref}
                           onClick={handleFolderLinkClick}
                           className={`
-                        text-sm font-semibold tracking-tight
-                        text-slate-700 no-underline
+                        text-sm font-medium
+                        text-foreground no-underline underline-offset-4 hover:underline
                       `}
                         >
                           {item.name}
@@ -1746,9 +1703,9 @@ const DocsFolderTree = () => {
                           <span
                             className="
                           inline-flex items-center
-                          px-2 py-1 rounded-full
-                          text-[10px] font-semibold
-                          text-white shadow-sm
+                          px-2 py-0.5 rounded-full
+                          text-[11px] font-medium
+                          text-white
                         "
                             style={{
                               backgroundColor: inheritedNewTag.tagColour,
@@ -1767,13 +1724,7 @@ const DocsFolderTree = () => {
                         {meta.readOnly && (
                           <span
                             title="Sealed - view only"
-                            className="
-                          inline-flex items-center
-                          px-2 py-0.5 rounded-md
-                          text-[10px] font-semibold
-                          text-white shadow-sm
-                        "
-                            style={{ backgroundColor: "#1976D3" }}
+                            className={chipClass("blue")}
                           >
                             Sealed
                           </span>
@@ -1785,18 +1736,15 @@ const DocsFolderTree = () => {
                       {/* FILE ICON */}
                       <div
                         className="
-                      h-10 w-10 rounded-xl
-                      bg-slate-50 border border-slate-200
+                      flex-none
                       flex items-center justify-center
-                      shadow-sm
-                      group-hover:bg-white
                     "
                       >
                         {getFileIcon(item.name)}
                       </div>
 
                       {/* FILE DETAILS */}
-                      <div className="flex flex-col gap-1">
+                      <div className="flex min-w-0 flex-col gap-1">
                         {fileHref ? (
                           <a
                             href={fileHref}
@@ -1804,8 +1752,8 @@ const DocsFolderTree = () => {
                             rel="noopener noreferrer"
                             onClick={handleFileLinkClick}
                             className={`
-                        text-sm font-medium transition-all no-underline
-                        ${"text-blue-700 hover:text-blue-800"}
+                        text-sm font-medium transition-colors no-underline underline-offset-4
+                        ${"text-foreground hover:underline"}
                       `}
                           >
                             {item.name}
@@ -1813,8 +1761,8 @@ const DocsFolderTree = () => {
                         ) : (
                           <span
                             className={`
-                        text-sm font-medium transition-all
-                        ${"text-blue-700 hover:text-blue-800"}
+                        text-sm font-medium transition-colors underline-offset-4
+                        ${"text-foreground hover:underline"}
                       `}
                             onClick={handleSafeFileClick}
                             style={{ cursor: "pointer" }}
@@ -1831,13 +1779,7 @@ const DocsFolderTree = () => {
                           {meta.readOnly && (
                             <span
                               title="Sealed - view only"
-                              className="
-                              inline-flex items-center
-                              px-2 py-0.5 rounded-md
-                              text-[10px] font-semibold
-                              text-white shadow-sm
-                            "
-                              style={{ backgroundColor: "#1976D3" }}
+                              className={chipClass("blue")}
                             >
                               Sealed
                             </span>
@@ -1849,8 +1791,8 @@ const DocsFolderTree = () => {
                               className="
                               inline-flex items-center
                               px-2 py-0.5 rounded-full
-                              text-[10px] font-semibold
-                              text-white shadow-sm
+                              text-[11px] font-medium
+                              text-white
                             "
                               style={{
                                 backgroundColor: tag.tagColour,
@@ -1867,21 +1809,18 @@ const DocsFolderTree = () => {
               </td>
 
               {/* STATUS */}
-              <td className="px-5 py-4 align-middle">
+              <td className="px-4 py-2.5 align-middle">
                 <div className="flex items-center">
                   {getStatusChip(meta, isFolder)}
                 </div>
               </td>
 
               {/* UPLOADED DATE */}
-              <td className="px-5 py-4 align-middle">
+              <td className="px-4 py-2.5 align-middle">
                 <div
                   className="
                 inline-flex items-center
-                px-3 py-1 rounded-full
-                bg-slate-100
-                text-slate-600
-                text-xs font-semibold
+                text-sm text-muted-foreground
               "
                 >
                   <UploadedInfo meta={meta} />
@@ -1889,21 +1828,20 @@ const DocsFolderTree = () => {
               </td>
 
               {/* USER */}
-              <td className="px-5 py-4 align-middle">
+              <td className="px-4 py-2.5 align-middle">
                 <div className="flex items-center gap-2">
                   <div
                     className="
-                  h-9 w-9 rounded-full
-                  bg-gradient-to-br from-blue-500 to-indigo-600
-                  text-white text-xs font-bold
+                  h-7 w-7 rounded-full
+                  bg-primary/10 text-primary
+                  text-xs font-medium
                   flex items-center justify-center
-                  shadow-md
                 "
                   >
                     {meta.uploadedBy?.charAt(0)?.toUpperCase() || "S"}
                   </div>
 
-                  <span className="text-sm font-medium text-slate-700">
+                  <span className="text-sm text-muted-foreground">
                     {meta.uploadedBy || "System"}
                   </span>
                 </div>
@@ -1911,7 +1849,7 @@ const DocsFolderTree = () => {
 
               {/* ACTIONS */}
 
-              <td className="px-5 py-4 text-right align-middle">
+              <td className="px-4 py-2.5 text-right align-middle">
                 {/* PMS-109: the row's "Open in new tab" arrow is gone, as QA
                     asked - the file and folder names are links now, so the
                     browser's right-click offers it, and the menu below still
@@ -1925,13 +1863,12 @@ const DocsFolderTree = () => {
                         <PopoverButton
                           as="button"
                           className="
-              h-10 w-10 rounded-xl
-              hover:bg-white hover:shadow-md
-              border border-transparent
-              hover:border-slate-200
-              transition-all duration-200
+              h-8 w-8 rounded-md
+              text-muted-foreground
+              hover:bg-accent hover:text-foreground
+              transition-colors
               flex items-center justify-center
-              opacity-70 group-hover:opacity-100
+              opacity-70 group-hover:opacity-100 data-[open]:opacity-100 data-[open]:bg-accent
             "
                           onClick={(e) => {
                             e.stopPropagation();
@@ -1951,7 +1888,7 @@ const DocsFolderTree = () => {
                             });
                           }}
                         >
-                          <EllipsisVertical className="w-5 h-5 text-slate-500" />
+                          <EllipsisVertical className="h-4 w-4" />
                         </PopoverButton>
 
                         {/* Only render PopoverPanel when we have a selected item */}
@@ -1960,22 +1897,22 @@ const DocsFolderTree = () => {
                             transition
                             anchor="bottom end"
                             className="
-                z-20 mt-2 w-56 origin-top-right 
-                rounded-2xl bg-white 
-                shadow-xl ring-1 ring-slate-900/5
-                transition duration-200 ease-out
+                z-20 mt-1 w-56 origin-top-right 
+                rounded-lg border bg-popover text-popover-foreground
+                shadow-pop
+                transition duration-150 ease-out
                 data-closed:scale-95 data-closed:opacity-0
                 data-enter:scale-100 data-enter:opacity-100
               "
                           >
                             {({ close: closePanel }) => (
-                              <div className="p-1.5">
+                              <div className="p-1">
                                 {getMenuItems(selectedItemForPopover).map(
                                   (menuItem, idx) =>
                                     menuItem.separator ? (
                                       <div
                                         key={`separator-${idx}`}
-                                        className="my-1 border-t border-slate-100"
+                                        className="-mx-1 my-1 h-px bg-border"
                                       />
                                     ) : (
                                       <button
@@ -1987,18 +1924,18 @@ const DocsFolderTree = () => {
                                           close();
                                         }}
                                         className={`
-                          flex w-full items-center gap-3 
-                          rounded-xl px-3 py-2.5 text-sm
-                          transition-all duration-150
+                          flex w-full items-center gap-2.5 
+                          rounded-md px-2 py-1.5 text-sm
+                          transition-colors
                           ${
                             menuItem.disabled
-                              ? "opacity-50 cursor-not-allowed text-slate-400"
-                              : "hover:bg-slate-50 text-slate-700"
+                              ? "opacity-50 cursor-not-allowed text-muted-foreground"
+                              : "hover:bg-accent text-foreground"
                           }
                         `}
                                       >
                                         <menuItem.icon
-                                          className={`h-5 w-5 ${menuItem.color || "text-slate-500"} ${menuItem.disabled ? "opacity-50" : ""}`}
+                                          className={`h-4 w-4 ${menuItem.color || "text-muted-foreground"} ${menuItem.disabled ? "opacity-50" : ""}`}
                                         />
                                         <span
                                           className={`font-medium ${menuItem.disabled ? "" : ""}`}
@@ -2025,14 +1962,13 @@ const DocsFolderTree = () => {
                         <span>
                           <button
                             className={`
-              h-10 w-10 rounded-xl
-              border border-transparent
-              transition-all duration-200
+              h-8 w-8 rounded-md
+              transition-colors
               flex items-center justify-center
               ${
                 isDownloadRestricted
                   ? "cursor-not-allowed opacity-40"
-                  : "hover:bg-white hover:shadow-md hover:border-slate-200 opacity-70 group-hover:opacity-100"
+                  : "hover:bg-accent opacity-70 group-hover:opacity-100"
               }
             `}
                             disabled={isDownloadRestricted}
@@ -2045,10 +1981,10 @@ const DocsFolderTree = () => {
                             }}
                           >
                             <DownloadIcon
-                              className={`w-5 h-5 ${
+                              className={`!h-[18px] !w-[18px] ${
                                 isDownloadRestricted
-                                  ? "text-slate-400"
-                                  : "text-emerald-600"
+                                  ? "text-muted-foreground"
+                                  : "text-emerald-600 dark:text-emerald-400"
                               }`}
                             />
                           </button>
@@ -2114,67 +2050,19 @@ const DocsFolderTree = () => {
     return (
       <div className="min-h-screen bg-background">
         <div className="page-container py-6 sm:py-8 space-y-6">
-          {/* Header - sticks below the fixed navbar (Dashboard offsets its
-              content by pt-16) so Create Folder / Upload File / Upload Folder
-              / Trash stay reachable while scrolling a long folder list */}
-          <div className="sticky top-16 z-30 rounded-xl border bg-card/95 backdrop-blur p-5 shadow-card">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem] sm:leading-9">
-                  Document Management
-                </h1>
-                <p className="mt-1 text-[0.9375rem] text-muted-foreground">
-                  Manage folders, files, approvals, signatures and invoices
-                </p>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                <button
-                  className="group inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 active:translate-y-px"
-                  onClick={() => {
-                    setNewFolderDrawerOpen(true);
-                    handleMenuClose();
-                  }}
-                >
-                  <FolderIcon className="w-5 h-5 group-hover:rotate-3 transition-transform" />
-                  <span>Create Folder</span>
-                </button>
-
-                <button
-                  className="group inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent active:translate-y-px"
-                  onClick={() => setFileUploadDrawerOpen(true)}
-                >
-                  <UploadFileIcon className="w-5 h-5 text-primary" />
-                  <span>Upload File</span>
-                </button>
-
-                <button
-                  className="group inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent active:translate-y-px"
-                  onClick={() => setFolderUploaDrawerOpen(true)}
-                >
-                  <DriveFolderUploadIcon className="w-5 h-5 text-primary" />
-                  <span>Upload Folder</span>
-                </button>
-
-                <button
-                  className="group inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium text-destructive shadow-xs transition-colors hover:bg-destructive/5 active:translate-y-px"
-                  onClick={handleTrashClick}
-                >
-                  <DeleteIcon className="w-5 h-5" />
-                  <span>Trash</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          {/* Page title as in the new client design */}
+          <PageHeader
+            title="Documents"
+            description="Your uploaded documents, and the files your firm has shared with you."
+          />
 
           {/* Bulk Operations */}
           {selectedItems.size > 0 && (
-            <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4 shadow-xs">
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="rounded-xl border border-primary/20 bg-primary/[0.04] px-4 py-3 shadow-xs">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <CheckCircle2 className="w-5 h-5 text-primary" />
+                  <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <CheckCircle2 className="h-[18px] w-[18px] text-primary" />
                   </div>
 
                   <div>
@@ -2187,9 +2075,9 @@ const DocsFolderTree = () => {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-2">
                   <button
-                    className="h-9 px-4 rounded-lg bg-primary text-sm text-primary-foreground font-medium hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-xs"
+                    className="h-9 px-3 rounded-md border border-input bg-card text-sm text-foreground font-medium hover:bg-accent transition-colors flex items-center gap-2 shadow-xs"
                     onClick={() => setBulkMoveDrawerOpen(true)}
                     disabled={bulkOperationLoading}
                   >
@@ -2198,7 +2086,7 @@ const DocsFolderTree = () => {
                   </button>
 
                   <button
-                    className="h-9 px-4 rounded-lg bg-destructive text-sm text-destructive-foreground font-medium hover:bg-destructive/90 transition-colors flex items-center gap-2 shadow-xs"
+                    className="h-9 px-3 rounded-md border border-input bg-card text-sm text-destructive font-medium hover:bg-destructive/5 transition-colors flex items-center gap-2 shadow-xs"
                     onClick={handleBulkTrash}
                     disabled={bulkOperationLoading}
                   >
@@ -2207,7 +2095,7 @@ const DocsFolderTree = () => {
                   </button>
 
                   <button
-                    className="h-9 px-4 rounded-lg bg-emerald-600 text-sm text-white font-medium hover:bg-emerald-700 transition-colors flex items-center gap-2 shadow-xs"
+                    className="h-9 px-3 rounded-md bg-primary text-sm text-primary-foreground font-medium hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-xs"
                     onClick={handleBulkDownload}
                     disabled={bulkOperationLoading}
                   >
@@ -2216,7 +2104,7 @@ const DocsFolderTree = () => {
                   </button>
 
                   <button
-                    className="h-9 px-4 rounded-lg border border-input bg-card text-sm text-foreground font-medium hover:bg-accent transition-colors"
+                    className="h-9 px-3 rounded-md text-sm text-muted-foreground font-medium hover:bg-accent hover:text-foreground transition-colors"
                     onClick={() => setSelectedItems(new Set())}
                     disabled={bulkOperationLoading}
                   >
@@ -2228,68 +2116,103 @@ const DocsFolderTree = () => {
           )}
 
           {/* Folder Explorer */}
-          <div className="rounded-xl border bg-card shadow-card overflow-hidden">
-            {/* Explorer Header */}
-            <div className="px-5 py-4 border-b bg-card">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-                    <FolderOpenIcon className="w-5 h-5 text-primary" />
-                    Folder Explorer
-                  </h2>
-                  <p className="text-sm text-muted-foreground mt-0.5">
-                    Browse and manage your documents
-                  </p>
-                </div>
+          <div className="rounded-xl border bg-card shadow-card">
+            {/* Toolbar as in the new client design. Sticks below the fixed
+                navbar (Dashboard offsets content by pt-16) so the actions stay
+                reachable while scrolling a long folder list. */}
+            <div className="sticky top-16 z-30 flex flex-wrap items-center gap-2 rounded-t-xl border-b bg-card/95 px-3 py-2.5 backdrop-blur sm:px-4">
+              <div className="flex min-w-0 flex-1 basis-full items-center gap-3 text-sm sm:basis-auto">
+                <span className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 font-medium text-foreground">
+                  <House className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+                  All folders
+                </span>
+                <span className="hidden items-center gap-1.5 text-xs text-muted-foreground md:inline-flex">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                  Synced
+                </span>
+              </div>
 
-                <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border shadow-xs">
-                  <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></div>
-                  <span className="text-sm font-medium text-muted-foreground">
-                    Synced
-                  </span>
-                </div>
+              <div role="toolbar" aria-label="Folder actions" className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+                <button
+                  type="button"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:h-4 [&_svg]:w-4"
+                  onClick={handleTrashClick}
+                >
+                  <Trash2 aria-hidden="true" />
+                  <span>Trash</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent [&_svg]:h-4 [&_svg]:w-4"
+                  onClick={() => {
+                    setNewFolderDrawerOpen(true);
+                    handleMenuClose();
+                  }}
+                >
+                  <FolderPlus aria-hidden="true" />
+                  <span>New folder</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent [&_svg]:h-4 [&_svg]:w-4"
+                  onClick={() => setFolderUploaDrawerOpen(true)}
+                >
+                  <FolderUp aria-hidden="true" />
+                  <span>Upload folder</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 [&_svg]:h-4 [&_svg]:w-4"
+                  onClick={() => setFileUploadDrawerOpen(true)}
+                >
+                  <Upload aria-hidden="true" />
+                  <span>Upload file</span>
+                </button>
               </div>
             </div>
 
             {folderTree && folderTree.length > 0 ? (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-b-xl">
                 <table className="w-full border-separate border-spacing-0">
                   {/* Table Head */}
-                  <thead className="sticky top-0 z-10 bg-subtle">
+                  <thead className="bg-muted/50">
                     <tr>
-                      <th className="w-[60px] border-b px-5 py-2.5 text-left">
+                      <th className="w-[56px] h-10 border-b px-4 text-left align-middle">
                         <input
                           type="checkbox"
                           checked={selectAll}
                           onChange={handleSelectAll}
-                          className="w-4 h-4 rounded border-slate-300 accent-primary focus:ring-ring"
+                          className="h-4 w-4 rounded border-input accent-[hsl(var(--primary))] focus:ring-ring"
                         />
                       </th>
 
-                      <th className="border-b px-5 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      <th className="h-10 whitespace-nowrap border-b px-4 text-left align-middle text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Name
                       </th>
 
-                      <th className="border-b px-5 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      <th className="h-10 whitespace-nowrap border-b px-4 text-left align-middle text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Status
                       </th>
 
-                      <th className="border-b px-5 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      <th className="h-10 whitespace-nowrap border-b px-4 text-left align-middle text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Uploaded
                       </th>
 
-                      <th className="border-b px-5 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      <th className="h-10 whitespace-nowrap border-b px-4 text-left align-middle text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Uploaded By
                       </th>
 
-                      <th className="border-b px-5 py-2.5 text-right text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      <th className="h-10 whitespace-nowrap border-b px-4 text-right align-middle text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Actions
                       </th>
                     </tr>
                   </thead>
 
                   {/* Table Body */}
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {renderTableRows(folderTree)}
                   </tbody>
                 </table>
@@ -2323,24 +2246,24 @@ const DocsFolderTree = () => {
                 margins on every side and a small document. Now uses most of
                 the viewport by default, and all of it when maximised. */}
             <div
-              className={`w-full bg-white/90 backdrop-blur-2xl shadow-2xl border border-white/30 overflow-hidden ${
+              className={`w-full bg-card shadow-pop border overflow-hidden ${
                 viewerMaximized
                   ? "max-w-none h-full rounded-none"
-                  : "max-w-[92rem] rounded-3xl"
+                  : "max-w-[92rem] rounded-xl"
               }`}
             >
-              <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200 bg-gradient-to-r from-white to-slate-50">
+              <div className="flex items-center justify-between px-6 py-5 border-b border-border">
                 <div className="flex items-center gap-3">
-                  <div className="h-11 w-11 rounded-2xl bg-yellow-100 flex items-center justify-center">
-                    <Info className="w-5 h-5 text-yellow-600" />
+                  <div className="h-9 w-9 rounded-md bg-amber-100 dark:bg-amber-500/15 flex items-center justify-center">
+                    <Info className="w-5 h-5 text-amber-600 dark:text-amber-400" />
                   </div>
 
                   <div>
-                    <h3 className="font-bold text-slate-800 text-lg truncate max-w-md">
+                    <h3 className="font-semibold text-foreground text-lg truncate max-w-md">
                       {selectedDoc?.filename || "Document"}
                     </h3>
 
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-muted-foreground">
                       Review and approve document
                     </p>
                   </div>
@@ -2353,26 +2276,26 @@ const DocsFolderTree = () => {
                     aria-label={
                       viewerMaximized ? "Exit full screen" : "Full screen"
                     }
-                    className="h-11 w-11 rounded-2xl hover:bg-slate-100 flex items-center justify-center transition-all"
+                    className="h-9 w-9 rounded-md hover:bg-accent flex items-center justify-center transition-all"
                   >
                     {viewerMaximized ? (
-                      <Minimize2 className="w-5 h-5 text-slate-600" />
+                      <Minimize2 className="w-5 h-5 text-muted-foreground" />
                     ) : (
-                      <Maximize2 className="w-5 h-5 text-slate-600" />
+                      <Maximize2 className="w-5 h-5 text-muted-foreground" />
                     )}
                   </button>
 
                   <button
                     onClick={handleCloseViewer}
-                    className="h-11 w-11 rounded-2xl hover:bg-slate-100 flex items-center justify-center transition-all"
+                    className="h-9 w-9 rounded-md hover:bg-accent flex items-center justify-center transition-all"
                   >
-                    <X className="w-5 h-5 text-slate-600" />
+                    <X className="w-5 h-5 text-muted-foreground" />
                   </button>
                 </div>
               </div>
 
               <div
-                className={`bg-slate-100 ${
+                className={`bg-muted ${
                   viewerMaximized ? "h-[calc(100vh-5.5rem)]" : "h-[85vh]"
                 }`}
               >
@@ -2387,23 +2310,23 @@ const DocsFolderTree = () => {
                     className="w-full h-full"
                   />
                 ) : (
-                  <div className="h-full flex items-center justify-center text-slate-500">
+                  <div className="h-full flex items-center justify-center text-muted-foreground">
                     No document selected
                   </div>
                 )}
               </div>
 
               {selectedDoc && (
-                <div className="flex justify-end gap-3 p-5 border-t border-slate-200 bg-white">
+                <div className="flex justify-end gap-3 p-5 border-t border-border bg-card">
                   <button
-                    className="h-12 px-6 rounded-2xl border border-red-200 text-red-600 hover:bg-red-50 font-medium transition-all"
+                    className="h-10 px-4 rounded-md text-sm border border-destructive/30 text-destructive hover:bg-destructive/5 font-medium transition-all"
                     onClick={handleCancelClick}
                   >
                     Disapprove
                   </button>
 
                   <button
-                    className="h-12 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium shadow-lg transition-all"
+                    className="h-10 px-4 rounded-md text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-medium shadow-xs transition-all"
                     onClick={() =>
                       handleApprovalAction(selectedDoc._id, "approve")
                     }
@@ -2422,40 +2345,40 @@ const DocsFolderTree = () => {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4"
           style={{ display: cancelDialogOpen ? "flex" : "none" }}
         >
-          <div className="w-full max-w-lg bg-white/90 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/30 overflow-hidden">
-            <div className="px-6 py-5 border-b border-slate-200">
-              <h3 className="text-xl font-bold text-slate-800">
+          <div className="w-full max-w-lg bg-card rounded-xl shadow-pop border overflow-hidden">
+            <div className="px-6 py-5 border-b border-border">
+              <h3 className="text-lg font-semibold text-foreground">
                 Cancel Approval
               </h3>
 
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 Please provide a reason for rejection
               </p>
             </div>
 
             <div className="p-6">
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <label className="block text-sm font-semibold text-foreground mb-2">
                 Description
               </label>
 
               <textarea
-                className="w-full min-h-[120px] rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-700 focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition-all resize-none"
+                className="w-full min-h-[120px] rounded-lg border border-border bg-card px-4 py-3 text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all resize-none"
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
                 placeholder="Enter rejection reason..."
               />
             </div>
 
-            <div className="flex justify-end gap-3 px-6 py-5 border-t border-slate-200 bg-slate-50">
+            <div className="flex justify-end gap-3 px-6 py-5 border-t border-border bg-muted/50">
               <button
-                className="h-11 px-5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-medium transition-all"
+                className="h-10 px-4 rounded-md text-sm border border-border bg-card hover:bg-accent text-foreground font-medium transition-all"
                 onClick={() => setCancelDialogOpen(false)}
               >
                 Close
               </button>
 
               <button
-                className="h-11 px-5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-medium transition-all disabled:opacity-50"
+                className="h-10 px-4 rounded-md text-sm bg-destructive hover:bg-destructive/90 text-white font-medium transition-all disabled:opacity-50"
                 disabled={!cancelReason.trim()}
                 onClick={confirmCancel}
               >
@@ -2469,29 +2392,29 @@ const DocsFolderTree = () => {
         {/* ================= SIGNATURE DIALOG ================= */}
         {/* {dialogOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4">
-            <div className="w-full max-w-6xl bg-white/90 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/30 overflow-hidden">
+            <div className="w-full max-w-6xl bg-card rounded-xl shadow-pop border overflow-hidden">
        
-              <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200 bg-gradient-to-r from-white to-slate-50">
+              <div className="flex items-center justify-between px-6 py-5 border-b border-border">
                 <div>
-                  <h3 className="text-2xl font-bold text-slate-800">
+                  <h3 className="text-lg font-semibold text-foreground">
                     Digital Signature
                   </h3>
 
-                  <p className="text-sm text-slate-500 mt-1">
+                  <p className="text-sm text-muted-foreground mt-1">
                     Complete your signature process securely
                   </p>
                 </div>
 
                 <button
                   onClick={handleCloseDialog}
-                  className="h-11 w-11 rounded-2xl hover:bg-slate-100 flex items-center justify-center transition-all"
+                  className="h-9 w-9 rounded-md hover:bg-accent flex items-center justify-center transition-all"
                 >
-                  <X className="w-5 h-5 text-slate-600" />
+                  <X className="w-5 h-5 text-muted-foreground" />
                 </button>
               </div>
 
            
-              <div className="h-[82vh] overflow-hidden bg-slate-100">
+              <div className="h-[82vh] overflow-hidden bg-muted">
                 {selectedSlug && (
                   <div className="w-full h-full bg-white">
                     <DocusealForm
@@ -2584,23 +2507,23 @@ const DocsFolderTree = () => {
         )} */}
 {dialogOpen && (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4">
-    <div className="w-full max-w-6xl bg-white/90 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/30 overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="w-full max-w-6xl bg-card rounded-xl shadow-pop border overflow-hidden flex flex-col max-h-[90vh]">
       {/* Header - fixed height */}
-      <div className="flex-shrink-0 flex items-center justify-between px-6 py-5 border-b border-slate-200 bg-gradient-to-r from-white to-slate-50">
+      <div className="flex-shrink-0 flex items-center justify-between px-6 py-5 border-b border-border">
         <div>
-          <h3 className="text-2xl font-bold text-slate-800">Digital Signature</h3>
-          <p className="text-sm text-slate-500 mt-1">Complete your signature process securely</p>
+          <h3 className="text-lg font-semibold text-foreground">Digital Signature</h3>
+          <p className="text-sm text-muted-foreground mt-1">Complete your signature process securely</p>
         </div>
         <button
           onClick={handleCloseDialog}
-          className="h-11 w-11 rounded-2xl hover:bg-slate-100 flex items-center justify-center transition-all"
+          className="h-9 w-9 rounded-md hover:bg-accent flex items-center justify-center transition-all"
         >
-          <X className="w-5 h-5 text-slate-600" />
+          <X className="w-5 h-5 text-muted-foreground" />
         </button>
       </div>
 
       {/* Content - scrollable */}
-      <div className="flex-1 overflow-auto bg-slate-100 min-h-0">
+      <div className="flex-1 overflow-auto bg-muted min-h-0">
         {selectedSlug && (
           <div className="w-full h-full min-h-[600px] bg-white">
             <DocusealForm
@@ -2694,25 +2617,25 @@ const DocsFolderTree = () => {
         {/* ================= INVOICE DIALOG ================= */}
         {invoiceDialogOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4">
-            <div className="w-full max-w-2xl bg-white/90 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/30 overflow-hidden">
+            <div className="w-full max-w-2xl bg-card rounded-xl shadow-pop border overflow-hidden">
               {/* Header */}
-              <div className="px-6 py-5 border-b border-slate-200 bg-gradient-to-r from-white to-slate-50">
+              <div className="px-6 py-5 border-b border-border">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-xl font-bold text-slate-800">
+                    <h3 className="text-lg font-semibold text-foreground">
                       Invoice Details
                     </h3>
 
-                    <p className="text-sm text-slate-500 mt-1">
+                    <p className="text-sm text-muted-foreground mt-1">
                       Review associated invoice information
                     </p>
                   </div>
 
                   <button
                     onClick={() => setInvoiceDialogOpen(false)}
-                    className="h-11 w-11 rounded-2xl hover:bg-slate-100 flex items-center justify-center transition-all"
+                    className="h-9 w-9 rounded-md hover:bg-accent flex items-center justify-center transition-all"
                   >
-                    <X className="w-5 h-5 text-slate-600" />
+                    <X className="w-5 h-5 text-muted-foreground" />
                   </button>
                 </div>
               </div>
@@ -2720,39 +2643,39 @@ const DocsFolderTree = () => {
               {/* Content */}
               <div className="p-6">
                 {selectedInvoiceFile?.meta?.invoices?.length ? (
-                  <div className="overflow-hidden rounded-2xl border border-slate-200">
+                  <div className="overflow-hidden rounded-lg border border-border">
                     <table className="w-full">
-                      <thead className="bg-slate-50">
+                      <thead className="bg-muted/50">
                         <tr>
-                          <th className="px-4 py-3 text-left text-xs font-bold uppercase text-slate-500">
+                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted-foreground">
                             Invoice #
                           </th>
 
-                          <th className="px-4 py-3 text-left text-xs font-bold uppercase text-slate-500">
+                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted-foreground">
                             Description
                           </th>
 
-                          <th className="px-4 py-3 text-right text-xs font-bold uppercase text-slate-500">
+                          <th className="px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground">
                             Amount
                           </th>
                         </tr>
                       </thead>
 
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-border">
                         {selectedInvoiceFile.meta.invoices.map((invoice) => (
                           <tr
                             key={invoice._id}
-                            className="hover:bg-slate-50 transition-colors"
+                            className="hover:bg-muted/40 transition-colors"
                           >
-                            <td className="px-4 py-4 text-sm font-semibold text-slate-700">
+                            <td className="px-4 py-4 text-sm font-semibold text-foreground">
                               {invoice.invoicenumber}
                             </td>
 
-                            <td className="px-4 py-4 text-sm text-slate-600">
+                            <td className="px-4 py-4 text-sm text-muted-foreground">
                               {invoice.description || "No description"}
                             </td>
 
-                            <td className="px-4 py-4 text-sm font-bold text-right text-slate-800">
+                            <td className="px-4 py-4 text-sm font-semibold text-right text-foreground">
                               ${invoice.summary?.total?.toFixed(2) || "0.00"}
                             </td>
                           </tr>
@@ -2762,7 +2685,7 @@ const DocsFolderTree = () => {
                   </div>
                 ) : (
                   <div className="py-14 text-center">
-                    <p className="text-slate-500">
+                    <p className="text-muted-foreground">
                       No invoices available for this file.
                     </p>
                   </div>
@@ -2773,7 +2696,7 @@ const DocsFolderTree = () => {
               {/* Payment happens here rather than on a separate page, so the
                   client never leaves the document they were opening. */}
               {payingInline && (
-                <div className="max-h-[60vh] overflow-y-auto border-t border-slate-200 px-2 py-2">
+                <div className="max-h-[60vh] overflow-y-auto border-t border-border px-2 py-2">
                   <PayInvoice
                     invoices={selectedInvoiceFile?.meta?.invoices || []}
                     accountName={accountName}
@@ -2783,9 +2706,9 @@ const DocsFolderTree = () => {
                 </div>
               )}
 
-              <div className="flex justify-end gap-3 px-6 py-5 border-t border-slate-200 bg-slate-50">
+              <div className="flex justify-end gap-3 px-6 py-5 border-t border-border bg-muted/50">
                 <button
-                  className="h-11 px-5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-medium transition-all"
+                  className="h-10 px-4 rounded-md text-sm border border-border bg-card hover:bg-accent text-foreground font-medium transition-all"
                   onClick={() => {
                     setInvoiceDialogOpen(false);
                     setPayingInline(false);
@@ -2797,7 +2720,7 @@ const DocsFolderTree = () => {
                 {!payingInline &&
                   selectedInvoiceFile?.meta?.invoices?.length > 0 && (
                     <button
-                      className="h-11 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-medium transition-all shadow-lg"
+                      className="h-10 px-4 rounded-md text-sm bg-primary hover:bg-primary/90 text-white font-medium transition-all shadow-xs"
                       onClick={handlePayInvoice}
                     >
                       Pay Invoice
