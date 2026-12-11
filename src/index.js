@@ -6,12 +6,14 @@ import { ToastProvider } from "./hooks/useToast";
 // import { ToastProvider } from "./hooks/useToast";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "./context/Context";
+import { AppearanceProvider } from "./context/AppearanceContext";
 // import { ToastContainer } from "material-react-toastify";
 import "material-react-toastify/dist/ReactToastify.css";
 const root = ReactDOM.createRoot(document.getElementById("root"));
 
 root.render(
   <BrowserRouter basename={process.env.REACT_APP_BASE_PATH}>
+    <AppearanceProvider>
      <ToastProvider>
     <AuthProvider>
     
@@ -19,5 +21,6 @@ root.render(
     
     </AuthProvider>
     </ToastProvider>
+    </AppearanceProvider>
   </BrowserRouter>
 );

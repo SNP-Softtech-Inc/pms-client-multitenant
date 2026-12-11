@@ -113,6 +113,10 @@ stay. See decisions.md for the phase plan and what was left out.
 - **Documents (v1.33.0):** `docs-management/DocsFolderTree.js` (route
   `/document`) and `TrashedDocs.js` (`/trashDocs`) - restyled by class names
   only; data loading, uploads and actions unchanged.
+- **Light/dark (v1.34.0):** `context/AppearanceContext.js` (wraps the app in
+  `index.js`; also gives MUI a matching theme) → `<html class="dark">`; the
+  top-bar button in `Navbar.js` calls `setTheme`. Saved in `localStorage`
+  `client-portal-appearance`; `public/index.html` applies it before paint.
 
 ---
 

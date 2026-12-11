@@ -8,6 +8,33 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-11 · v1.34.0 · new client design: dark mode · staging only
+
+**Decision:** The user asked (12-11) for the design to match the prototype
+exactly, including its dark mode, without adding features or cards the portal
+does not have. This step adds the design's light/dark switch: a moon/sun button
+in the top bar (as in the prototype's header) that toggles the `dark` class on
+`<html>`; the dark colour set was already in `index.css` from phase 1.
+`context/AppearanceContext.js` keeps the choice in `localStorage`
+(`client-portal-appearance`, same key as the prototype), and a small script in
+`public/index.html` applies it before the page paints so there is no light
+flash. MUI pieces (drawers, dialogs, menus) get a matching MUI theme: MUI's
+default in light mode, so light mode looks exactly as before.
+
+**Default is light, not "system" as in the prototype:** some inner screens still
+have hard-coded light colours (Documents rows, the chat message box, dialogs
+not yet restyled). Until each page's design pass is done, nobody should land in
+a half-dark portal without choosing it. Switch the default to "system" once all
+pages are done.
+
+**Left out:** the prototype's Settings appearance panel (font choice, number
+alignment) - features the portal does not have.
+
+**Tests:** `context/appearance.test.js` (5): default light, toggle and save,
+saved choice applied, corrupt value ignored, system follows the device.
+
+---
+
 ## 2026-12-10 · v1.33.0 · new client design, phase 4 (Documents) · staging only
 
 **Decision:** Documents (`docs-management/DocsFolderTree.js`) and Trash
