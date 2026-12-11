@@ -11,8 +11,19 @@ import { MessageSquare } from "lucide-react";
 import { HomeSection, HomeRows, HomeRow, CountPill, HOME_TONES } from "../home/HomeSection";
 import logger from "../../lib/logger";
 
+// "Ana Patel" -> "AP" (avatar in the design's chat rows)
+const initialsOf = (name = "") =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("") || "?";
+
 const ChatsList = ({ accountId }) => {
   const [chats, setChats] = useState([]);
+  // Shown (with "All done") once loaded, as in the design; hidden while loading or on error.
+  const [loaded, setLoaded] = useState(false);
   // const theme = useTheme();
   const navigate = useNavigate();
 
@@ -21,6 +32,7 @@ const ChatsList = ({ accountId }) => {
     try {
       const response = await chatAPI.getUnreadMessages(accountId, "Admin");
       setChats(response.data.chats || []);
+      setLoaded(true);
     } catch (error) {
       logger.error("Error fetching unread chats:", error);
     }
@@ -132,15 +144,16 @@ const ChatsList = ({ accountId }) => {
         </Box>
       )} */}
       {/* New client design: one card per category (components/home/HomeSection) */}
-      {chats.length > 0 && (
+      {(loaded || chats.length > 0) && (
         <HomeSection
           id="chats"
           icon={MessageSquare}
           tone={HOME_TONES.chats}
           title="Chats & Tasks"
-          subtitle={`${chats.length} waiting on you`}
+          subtitle={chats.length ? `${chats.length} waiting on you` : "All done"}
           viewAllTo="/chatstasks"
-          className="basis-full"
+          className="basis-full md:col-span-2"
+          empty={chats.length === 0 && "No unread messages or open chat tasks."}
         >
           <HomeRows>
             {chats.map((chat) => {
@@ -151,6 +164,14 @@ const ChatsList = ({ accountId }) => {
                 <HomeRow
                   key={chat.chatId}
                   onClick={() => handleShowChat(chat.chatId)}
+                  leading={
+                    <span
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary"
+                      aria-hidden="true"
+                    >
+                      {initialsOf(sender)}
+                    </span>
+                  }
                   title={chat.chatSubject}
                   badge={
                     chat.unreadCount > 1 && (

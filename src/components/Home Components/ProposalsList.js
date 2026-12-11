@@ -20,6 +20,8 @@ import logger from "../../lib/logger";
 const ProposalsList = ({accountId}) => {
   const PROPOSAL_API = process.env.REACT_APP_PROPOSAL_URL
   const [proposals, setProposals] = useState([]);
+  // Shown (with "All done") once loaded, as in the design; hidden while loading or on error.
+  const [loaded, setLoaded] = useState(false);
   const [openDialog, setOpenDialog] = useState(false);
   const [selectedProposal, setSelectedProposal] = useState(null);
 logger.log("vhjs", accountId)
@@ -28,6 +30,7 @@ logger.log("vhjs", accountId)
     const res = await proposalAPI.getPendingAccountProposalsByAccountId(accountId);
 
     setProposals(res.data.proposallist || []);
+    setLoaded(true);
     logger.log("pending proposals",res.data)
   } catch (error) {
     logger.error("Error fetching proposals:", error);
@@ -144,14 +147,15 @@ useAutoRefresh(fetchProposalsAllData, { enabled: Boolean(accountId) && !openDial
         </Box>
       )} */}
       {/* New client design: one card per category (components/home/HomeSection) */}
-      {proposals.length > 0 && (
+      {(loaded || proposals.length > 0) && (
         <HomeSection
           id="proposals"
           icon={FileSignature}
           tone={HOME_TONES.proposals}
           title="Proposals & ELs"
-          subtitle={`${proposals.length} to sign`}
+          subtitle={proposals.length ? `${proposals.length} to sign` : "All done"}
           viewAllTo="/proposalsels"
+          empty={proposals.length === 0 && "Nothing waiting for your signature."}
         >
           <HomeRows>
             {proposals.map((proposal, index) => (
