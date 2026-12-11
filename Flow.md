@@ -121,6 +121,14 @@ stay. See decisions.md for the phase plan and what was left out.
   live in the explorer toolbar (`DocsFolderTree.js`), same handlers; the
   `drawers/*` panels open as centred dialogs (classes only). File icons come
   from `docs-management/docStyles.jsx`.
+- **Home count cards and Recently completed (v1.37.0):** each Home list
+  (`ChatsList`, `BillingList`, `ProposalsList`, `OrganizersList`,
+  `DocuSealWrapper` → `DocuSealMultiSigner`) calls `onSummary` after loading;
+  `Home.js` turns that into `HomeSummary` cards. `RecentlyCompleted` calls
+  `invoiceAPI.getInvoiceListByAccountId`,
+  `proposalAPI.getAccountProposalsByAccountIds` and
+  `organizerAPI.getActiveOrganizerByAccountId` (the same calls as Billing,
+  Proposals and Organizers). Quick Links is no longer on Home.
 
 ---
 

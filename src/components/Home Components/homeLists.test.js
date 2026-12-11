@@ -24,10 +24,10 @@ jest.mock("react-router-dom", () => jest.requireActual("react-router-dom/dist/in
 jest.mock("react-router/dom", () => jest.requireActual("react-router/dist/development/dom-export.js"), { virtual: true });
 
 jest.mock("../../services/api", () => ({
-  organizerAPI: { getPendingOrganizersByAccountId: jest.fn() },
+  organizerAPI: { getPendingOrganizersByAccountId: jest.fn(), getActiveOrganizerByAccountId: jest.fn() },
   chatAPI: { getUnreadMessages: jest.fn(), markAllAsRead: jest.fn() },
-  proposalAPI: { getPendingAccountProposalsByAccountId: jest.fn() },
-  invoiceAPI: { getPendingInvoicesByAccountId: jest.fn() },
+  proposalAPI: { getPendingAccountProposalsByAccountId: jest.fn(), getAccountProposalsByAccountIds: jest.fn() },
+  invoiceAPI: { getPendingInvoicesByAccountId: jest.fn(), getInvoiceListByAccountId: jest.fn() },
   accountDocsAPI: { clientListFoldersAndFiles: jest.fn() },
   jobAPI: { getJobsByAccount: jest.fn() },
   accountsAPI: { getAccountById: jest.fn() },
@@ -61,10 +61,11 @@ jest.mock("../../pages/Billing/PayInvoice", () => ({ invoices }) => (
 ));
 
 // Home's children, for the Home page test only (each list has its own tests above)
-jest.mock("../QuickLinks", () => ({ accountId, accountName }) => (
-  <p>quick links: {accountId} {accountName}</p>
-));
-jest.mock("./DocuSealWrapper", () => () => <p>signing panel</p>);
+jest.mock("./DocuSealWrapper", () => ({ onSummary }) => {
+  const React = require("react");
+  React.useEffect(() => onSummary?.({ count: 2 }), [onSummary]);
+  return <p>signing panel</p>;
+});
 
 const { MemoryRouter, Routes, Route, useLocation } = require("react-router-dom");
 const OrganizersList = require("./OrganizersList").default;
@@ -73,6 +74,7 @@ const ProposalsList = require("./ProposalsList").default;
 const BillingList = require("./BillingList").default;
 const ClientFacingJobs = require("./ClientFacingJobs").default;
 const Home = require("../../pages/Home").default;
+const { buildRecentlyCompleted } = require("../home/RecentlyCompleted");
 
 function Landed() {
   const { pathname, state } = useLocation();
@@ -273,6 +275,11 @@ describe("Home page", () => {
     proposalAPI.getPendingAccountProposalsByAccountId.mockResolvedValue({ data: { proposallist: [] } });
     invoiceAPI.getPendingInvoicesByAccountId.mockResolvedValue({ data: { invoice: [] } });
     jobAPI.getJobsByAccount.mockResolvedValue({ data: { jobList: [] } });
+    invoiceAPI.getInvoiceListByAccountId.mockResolvedValue({
+      data: { invoice: [{ _id: "p1", invoicenumber: 41, invoiceStatus: "Paid", lastPaid: "Nov 30, 2026", summary: { total: 450 } }] },
+    });
+    proposalAPI.getAccountProposalsByAccountIds.mockResolvedValue({ data: { proposallist: [] } });
+    organizerAPI.getActiveOrganizerByAccountId.mockResolvedValue({ data: { organizerAccountWise: [] } });
   });
   afterEach(() => sessionStorage.clear());
 
@@ -283,10 +290,74 @@ describe("Home page", () => {
     expect(accountsAPI.getAccountById).toHaveBeenCalledWith("acc1");
     expect(await screen.findByText("2025 Tax Organizer")).toBeInTheDocument();
     expect(screen.getByText("signing panel")).toBeInTheDocument();
-    expect(screen.getByText("quick links: acc1 Acme Holdings")).toBeInTheDocument();
+    expect(screen.queryByText(/Quick Links/)).not.toBeInTheDocument();
     expect(chatAPI.getUnreadMessages).toHaveBeenCalledWith("acc1", "Admin");
     expect(proposalAPI.getPendingAccountProposalsByAccountId).toHaveBeenCalledWith("acc1");
     expect(invoiceAPI.getPendingInvoicesByAccountId).toHaveBeenCalledWith("acc1");
     expect(jobAPI.getJobsByAccount).toHaveBeenCalledWith("acc1", true);
+  });
+});
+
+// ===================== Home: design count cards and Recently completed (v1.37.0) =====================
+describe("Home count cards (display only)", () => {
+  beforeEach(() => {
+    sessionStorage.setItem("accountId", "acc1");
+    accountsAPI.getAccountById.mockResolvedValue({ data: { accountName: "Acme Holdings", adminUserId: { emailSyncEmail: "" } } });
+    organizerAPI.getPendingOrganizersByAccountId.mockResolvedValue({ data: { pendingOrganizers: [{ _id: "o1", organizerName: "2025 Tax Organizer" }] } });
+    chatAPI.getUnreadMessages.mockResolvedValue({
+      data: { chats: [{ chatId: "c1", chatSubject: "Q4", unreadCount: 3, messages: [{ sender: "Ana", message: "Hi" }] }] },
+    });
+    proposalAPI.getPendingAccountProposalsByAccountId.mockResolvedValue({ data: { proposallist: [] } });
+    invoiceAPI.getPendingInvoicesByAccountId.mockResolvedValue({
+      data: { invoice: [{ _id: "i1", invoicenumber: 7, summary: { total: 150 }, paidAmount: 50 }, { _id: "i2", invoicenumber: 8, balanceDueAmount: 20 }] },
+    });
+    jobAPI.getJobsByAccount.mockResolvedValue({ data: { jobList: [] } });
+    invoiceAPI.getInvoiceListByAccountId.mockResolvedValue({ data: { invoice: [] } });
+    proposalAPI.getAccountProposalsByAccountIds.mockResolvedValue({ data: { proposallist: [] } });
+    organizerAPI.getActiveOrganizerByAccountId.mockResolvedValue({ data: { organizerAccountWise: [] } });
+  });
+  afterEach(() => sessionStorage.clear());
+
+  it("shows each category's count from the lists already on Home, and the total", async () => {
+    renderAtHome(<Home />);
+    const cards = await screen.findByRole("region", { name: "Pending work by category" });
+    // invoices: (150 - 50) + 20 owed
+    await waitFor(() => expect(cards).toHaveTextContent("$120.00due"));
+    expect(cards).toHaveTextContent("3unread");
+    expect(cards).toHaveTextContent("0to sign");
+    expect(cards).toHaveTextContent("1to finish");
+    expect(cards).toHaveTextContent("2to sign or approve");
+    // 1 chat + 2 invoices + 0 proposals + 1 organizer + 2 documents
+    expect(await screen.findByText("6 things")).toBeInTheDocument();
+    // display only: nothing in the cards is a link or button
+    expect(cards.querySelectorAll("a, button")).toHaveLength(0);
+  });
+
+  it("lists recently completed work from the existing pages' data", async () => {
+    invoiceAPI.getInvoiceListByAccountId.mockResolvedValue({
+      data: { invoice: [{ _id: "p1", invoicenumber: 41, invoiceStatus: "Paid", lastPaid: "Nov 30, 2026", summary: { total: 450 } }] },
+    });
+    renderAtHome(<Home />);
+    expect(await screen.findByText(/Paid Invoice # 41 · \$450\.00/)).toBeInTheDocument();
+  });
+});
+
+describe("buildRecentlyCompleted", () => {
+  it("keeps only finished items, newest first, at most five", () => {
+    const items = buildRecentlyCompleted({
+      invoices: [
+        { _id: "a", invoicenumber: 1, invoiceStatus: "Paid", lastPaid: "2026-11-01", summary: { total: 10 } },
+        { _id: "b", invoicenumber: 2, invoiceStatus: "Unpaid", lastPaid: "2026-11-05", summary: { total: 10 } },
+      ],
+      proposals: [
+        { _id: "c", status: "Signed", signedAt: "2026-11-03", general: { proposalName: "EL 2026" } },
+        { _id: "d", status: "Pending", updatedAt: "2026-11-09", general: { proposalName: "Not yet" } },
+      ],
+      organizers: [
+        { _id: "e", status: "Completed", updatedAt: "2026-11-02", organizerName: "2025 Organizer" },
+        { _id: "f", status: "Completed", organizerName: "No date" },
+      ],
+    });
+    expect(items.map((i) => i.title)).toEqual(["Signed EL 2026", "Completed 2025 Organizer", "Paid Invoice # 1 · $10.00"]);
   });
 });

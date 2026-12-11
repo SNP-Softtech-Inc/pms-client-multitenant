@@ -8,6 +8,40 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-11 · v1.37.0 · Home exactly as the prototype (except "Your accountant") · staging only
+
+**Decision (user, 12-11):** Home follows the prototype exactly, apart from the
+"Your accountant" card. The user chose: count cards **display only** (no
+links), "Recently completed" **from existing data**, Quick Links / Balance /
+Contact Info **removed**, Work in Progress **kept** full width.
+
+- **Count cards** (`components/home/HomeSummary.jsx`): Chats unread, Invoices
+  due (sum of balances: `balanceDueAmount`, else total less paid), Proposals to
+  sign, Organizers to finish, Documents to sign or approve. No extra requests:
+  each Home list reports its numbers through an `onSummary` prop once loaded; a
+  card shows a placeholder until then. The header shows "N things need your
+  attention" once all five are known, "You're all caught up" at zero.
+- **Recently completed** (`components/home/RecentlyCompleted.jsx`): the
+  portal keeps no activity history, so it combines what the Billing, Proposals
+  and Organizers pages already load, with the same calls: paid invoices
+  (`lastPaid`), signed proposals (`signedAt`), completed organizers
+  (`updatedAt`); newest five. Each list fails on its own.
+- **Sections** use the prototype's titles and lines: Chats ("Reply"),
+  Invoices ("N unpaid"; "Invoice # n · description", sent date, amount already
+  paid, balance on the right), Organizers ("N to finish"), Documents; proposal
+  and organizer rows show their sent date when there is one.
+
+**Not copied, because the data does not exist:** "N due this week" and due
+dates (invoices, proposals and organizers carry no due date), organizer
+progress ("42% done") and progress bars. Greeting keeps the account name.
+
+**Tests:** `homeLists.test.js` - Home test updated (no Quick Links); new: the
+cards' numbers and total from the lists, that the cards hold no link or button,
+Recently completed on Home, and `buildRecentlyCompleted` (finished only,
+newest first, max five). Full suite 347/348 (known `brandAssets.test.js`).
+
+---
+
 ## 2026-12-11 · v1.36.0 · new client design: Documents and Trash in full · staging only
 
 **Decision:** Documents now uses the prototype's look throughout, light and

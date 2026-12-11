@@ -14,6 +14,7 @@ import PayInvoice from "../../pages/Billing/PayInvoice";
 import { documentsLockedBy } from "../../lib/lockedDocs";
 import { previewUrl } from "../../lib/filePreview";
 import logger from "../../lib/logger";
+import { formatMoney } from "../home/HomeSummary";
 
 // PMS-38 (v1.23.0): open a document whose lock was just paid off. Office
 // files go through the Office viewer (PMS-109); anything a tab cannot show,
@@ -41,7 +42,19 @@ const openPaidDocument = ({ path, name }) => {
   }
 };
 
-const BillingList = ({ accountId }) => {
+// "Sent Nov 28" under a row title, when the item has a date.
+const sentOn = (v) => {
+  const d = v ? new Date(v) : null;
+  return d && !isNaN(d) ? `Sent ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : null;
+};
+
+// What is still owed on an invoice: the balance the server keeps, else total less paid.
+const balanceOf = (inv) =>
+  typeof inv?.balanceDueAmount === "number"
+    ? inv.balanceDueAmount
+    : (Number(inv?.summary?.total) || 0) - (Number(inv?.paidAmount) || 0);
+
+const BillingList = ({ accountId, onSummary }) => {
   // const theme = useTheme();
   const navigate = useNavigate();
   const toast = useToast();
@@ -49,6 +62,10 @@ const BillingList = ({ accountId }) => {
   const [billingInvoices, setBillingInvoices] = useState([]);
   // Shown (with "All done") once loaded, as in the design; hidden while loading or on error.
   const [loaded, setLoaded] = useState(false);
+  // Home count cards (display only): report what is pending once loaded.
+  useEffect(() => {
+    if (loaded) onSummary?.({ count: billingInvoices.length, amount: billingInvoices.reduce((sum, inv) => sum + balanceOf(inv), 0) });
+  }, [loaded, billingInvoices, onSummary]);
   // PMS-38: the invoice being checked for locked documents, and the pay
   // dialog ({ invoice, unlocks, stillLocked }) when paying it unlocks one.
   const [checkingId, setCheckingId] = useState(null);
@@ -211,8 +228,8 @@ logger.log("responce",response.data)
           id="billing"
           icon={CreditCard}
           tone={HOME_TONES.invoices}
-          title="Billing"
-          subtitle={billingInvoices.length ? `${billingInvoices.length} to pay` : "All done"}
+          title="Invoices"
+          subtitle={billingInvoices.length ? `${billingInvoices.length} unpaid` : "All done"}
           viewAllTo="/billing"
           empty={billingInvoices.length === 0 && "No unpaid invoices."}
         >
@@ -221,11 +238,18 @@ logger.log("responce",response.data)
               <HomeRow
                 key={index}
                 onClick={() => handlePayInvoice(invoice)}
-                title={`Invoice # ${invoice.invoicenumber}`}
-                meta="Pay Invoice"
+                title={`Invoice # ${invoice.invoicenumber}${invoice.description ? ` · ${invoice.description}` : ""}`}
+                meta={
+                  [
+                    sentOn(invoice.invoicedate),
+                    Number(invoice.paidAmount) > 0 ? `${formatMoney(invoice.paidAmount)} already paid` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "Pay Invoice"
+                }
                 aside={
-                  <span className="text-[0.9375rem] font-semibold tabular-nums text-foreground">
-                    ${invoice.summary.total}
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {formatMoney(balanceOf(invoice))}
                   </span>
                 }
                 action="Pay"

@@ -269,7 +269,7 @@ import PayInvoice from "../../pages/Billing/PayInvoice";
 import { previewUrl } from "../../lib/filePreview";
 import logger from "../../lib/logger";
 
-const DocuSealMultiSigner = ({ accountId }) => {
+const DocuSealMultiSigner = ({ accountId, onSummary }) => {
   const [submissions, setSubmissions] = useState([]);
   const [pendingApprovals, setPendingApprovals] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -883,6 +883,12 @@ const DocuSealMultiSigner = ({ accountId }) => {
   // Combine all pending items
   const allPendingItems = [...pendingSignatures, ...pendingApprovalsList];
 
+  // Home count cards (display only): report what is pending once loaded.
+  const pendingCount = allPendingItems.length;
+  useEffect(() => {
+    if (!loading && !accountLoading && !error) onSummary?.({ count: pendingCount });
+  }, [loading, accountLoading, error, pendingCount, onSummary]);
+
   // Get all user submissions (including completed)
   const getAllUserSubmissions = () => {
     const userSubmissions = [];
@@ -951,7 +957,7 @@ const DocuSealMultiSigner = ({ accountId }) => {
           id="documents"
           icon={FileSignature}
           tone={HOME_TONES.documents}
-          title="Documents Awaiting Your Action"
+          title="Documents"
           subtitle={allPendingItems.length ? `${allPendingItems.length} to sign or approve` : "All done"}
           viewAllTo="/document"
           className="basis-full md:col-span-1"

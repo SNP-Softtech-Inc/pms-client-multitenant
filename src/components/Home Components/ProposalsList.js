@@ -17,11 +17,21 @@ import ProposalPreviewDialog from "../../pages/Proposals/ProposalPreviewDialog";
 import { proposalAPI } from "../../services/api"; // adjust path
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import logger from "../../lib/logger";
-const ProposalsList = ({accountId}) => {
+// "Sent Nov 28" under a row title, when the item has a date.
+const sentOn = (v) => {
+  const d = v ? new Date(v) : null;
+  return d && !isNaN(d) ? `Sent ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : null;
+};
+
+const ProposalsList = ({ accountId, onSummary }) => {
   const PROPOSAL_API = process.env.REACT_APP_PROPOSAL_URL
   const [proposals, setProposals] = useState([]);
   // Shown (with "All done") once loaded, as in the design; hidden while loading or on error.
   const [loaded, setLoaded] = useState(false);
+  // Home count cards (display only): report what is pending once loaded.
+  useEffect(() => {
+    if (loaded) onSummary?.({ count: proposals.length });
+  }, [loaded, proposals, onSummary]);
   const [openDialog, setOpenDialog] = useState(false);
   const [selectedProposal, setSelectedProposal] = useState(null);
 logger.log("vhjs", accountId)
@@ -163,7 +173,7 @@ useAutoRefresh(fetchProposalsAllData, { enabled: Boolean(accountId) && !openDial
                 key={index}
                 onClick={() => handleOpenDialog(proposal)}
                 title={proposal.general?.proposalName}
-                meta="Review and Sign"
+                meta={sentOn(proposal.createdAt) || "Review and Sign"}
                 action="Review & sign"
                 primary
               />

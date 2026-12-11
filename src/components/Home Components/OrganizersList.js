@@ -10,10 +10,20 @@ import { organizerAPI } from "../../services/api"; // ✅ import API
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import logger from "../../lib/logger";
 
-const OrganizersList = ({ accountId }) => {
+// "Sent Nov 28" under a row title, when the item has a date.
+const sentOn = (v) => {
+  const d = v ? new Date(v) : null;
+  return d && !isNaN(d) ? `Sent ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : null;
+};
+
+const OrganizersList = ({ accountId, onSummary }) => {
   const [organizers, setOrganizers] = useState([]);
   // Shown (with "All done") once loaded, as in the design; hidden while loading or on error.
   const [loaded, setLoaded] = useState(false);
+  // Home count cards (display only): report what is pending once loaded.
+  useEffect(() => {
+    if (loaded) onSummary?.({ count: organizers.length });
+  }, [loaded, organizers, onSummary]);
   const [openDialog, setOpenDialog] = useState(false);
   const [selectedOrganizer, setSelectedOrganizer] = useState(null);
 
@@ -124,7 +134,7 @@ const OrganizersList = ({ accountId }) => {
           icon={ClipboardList}
           tone={HOME_TONES.organizers}
           title="Organizers"
-          subtitle={organizers.length ? `${organizers.length} to complete` : "All done"}
+          subtitle={organizers.length ? `${organizers.length} to finish` : "All done"}
           viewAllTo="/organizers"
           empty={organizers.length === 0 && "No organizers to fill in."}
         >
@@ -134,7 +144,7 @@ const OrganizersList = ({ accountId }) => {
                 key={index}
                 onClick={() => handleOpenDialog(organizer)}
                 title={organizer.organizerName}
-                meta="Complete Organizer"
+                meta={sentOn(organizer.createdAt) || "Complete Organizer"}
                 action="Complete"
               />
             ))}
