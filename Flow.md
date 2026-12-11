@@ -117,6 +117,10 @@ stay. See decisions.md for the phase plan and what was left out.
   `index.js`; also gives MUI a matching theme) → `<html class="dark">`; the
   top-bar button in `Navbar.js` calls `setTheme`. Saved in `localStorage`
   `client-portal-appearance`; `public/index.html` applies it before paint.
+- **Documents, full design (v1.36.0):** the old header's four buttons now
+  live in the explorer toolbar (`DocsFolderTree.js`), same handlers; the
+  `drawers/*` panels open as centred dialogs (classes only). File icons come
+  from `docs-management/docStyles.jsx`.
 
 ---
 

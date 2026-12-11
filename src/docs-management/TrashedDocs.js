@@ -571,6 +571,8 @@ import { accountDocsAPI,accountsAPI } from "../services/api";
 import { useToast } from "../hooks/useToast";
 import { useAutoRefresh } from "../hooks/useAutoRefresh";
 import logger from "../lib/logger";
+import { Trash2, TriangleAlert } from "lucide-react";
+import { PageHeader, EmptyState } from "../components/page";
 
 const TrashedDocs = () => {
   const [accountId, setAccountId] = useState(
@@ -878,7 +880,7 @@ const TrashedDocs = () => {
 
       if (diffTime <= 0) {
         return (
-          <span className="font-bold text-red-600 text-xs">
+          <span className="font-semibold text-destructive text-xs">
             Deleting soon
           </span>
         );
@@ -908,7 +910,7 @@ const TrashedDocs = () => {
         .replace(" ", "-");
 
       return (
-        <span className="font-bold text-xs">
+        <span className="font-semibold text-xs">
           {formattedDate} ({remainingLabel})
         </span>
       );
@@ -923,23 +925,23 @@ const TrashedDocs = () => {
 
         return (
           <React.Fragment key={fullPath}>
-            <tr className={`${level % 2 === 0 ? "bg-gray-50" : "bg-white"} hover:bg-gray-100`}>
-              <td className="py-3 px-4 border-b border-gray-200 w-[48px]">
+            <tr className={`${level % 2 === 0 ? "bg-muted/50" : "bg-card"} hover:bg-accent`}>
+              <td className="py-3 px-4 border-b border-border w-[48px]">
                 <input
                   type="checkbox"
                   checked={selectedPaths.has(item.path)}
                   onChange={() => toggleSelected(item.path)}
                   aria-label={`Select ${item.name}`}
-                  className="h-4 w-4 cursor-pointer accent-blue-600"
+                  className="h-4 w-4 cursor-pointer accent-[hsl(var(--primary))]"
                 />
               </td>
-              <td className={`py-3 px-4 border-b border-gray-200`}>
+              <td className={`py-3 px-4 border-b border-border`}>
                 <div className="flex items-center" style={{ paddingLeft: `${level * 24}px` }}>
                   {isFolder ? (
                     <>
                       <button
                         onClick={() => toggleFolder(fullPath)}
-                        className="p-1 mr-1 hover:bg-gray-200 rounded transition-colors"
+                        className="p-1 mr-1 hover:bg-accent rounded transition-colors"
                       >
                         {expandedFolders[fullPath] ? (
                           <FolderOpenIcon size={20} />
@@ -961,7 +963,7 @@ const TrashedDocs = () => {
                         type="button"
                         onClick={() => openTrashedFile(item)}
                         title="Open document in a new tab"
-                        className="text-left text-gray-700 underline-offset-2 hover:text-blue-700 hover:underline"
+                        className="text-left text-foreground underline-offset-2 hover:text-primary/80 hover:underline"
                       >
                         {item.name} (Trashed)
                       </button>
@@ -969,16 +971,16 @@ const TrashedDocs = () => {
                   )}
                 </div>
               </td>
-              <td className="py-3 px-4 border-b border-gray-200">
+              <td className="py-3 px-4 border-b border-border">
                 {level === 0 && <TrashedInfo meta={meta} />}
               </td>
-              <td className="py-3 px-4 border-b border-gray-200 text-right">
+              <td className="py-3 px-4 border-b border-border text-right">
                 {showMenu && (
                   <button
                     onClick={(e) => handleMenuOpen(e, { ...item, fullPath })}
-                    className="p-1 hover:bg-gray-200 rounded-full transition-colors"
+                    className="p-1 hover:bg-accent rounded-full transition-colors"
                   >
-                    <svg className="w-5 h-5 text-gray-600" fill="currentColor" viewBox="0 0 20 20">
+                    <svg className="w-5 h-5 text-muted-foreground" fill="currentColor" viewBox="0 0 20 20">
                       <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
                     </svg>
                   </button>
@@ -1008,25 +1010,27 @@ const TrashedDocs = () => {
     });
 
     return (
-      <div className="page-container py-6 sm:py-8">
-        <div className="rounded-xl border bg-card p-5 shadow-card sm:p-6">
-          <h2 className="mb-4 text-lg font-semibold text-foreground">
-            📜 Folder Explorer
-          </h2>
+      <div className="page-container flex flex-col gap-6 py-6 sm:py-8">
+        {/* New client design: page title, then one card */}
+        <PageHeader title="Trash" description="Deleted files and folders. Restore anything you still need." />
 
-          <div className="mb-4 p-4 rounded-lg bg-amber-50 border border-amber-200">
-            <p className="text-sm font-medium text-amber-800">
-              ⚠️ Items in Trash will be <strong>permanently deleted after 60 days</strong>.
+        <div className="rounded-xl border bg-card shadow-card">
+          <div className="flex items-start gap-2 rounded-t-xl border-b bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+            <TriangleAlert className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+            <p>
+              Items in Trash will be <strong className="font-semibold">permanently deleted after 60 days</strong>.
               <br />
               Please restore important files or folders before this period.
             </p>
           </div>
 
+          <div className="p-4 sm:p-5">
+
           {/* Selection bar - only present once something is selected, so the
               destructive action stays out of the way during normal browsing. */}
           {selectedPaths.size > 0 && (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3">
-              <span className="text-sm font-medium text-gray-800">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3">
+              <span className="text-sm font-medium text-foreground">
                 {selectedPaths.size} item
                 {selectedPaths.size === 1 ? "" : "s"} selected
               </span>
@@ -1035,7 +1039,7 @@ const TrashedDocs = () => {
                 <button
                   onClick={() => setSelectedPaths(new Set())}
                   disabled={bulkDeleting}
-                  className="rounded-md px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                  className="rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent disabled:opacity-50"
                 >
                   Clear selection
                 </button>
@@ -1049,7 +1053,7 @@ const TrashedDocs = () => {
                     setDeleteDialogOpen(true);
                   }}
                   disabled={bulkDeleting}
-                  className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                  className="rounded-md bg-destructive px-3 py-1.5 text-sm font-medium text-white hover:bg-destructive/90 disabled:opacity-50"
                 >
                   Delete Permanently ({selectedPaths.size})
                 </button>
@@ -1062,13 +1066,13 @@ const TrashedDocs = () => {
               <table className="min-w-full border-collapse">
                 <thead className="bg-subtle">
                   <tr>
-                    <th className="py-3 px-4 w-[48px] border-b border-gray-200">
+                    <th className="py-3 px-4 w-[48px] border-b border-border">
                       <input
                         type="checkbox"
                         checked={allSelected}
                         onChange={toggleSelectAll}
                         aria-label="Select all trashed items"
-                        className="h-4 w-4 cursor-pointer accent-blue-600"
+                        className="h-4 w-4 cursor-pointer accent-[hsl(var(--primary))]"
                       />
                     </th>
                     <th className="py-2.5 px-4 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground border-b">
@@ -1088,16 +1092,15 @@ const TrashedDocs = () => {
               </table>
             </div>
           ) : (
-            <p className="p-8 text-center text-sm text-muted-foreground">
-              🗑️ Trash is empty.
-            </p>
+            <EmptyState icon={Trash2} title="Trash is empty." description="Files and folders you delete appear here for 60 days." />
           )}
+          </div>
         </div>
 
         {/* Custom Tailwind Popover Menu */}
         {menuAnchorEl && (
           <div
-            className="fixed z-50 bg-white rounded-lg shadow-xl border border-gray-200 py-1 min-w-[180px] animate-in fade-in zoom-in duration-200"
+            className="fixed z-50 bg-card rounded-lg shadow-pop border border-border py-1 min-w-[180px] animate-in fade-in zoom-in duration-200"
             style={{
               top: menuAnchorEl.top,
               left: menuAnchorEl.left,
@@ -1105,7 +1108,7 @@ const TrashedDocs = () => {
           >
             <button
               onClick={() => restoreItem(selectedFolderForMenu)}
-              className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2 transition-colors"
+              className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-accent flex items-center gap-2 transition-colors"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -1119,7 +1122,7 @@ const TrashedDocs = () => {
                 setDeleteDialogOpen(true);
                 handleMenuClose();
               }}
-              className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors"
+              className="w-full px-4 py-2 text-left text-sm text-destructive hover:bg-destructive/5 flex items-center gap-2 transition-colors"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -1128,7 +1131,7 @@ const TrashedDocs = () => {
             </button>
             <button
               onClick={() => handleDownload(selectedFolderForMenu)}
-              className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2 transition-colors"
+              className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-accent flex items-center gap-2 transition-colors"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -1141,19 +1144,19 @@ const TrashedDocs = () => {
         {/* Custom Delete Confirmation Dialog */}
         {deleteDialogOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-            <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 animate-in fade-in zoom-in duration-200">
+            <div className="bg-card rounded-lg shadow-pop max-w-md w-full mx-4 animate-in fade-in zoom-in duration-200">
               <div className="p-6">
-                <h3 className="text-lg font-semibold text-red-600 mb-4">
+                <h3 className="text-lg font-semibold text-destructive mb-4">
                   Delete Permanently
                 </h3>
                 
                 <div className="mb-4">
-                  <p className="text-sm text-gray-700 mb-2">
+                  <p className="text-sm text-foreground mb-2">
                     This action <strong>cannot be undone</strong>.
                     <br />
                     Type <strong>DELETE</strong> to confirm permanent deletion of:
                   </p>
-                  <p className="text-sm font-semibold text-gray-900 mb-4">
+                  <p className="text-sm font-semibold text-foreground mb-4">
                     {itemToDelete
                       ? itemToDelete.name
                       : `${selectedPaths.size} selected item${
@@ -1167,10 +1170,10 @@ const TrashedDocs = () => {
                     placeholder="Type DELETE"
                     value={deleteConfirmText}
                     onChange={(e) => setDeleteConfirmText(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
                   />
                   {deleteConfirmText && deleteConfirmText !== "DELETE" && (
-                    <p className="text-xs text-red-500 mt-1">
+                    <p className="text-xs text-destructive mt-1">
                       You must type DELETE exactly
                     </p>
                   )}
@@ -1183,7 +1186,7 @@ const TrashedDocs = () => {
                       setItemToDelete(null);
                       setDeleteConfirmText("");
                     }}
-                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors"
+                    className="px-4 py-2 text-sm font-medium text-foreground bg-muted rounded-md hover:bg-accent transition-colors"
                   >
                     Cancel
                   </button>
@@ -1201,7 +1204,7 @@ const TrashedDocs = () => {
                     }}
                     className={`px-4 py-2 text-sm font-medium text-white rounded-md transition-colors ${
                       deleteConfirmText === "DELETE" && !bulkDeleting
-                        ? "bg-red-600 hover:bg-red-700"
+                        ? "bg-destructive hover:bg-destructive/90"
                         : "bg-red-300 cursor-not-allowed"
                     }`}
                   >

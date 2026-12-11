@@ -839,30 +839,25 @@ const handleUpload = async () => {
 
       <div
         className={`
-          fixed top-0 right-0 z-50 h-full
-          w-full sm:w-[640px] md:w-[520px]
-          bg-white dark:bg-gray-900
-          text-gray-900 dark:text-gray-100
-          border-l border-gray-200 dark:border-gray-700
-          shadow-lg flex flex-col
-          transition-transform duration-300
-          ${isOpen ? "translate-x-0" : "translate-x-full"}
+          fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg bg-card text-card-foreground rounded-xl border shadow-pop flex flex-col overflow-hidden transition duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]
+          ${isOpen ? "visible -translate-x-1/2 -translate-y-1/2 scale-100 opacity-100" : "invisible pointer-events-none -translate-x-1/2 -translate-y-[46%] scale-95 opacity-0"}
+        
         `}
       >
         {/* HEADER */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
-            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
+            <h2 className="text-sm font-semibold text-foreground">
               📄 Upload File
             </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-muted-foreground">
               Upload documents to your selected folder
             </p>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white transition"
+            className="p-1.5 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground transition"
           >
             ✕
           </button>
@@ -872,11 +867,11 @@ const handleUpload = async () => {
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {/* FILE SELECT */}
           <div>
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+            <label className="text-xs font-medium text-muted-foreground uppercase">
               Select Files
             </label>
 
-            <label className="mt-2 flex justify-center border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-md px-4 py-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700">
+            <label className="mt-2 flex justify-center border border-input bg-card text-foreground rounded-md px-4 py-2 cursor-pointer hover:bg-muted/40">
               {files.length > 0
                 ? `${files.length} file(s) selected`
                 : "Choose Files"}
@@ -888,9 +883,9 @@ const handleUpload = async () => {
                 {files.map((file, i) => (
                   <div
                     key={i}
-                    className="text-sm text-gray-600 dark:text-gray-300 flex items-center gap-2"
+                    className="text-sm text-muted-foreground flex items-center gap-2"
                   >
-                    <span className="text-blue-600 dark:text-blue-400">📎</span>
+                    <span className="text-primary dark:text-blue-400">📎</span>
                     {file.name}
                   </div>
                 ))}
@@ -905,14 +900,16 @@ const handleUpload = async () => {
                 text-sm p-3 rounded-md
                 ${
                   message.includes("✅")
-                    ? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800"
+                    ? "bg-emerald-50 dark:bg-emerald-500/10 dark:bg-green-900/20 text-emerald-700 dark:text-emerald-300 dark:text-green-400 border border-green-200 dark:border-green-800"
                     : ""
                 }
+                
                 ${
                   message.includes("❌")
-                    ? "bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800"
+                    ? "bg-destructive/10 dark:bg-red-900/20 text-destructive dark:text-red-400 border border-destructive/30 dark:border-red-800"
                     : ""
                 }
+              
               `}
             >
               {message}
@@ -921,11 +918,11 @@ const handleUpload = async () => {
 
           {/* FOLDER TREE */}
           <div>
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+            <label className="text-xs font-medium text-muted-foreground uppercase">
               Select Folder
             </label>
 
-            <div className="mt-2 border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 rounded-md p-2 max-h-96 overflow-y-auto">
+            <div className="mt-2 border border-border bg-muted/50 rounded-md p-2 max-h-96 overflow-y-auto">
               <FolderTreeSelector
                 items={folderTree}
                 onSelect={handleFolderSelect}
@@ -934,7 +931,7 @@ const handleUpload = async () => {
             </div>
 
             {selectedFolder && (
-              <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+              <p className="text-xs text-primary dark:text-blue-400 mt-1">
                 Selected: {selectedFolder}
               </p>
             )}
@@ -942,17 +939,17 @@ const handleUpload = async () => {
         </div>
 
         {/* FOOTER */}
-        <div className="border-t border-gray-200 dark:border-gray-700 px-6 py-4 flex justify-end gap-3 bg-white dark:bg-gray-900">
+        <div className="border-t border-border px-6 py-4 flex justify-end gap-3 bg-card">
           <button
             onClick={onClose}
-            className="text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white px-3 py-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
+            className="text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md hover:bg-accent"
           >
             Cancel
           </button>
 
           {/* <button
             onClick={handleUpload}
-            className="bg-blue-600 text-white px-4 py-1.5 rounded-md text-sm hover:bg-blue-700"
+            className="bg-primary text-white px-4 py-1.5 rounded-md text-sm hover:bg-primary/90"
           >
             Upload Files
           </button> */}
@@ -960,13 +957,13 @@ const handleUpload = async () => {
   onClick={handleUpload}
   disabled={uploading}
   className={`
-    px-4 py-1.5 rounded-md text-sm text-white
-    flex items-center gap-2
+    px-4 py-1.5 rounded-md text-sm text-white flex items-center gap-2
     ${
       uploading
-        ? "bg-blue-400 cursor-not-allowed"
-        : "bg-blue-600 hover:bg-blue-700"
+        ? "bg-primary/80 cursor-not-allowed"
+        : "bg-primary hover:bg-primary/90"
     }
+  
   `}
 >
   {uploading && (
@@ -1027,9 +1024,10 @@ const FolderTreeSelector = ({ items, onSelect, selectedFolder, level = 0 }) => {
                 flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer
                 ${
                   isSelected
-                    ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400"
-                    : "hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300"
+                    ? "bg-primary/10 dark:bg-blue-900/30 text-primary dark:text-blue-400"
+                    : "hover:bg-accent text-foreground"
                 }
+              
               `}
             >
               {hasChildren && (

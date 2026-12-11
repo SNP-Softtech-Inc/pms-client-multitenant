@@ -663,31 +663,25 @@ const CreateFolderDrawer = ({
       {/* DRAWER */}
       <div
         className={`
-          fixed top-0 right-0 z-50 h-full
-          w-full sm:w-[640px] md:w-[520px]
-          bg-white dark:bg-gray-900
-          text-gray-900 dark:text-gray-100
-          border-l border-gray-200 dark:border-gray-700
-          shadow-lg
-          flex flex-col
-          transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]
-          ${isOpen ? "translate-x-0" : "translate-x-full"}
+          fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg bg-card text-card-foreground rounded-xl border shadow-pop flex flex-col overflow-hidden transition duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]
+          ${isOpen ? "visible -translate-x-1/2 -translate-y-1/2 scale-100 opacity-100" : "invisible pointer-events-none -translate-x-1/2 -translate-y-[46%] scale-95 opacity-0"}
+        
         `}
       >
         {/* HEADER */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div className="flex flex-col">
-            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
+            <h2 className="text-sm font-semibold text-foreground">
               Create New Folder
             </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-muted-foreground">
               Organize your documents by creating a new folder
             </p>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white transition"
+            className="p-1.5 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground transition"
           >
             <svg
               className="w-5 h-5"
@@ -709,7 +703,7 @@ const CreateFolderDrawer = ({
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {/* FOLDER NAME */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
               Folder Name
             </label>
 
@@ -718,7 +712,7 @@ const CreateFolderDrawer = ({
               value={folderName}
               onChange={(e) => setFolderName(e.target.value)}
               placeholder="Enter new folder name..."
-              className="w-full rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition"
+              className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition"
             />
           </div>
 
@@ -729,19 +723,22 @@ const CreateFolderDrawer = ({
               text-sm p-3 rounded-md
               ${
                 message.includes("✅")
-                  ? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800"
+                  ? "bg-emerald-50 dark:bg-emerald-500/10 dark:bg-green-900/20 text-emerald-700 dark:text-emerald-300 dark:text-green-400 border border-green-200 dark:border-green-800"
                   : ""
               }
+              
               ${
                 message.includes("❌")
-                  ? "bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800"
+                  ? "bg-destructive/10 dark:bg-red-900/20 text-destructive dark:text-red-400 border border-destructive/30 dark:border-red-800"
                   : ""
               }
+              
               ${
                 !message.includes("✅") && !message.includes("❌")
-                  ? "bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-400 border border-yellow-200 dark:border-yellow-800"
+                  ? "bg-amber-50 dark:bg-amber-500/10 dark:bg-yellow-900/20 text-amber-700 dark:text-amber-300 dark:text-yellow-400 border border-amber-200 dark:border-amber-500/20 dark:border-yellow-800"
                   : ""
               }
+            
             `}
             >
               {message}
@@ -750,11 +747,11 @@ const CreateFolderDrawer = ({
 
           {/* PARENT FOLDER */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
               Select Parent Folder (Optional)
             </label>
 
-            <div className="rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 max-h-96 overflow-y-auto p-2">
+            <div className="rounded-md border border-border bg-muted/50 max-h-96 overflow-y-auto p-2">
               <FolderTreeSelector
                 items={folderTree}
                 onSelect={handleFolderSelect}
@@ -763,7 +760,7 @@ const CreateFolderDrawer = ({
             </div>
 
             {selectedFolder && (
-              <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+              <p className="text-xs text-primary dark:text-blue-400 mt-1">
                 Selected: {selectedFolder}
               </p>
             )}
@@ -771,17 +768,17 @@ const CreateFolderDrawer = ({
         </div>
 
         {/* FOOTER */}
-        <div className="border-t border-gray-200 dark:border-gray-700 px-6 py-4 flex items-center justify-end gap-3 bg-white dark:bg-gray-900">
+        <div className="border-t border-border px-6 py-4 flex items-center justify-end gap-3 bg-card">
           <button
             onClick={onClose}
-            className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition px-3 py-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
+            className="text-sm font-medium text-muted-foreground hover:text-foreground transition px-3 py-1.5 rounded-md hover:bg-accent"
           >
             Cancel
           </button>
 
           <button
             onClick={handleCreateFolder}
-            className="inline-flex items-center justify-center rounded-md px-4 py-1.5 text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 transition shadow-sm"
+            className="inline-flex items-center justify-center rounded-md px-4 py-1.5 text-sm font-medium bg-primary text-white hover:bg-primary/90 transition shadow-sm"
           >
             Create Folder
           </button>
@@ -825,16 +822,18 @@ const FolderTreeSelector = ({
               rounded-md transition-all duration-200
               ${
                 isDisabled
-                  ? "cursor-not-allowed opacity-40 bg-gray-100 dark:bg-gray-800"
+                  ? "cursor-not-allowed opacity-40 bg-muted"
                   : "cursor-pointer"
               }
+              
               ${
                 isSelected && !isDisabled
-                  ? "bg-blue-100 dark:bg-blue-900/30"
+                  ? "bg-primary/10 dark:bg-blue-900/30"
                   : !isDisabled
-                  ? "hover:bg-gray-100 dark:hover:bg-gray-800"
+                  ? "hover:bg-accent"
                   : ""
               }
+            
             `}
             style={{ paddingLeft: `${currentLevel * 12}px` }}
             onClick={() => {
@@ -848,7 +847,7 @@ const FolderTreeSelector = ({
                     e.stopPropagation();
                     toggleExpand(item.path);
                   }}
-                  className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition"
+                  className="p-0.5 rounded hover:bg-accent transition"
                 >
                   {isExpanded ? "▼" : "▶"}
                 </button>
@@ -856,7 +855,7 @@ const FolderTreeSelector = ({
                 <div className="w-5" />
               )}
 
-              <span className="text-yellow-600 dark:text-yellow-400">
+              <span className="text-amber-600 dark:text-amber-400 dark:text-yellow-400">
                 📁
               </span>
 
@@ -865,9 +864,10 @@ const FolderTreeSelector = ({
                   text-sm flex-1
                   ${
                     isSelected
-                      ? "font-semibold text-blue-700 dark:text-blue-400"
-                      : "text-gray-700 dark:text-gray-300"
+                      ? "font-semibold text-primary dark:text-blue-400"
+                      : "text-foreground"
                   }
+                
                 `}
               >
                 {item.name}
