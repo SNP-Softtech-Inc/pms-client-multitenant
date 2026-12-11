@@ -8,6 +8,33 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-11 · v1.35.0 · new client design: Home layout as in the prototype · staging only
+
+**Decision:** Home now follows the prototype's layout: page title with an
+"Upload documents" button (a link to Documents), then Chats & Tasks full width,
+then Billing, Proposals & ELs, Organizers and Documents in two columns, with the
+320px right column. As in the prototype, a category with nothing pending still
+shows, marked "All done" with a short line ("No unpaid invoices." etc.), instead
+of disappearing. It shows only after its list has loaded, so it never flashes
+"All done" while loading and stays hidden if the list cannot be loaded (as
+before). Chat rows get the sender's initials and the message in quotes; Pay
+becomes an outline button as in the prototype. The "Waiting for action /
+Priority items" line (not in the prototype) is gone.
+
+**Kept although not in the prototype:** Work in Progress (now plain rows in the
+design's row style, full width at the top) and the right column's Quick Links,
+Balance and Contact Info - they are real features of the portal.
+
+**Not added (user, 12-11: no features or cards the portal does not have):** the
+prototype's count cards, "16 things need your attention · 5 due this week",
+"Your accountant" and "Recently completed".
+
+**Tests:** `homeLists.test.js` updated for the two intended changes (quoted
+preview; empty Organizers shows "All done"), plus a test that a failed load
+still shows nothing.
+
+---
+
 ## 2026-12-11 · v1.34.0 · new client design: dark mode · staging only
 
 **Decision:** The user asked (12-11) for the design to match the prototype

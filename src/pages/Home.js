@@ -17,6 +17,10 @@ import {
 import DocuSealWrapper from "../components/Home Components/DocuSealWrapper";
 import DocuSealMultiSigner from "../components/Home Components/DocuSealMultiSigner";
 import logger from "../lib/logger";
+import { Link } from "react-router-dom";
+import { Upload } from "lucide-react";
+import { PageHeader } from "../components/page";
+import { Button } from "../components/ui/button";
 const ease = [0.16, 1, 0.3, 1];
 
 const containerVariants = {
@@ -92,16 +96,17 @@ const Home = () => {
       <div className="page-container py-6 sm:py-8 flex flex-col gap-6">
         {/* Greeting (new client design page header) */}
         <FadeIn>
-          <div className="flex flex-col gap-1">
-            <h1 className="text-[1.625rem] font-semibold leading-tight tracking-tight text-foreground sm:text-[1.75rem]">
-              {greeting}
-              {accountName ? `, ${accountName}` : ""}
-            </h1>
-
-            <p className="text-[0.9375rem] text-muted-foreground">
-              Here's what needs your attention today.
-            </p>
-          </div>
+          <PageHeader
+            title={`${greeting}${accountName ? `, ${accountName}` : ""}`}
+            description="Here's what needs your attention today."
+            action={
+              <Button asChild size="lg">
+                <Link to="/document">
+                  <Upload aria-hidden="true" /> Upload documents
+                </Link>
+              </Button>
+            }
+          />
         </FadeIn>
 
         {/* MAIN GRID */}
@@ -115,38 +120,23 @@ const Home = () => {
           <motion.div
             variants={cardVariants}
             ref={pendingRef}
-            className="flex min-w-0 flex-col gap-6 rounded-xl"
+            className="grid min-w-0 grid-cols-1 items-start gap-6 rounded-xl md:grid-cols-2"
           >
+            {/* Design order: work in progress (not in the design, kept), then
+                Chats full width, then Billing, Proposals, Organizers, Documents. */}
             <ClientFacingJobs accountId={accountId} />
-
-            {/* Header */}
-            <div className="flex items-center gap-2.5 px-1">
-              {/* Live indicator */}
-              <span className="relative flex h-2 w-2" aria-hidden="true">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
-              </span>
-
-              <h2 className="text-sm font-semibold text-foreground">
-                Waiting for action
-              </h2>
-
-              <span className="ml-auto text-xs text-muted-foreground">
-                Priority items
-              </span>
-            </div>
 
             {/* Content: one card per category */}
             {accountLoading ? (
-              <div className="rounded-xl border bg-card shadow-card overflow-hidden">
+              <div className="rounded-xl border bg-card shadow-card overflow-hidden md:col-span-2">
                 <HomeItemSkeletonRows rows={4} />
               </div>
             ) : (
-              <div className="flex flex-wrap items-start gap-6">
-                <OrganizersList accountId={accountId} />
-                <BillingList accountId={accountId} />
+              <div className="contents">
                 <ChatsList accountId={accountId} />
+                <BillingList accountId={accountId} />
                 <ProposalsList accountId={accountId} />
+                <OrganizersList accountId={accountId} />
                 <DocuSealWrapper accountId={accountId} />
                 {/* <DocuSealMultiSigner accountId={accountId} /> */}
                 {/* <PendingApprovals

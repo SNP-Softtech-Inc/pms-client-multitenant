@@ -46,15 +46,15 @@ const ClientFacingJobs = ({ accountId }) => {
       icon={Briefcase}
       tone={HOME_TONES.work}
       title="Work in Progress"
-      className="flex-none"
+      className="md:col-span-2"
       subtitle={loading ? "Loading…" : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} underway`}
     >
-     <div className="p-4 sm:p-5">
+     <div>
       {/* Loading */}
       {loading ? (
-        <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-36 rounded-lg" />
+        <div className="space-y-3 px-4 py-4 sm:px-5">
+          {[1, 2].map((i) => (
+            <Skeleton key={i} className="h-12 rounded-lg" />
           ))}
         </div>
       ) : (
@@ -106,17 +106,17 @@ const ClientFacingJobs = ({ accountId }) => {
         //     );
         //   })}
         // </div>
-        <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3">
+        <ul>
   {jobs.map((job) => {
     const status = job?.ClientFacingStatus;
 
     return (
-      <div
+      <li
         key={job.id}
-        className="flex min-w-0 flex-col rounded-lg border bg-card p-4 shadow-xs"
+        className="flex min-w-0 flex-col border-b border-border/60 px-4 py-4 last:border-0 sm:px-5"
       >
         {/* Header: Status */}
-        <div className="mb-2.5 flex items-center gap-2">
+        <div className="mb-1.5 flex items-center gap-2">
             <span
               className="h-2 w-2 shrink-0 rounded-full"
               style={{
@@ -131,7 +131,7 @@ const ClientFacingJobs = ({ accountId }) => {
 
         {/* Title */}
       <h3
-  className="text-[0.9375rem] font-semibold leading-snug text-foreground whitespace-normal break-words"
+  className="text-[0.9375rem] font-medium leading-snug text-foreground whitespace-normal break-words"
 >
   {job.jobnameforclient?.trim()
   ? job.jobnameforclient
@@ -140,9 +140,9 @@ const ClientFacingJobs = ({ accountId }) => {
 
         {/* Description */}
        <div
-  className="mt-1.5 text-sm text-muted-foreground leading-relaxed
+  className="mt-1 text-sm text-muted-foreground leading-relaxed
              max-w-none
-             [&_p]:mb-2 [&_p:last-child]:mb-0 whitespace-normal break-words"
+             [&_p]:mb-1 [&_p:last-child]:mb-0 [&_strong]:font-medium [&_b]:font-medium [&_strong]:text-foreground [&_b]:text-foreground whitespace-normal break-words"
   dangerouslySetInnerHTML={{
     __html: job.Description || "<p>No description available</p>",
   }}
@@ -154,10 +154,10 @@ const ClientFacingJobs = ({ accountId }) => {
             Job ID: {job.id?.slice?.(-6)}
           </span>
         </div> */}
-      </div>
+      </li>
     );
   })}
-</div>
+</ul>
       )}
      </div>
     </HomeSection>

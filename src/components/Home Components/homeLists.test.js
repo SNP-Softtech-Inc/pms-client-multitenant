@@ -124,8 +124,16 @@ describe("Organizers list", () => {
     expect(screen.queryByText(/organizer dialog/)).not.toBeInTheDocument();
   });
 
-  it("shows nothing when there are none", async () => {
+  // New client design (v1.35.0): an empty category still shows, marked "All done".
+  it("shows the section as all done when there are none", async () => {
     organizerAPI.getPendingOrganizersByAccountId.mockResolvedValue({ data: { pendingOrganizers: [] } });
+    renderAtHome(<OrganizersList accountId="acc1" />);
+    expect(await screen.findByText("No organizers to fill in.")).toBeInTheDocument();
+    expect(screen.getByText("All done")).toBeInTheDocument();
+  });
+
+  it("shows nothing if the list cannot be loaded", async () => {
+    organizerAPI.getPendingOrganizersByAccountId.mockRejectedValue(new Error("down"));
     const { container } = renderAtHome(<OrganizersList accountId="acc1" />);
     await waitFor(() => expect(organizerAPI.getPendingOrganizersByAccountId).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
@@ -149,7 +157,7 @@ describe("Chats list", () => {
   it("loads unread chats with the latest message, and the count when more than one is unread", async () => {
     renderAtHome(<ChatsList accountId="acc1" />);
     expect(await screen.findByText("Q4 documents")).toBeInTheDocument();
-    expect(screen.getByText("Ana: Please upload")).toBeInTheDocument();
+    expect(screen.getByText("“Ana: Please upload”")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.queryByText("1")).not.toBeInTheDocument();
     expect(chatAPI.getUnreadMessages).toHaveBeenCalledWith("acc1", "Admin");

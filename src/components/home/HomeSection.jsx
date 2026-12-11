@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Check, Loader2 } from "lucide-react";
 
 import { cn } from "../../lib/utils";
 
@@ -18,7 +18,7 @@ export const HOME_TONES = {
 };
 
 /** A category card: icon, title, count line, optional "View all" link, then its rows. */
-export function HomeSection({ id, icon: Icon, tone, title, subtitle, viewAllTo, className, children }) {
+export function HomeSection({ id, icon: Icon, tone, title, subtitle, viewAllTo, className, empty, children }) {
   const headingId = `home-${id}-title`;
   return (
     <section
@@ -46,7 +46,14 @@ export function HomeSection({ id, icon: Icon, tone, title, subtitle, viewAllTo, 
           </Link>
         )}
       </div>
-      {children}
+      {empty ? (
+        <p className="flex items-center gap-2 px-5 py-5 text-sm text-muted-foreground">
+          <Check className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" strokeWidth={3} aria-hidden="true" />
+          {empty}
+        </p>
+      ) : (
+        children
+      )}
     </section>
   );
 }
@@ -59,21 +66,22 @@ export function HomeRows({ children }) {
  * One pending item. The whole row is a button (as before, clicking anywhere on
  * it opens the item); `action` is the label drawn as a button on the right.
  */
-export function HomeRow({ onClick, title, badge, quote, meta, aside, action, primary = false, busy = false }) {
+export function HomeRow({ onClick, leading, title, badge, quote, meta, aside, action, primary = false, busy = false }) {
   return (
     <li className="border-b border-border/60 last:border-0">
       <button
         type="button"
         onClick={onClick}
         aria-busy={busy || undefined}
-        className="group flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 text-left transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none sm:px-5"
+        className="group flex w-full flex-wrap items-start gap-x-4 gap-y-3 px-4 py-4 text-left transition-colors hover:bg-muted/30 focus-visible:bg-muted/30 focus-visible:outline-none sm:items-center sm:px-5"
       >
+        {leading}
         <span className="min-w-0 flex-1 basis-48">
           <span className="flex flex-wrap items-center gap-2 font-medium leading-snug text-foreground">
             <span className="min-w-0 break-words">{title}</span>
             {badge}
           </span>
-          {quote && <span className="mt-0.5 block truncate text-sm text-muted-foreground">{quote}</span>}
+          {quote && <span className="mt-0.5 block truncate text-sm italic text-muted-foreground">“{quote}”</span>}
           {meta && <span className="mt-1 block text-sm text-muted-foreground">{meta}</span>}
         </span>
         <span className="flex shrink-0 items-center gap-3">

@@ -12,6 +12,8 @@ import logger from "../../lib/logger";
 
 const OrganizersList = ({ accountId }) => {
   const [organizers, setOrganizers] = useState([]);
+  // Shown (with "All done") once loaded, as in the design; hidden while loading or on error.
+  const [loaded, setLoaded] = useState(false);
   const [openDialog, setOpenDialog] = useState(false);
   const [selectedOrganizer, setSelectedOrganizer] = useState(null);
 
@@ -21,6 +23,7 @@ const OrganizersList = ({ accountId }) => {
       const res = await organizerAPI.getPendingOrganizersByAccountId(accountId);
       logger.log("oragnizer pending list", res);
       setOrganizers(res.data?.pendingOrganizers || []);
+      setLoaded(true);
     } catch (error) {
       logger.error("Error fetching organizers:", error);
     }
@@ -115,14 +118,15 @@ const OrganizersList = ({ accountId }) => {
         </Box>
       )} */}
       {/* New client design: one card per category (components/home/HomeSection) */}
-      {organizers.length > 0 && (
+      {(loaded || organizers.length > 0) && (
         <HomeSection
           id="organizers"
           icon={ClipboardList}
           tone={HOME_TONES.organizers}
           title="Organizers"
-          subtitle={`${organizers.length} to complete`}
+          subtitle={organizers.length ? `${organizers.length} to complete` : "All done"}
           viewAllTo="/organizers"
+          empty={organizers.length === 0 && "No organizers to fill in."}
         >
           <HomeRows>
             {organizers.map((organizer, index) => (

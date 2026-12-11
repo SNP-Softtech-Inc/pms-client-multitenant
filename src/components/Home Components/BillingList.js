@@ -47,6 +47,8 @@ const BillingList = ({ accountId }) => {
   const toast = useToast();
 
   const [billingInvoices, setBillingInvoices] = useState([]);
+  // Shown (with "All done") once loaded, as in the design; hidden while loading or on error.
+  const [loaded, setLoaded] = useState(false);
   // PMS-38: the invoice being checked for locked documents, and the pay
   // dialog ({ invoice, unlocks, stillLocked }) when paying it unlocks one.
   const [checkingId, setCheckingId] = useState(null);
@@ -58,6 +60,7 @@ const BillingList = ({ accountId }) => {
 logger.log("responce",response.data)
       // Axios response structure
       setBillingInvoices(response.data?.invoice || []);
+      setLoaded(true);
       
     } catch (error) {
       logger.error("Error fetching invoices:", error);
@@ -203,14 +206,15 @@ logger.log("responce",response.data)
     // </>
      <>
       {/* New client design: one card per category (components/home/HomeSection) */}
-      {billingInvoices.length > 0 && (
+      {(loaded || billingInvoices.length > 0) && (
         <HomeSection
           id="billing"
           icon={CreditCard}
           tone={HOME_TONES.invoices}
           title="Billing"
-          subtitle={`${billingInvoices.length} to pay`}
+          subtitle={billingInvoices.length ? `${billingInvoices.length} to pay` : "All done"}
           viewAllTo="/billing"
+          empty={billingInvoices.length === 0 && "No unpaid invoices."}
         >
           <HomeRows>
             {billingInvoices.map((invoice, index) => (
@@ -225,7 +229,6 @@ logger.log("responce",response.data)
                   </span>
                 }
                 action="Pay"
-                primary
                 busy={Boolean(checkingId && checkingId === (invoice?._id || "checking"))}
               />
             ))}
