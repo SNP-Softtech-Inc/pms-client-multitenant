@@ -6,9 +6,12 @@ import {
   ChevronDown,
   LogOut,
   Menu,
+  Moon,
   Settings as SettingsIcon,
+  Sun,
   X,
 } from "lucide-react";
+import { useAppearance } from "./context/AppearanceContext";
 
 import Logo from "./Images/snplogo-removebg-preview.png";
 import { Avatar, AvatarFallback, AvatarImage } from "./components/ui/avatar";
@@ -39,6 +42,8 @@ export default function Navbar() {
   const [menusLoading, setMenusLoading] = useState(true);
   const [accountInfo, setAccountInfo] = useState(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const appearance = useAppearance();
+  const isDark = appearance?.resolvedTheme === "dark";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { logout, accounts, setSelectedAccount } = useContactAuth();
   const navigate = useNavigate();
@@ -208,8 +213,23 @@ export default function Navbar() {
             </ul>
           </nav>
 
+          {/* LIGHT / DARK */}
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+          {appearance && (
+            <button
+              type="button"
+              onClick={() => appearance.setTheme(isDark ? "light" : "dark")}
+              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              title={isDark ? "Light mode" : "Dark mode"}
+              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {isDark ? <Sun className="h-[18px] w-[18px]" aria-hidden="true" /> : <Moon className="h-[18px] w-[18px]" aria-hidden="true" />}
+            </button>
+          )}
+          <span className="hidden h-6 w-px bg-border sm:block" aria-hidden="true" />
+
           {/* PROFILE */}
-          <div className="relative ml-auto flex min-w-0 shrink-0 items-center" ref={dropdownRef}>
+          <div className="relative flex min-w-0 shrink-0 items-center" ref={dropdownRef}>
             <button
               type="button"
               onClick={() => setDropdownOpen(!dropdownOpen)}
@@ -351,6 +371,7 @@ export default function Navbar() {
                 </button>
               </div>
             )}
+          </div>
           </div>
         </div>
       </header>
