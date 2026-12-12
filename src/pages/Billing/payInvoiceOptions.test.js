@@ -73,6 +73,43 @@ describe("PayInvoice shows the invoices as they are now", () => {
   });
 });
 
+// 2026-12-13: after opening the payment page, wait visibly for the payment.
+describe("PayInvoice waits for the payment to be confirmed", () => {
+  it("remembers what was owed when the payment page opened", () => {
+    expect(src).toMatch(/window\.open\(url[\s\S]*startWaiting\(idsKey, totalDue, since\)/);
+    expect(src).toContain("readWaiting(idsKey)");
+  });
+
+  it("shows a loader instead of the Pay button while waiting", () => {
+    expect(src).toMatch(/outcome === "waiting" \? \(/);
+    expect(src).toContain("Waiting for your payment to be confirmed…");
+    expect(src).toContain('className="animate-spin');
+  });
+
+  it("asks every 10 s while waiting", () => {
+    expect(src).toMatch(/WAITING_POLL_MS = 10000/);
+    expect(src).toMatch(/isWaiting \? WAITING_POLL_MS : STATUS_POLL_MS/);
+  });
+
+  it("stops waiting when less is owed, and says so for a part payment", () => {
+    expect(src).toMatch(/outcome === "paid" \|\| outcome === "received"/);
+    expect(src).toContain("clearWaiting(idsKey)");
+    expect(src).toContain("Payment received, thank you.");
+  });
+
+  it("after 10 minutes, a calm message with Check again and Show payment options", () => {
+    expect(src).toMatch(/outcome === "slow" \? \(/);
+    expect(src).toContain("We haven't received confirmation yet.");
+    expect(src).toContain("Check again");
+    expect(src).toContain("Show payment options");
+  });
+
+  it("the client can stop waiting", () => {
+    expect(src).toContain("I didn't complete the payment");
+    expect(src).toMatch(/onClick=\{stopWaiting\}/);
+  });
+});
+
 describe("the old browser-side payment is gone", () => {
   it.each([
     ["the AffiniPay API", /api\.affinipay\.com|api\.8am\.com/],

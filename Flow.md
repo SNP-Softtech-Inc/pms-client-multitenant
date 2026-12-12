@@ -280,6 +280,10 @@ PayInvoice
             plain invoice numbers only, ≤128 chars, else no reference)
         any other host: the saved link unchanged
      → window.open(url, "_blank", "noopener,noreferrer")
+     → startWaiting(ids, total still due)   sessionStorage (v1.43.0)
+       loader "Waiting for your payment to be confirmed…" (Pay hidden),
+       status every 10 s → less owed: "received" / nothing owed: "paid";
+       10 min → "not confirmed yet" + Check again / Show payment options
   nothing here marks an invoice paid. With CPACharge connected (admin
   Settings → Payment options), invoice-backend reads the reference and marks
   the invoices paid within ~2 minutes; otherwise staff do

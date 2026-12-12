@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { CheckCircle2, CreditCard, ExternalLink } from "lucide-react";
+import { CheckCircle2, CreditCard, ExternalLink, Loader2 } from "lucide-react";
 
 import { invoiceAPI } from "../../services/api";
 import { isSafePaymentLink, prefilledPaymentLink } from "../../lib/paymentOptions";
 import { balanceDue, payableRows, totalDueOf, withLatest } from "../../lib/payInvoiceStatus";
+import { clearWaiting, readWaiting, startWaiting, waitOutcome } from "../../lib/payWaiting";
 import logger from "../../lib/logger";
 
 // Current status, not the copy the page was opened with (2026-12-12): asked
@@ -13,6 +14,9 @@ import logger from "../../lib/logger";
 const STATUS_POLL_MS = 20000;
 const STATUS_MIN_GAP_MS = 5000;
 const MAX_STATUS_LOOKUPS = 50;
+// While waiting for a payment to be confirmed, ask more often.
+const WAITING_POLL_MS = 10000;
+const WAIT_TICK_MS = 15000;
 
 // Go-live #7 (Option B, 2026-12-08): clients pay on their firm's own payment
 // page. The firm lists its payment links in the admin portal (Settings →
@@ -104,6 +108,36 @@ const PayInvoice = ({
   const totalDue = totalDueOf(rows);
   const allPaid = checked && rows.length > 0 && toPay.length === 0;
 
+  // ----- waiting for the payment to be confirmed (2026-12-13) -----
+  const [waiting, setWaiting] = useState(() => (idsKey ? readWaiting(idsKey) : null));
+  const [received, setReceived] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const outcome = checked
+    ? waitOutcome({ waiting, totalDue, now })
+    : waiting
+      ? "waiting"
+      : "idle";
+  const isWaiting = outcome === "waiting" || outcome === "slow";
+
+  useEffect(() => {
+    if (outcome === "paid" || outcome === "received") {
+      clearWaiting(idsKey);
+      setWaiting(null);
+      if (outcome === "received") setReceived(true);
+    }
+  }, [outcome, idsKey]);
+
+  useEffect(() => {
+    if (!isWaiting) return undefined;
+    const tick = setInterval(() => setNow(Date.now()), WAIT_TICK_MS);
+    return () => clearInterval(tick);
+  }, [isWaiting]);
+
+  const stopWaiting = () => {
+    clearWaiting(idsKey);
+    setWaiting(null);
+  };
+
   useEffect(() => {
     alive.current = true;
     refreshStatus();
@@ -125,9 +159,9 @@ const PayInvoice = ({
     if (allPaid) return undefined;
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") refreshStatus();
-    }, STATUS_POLL_MS);
+    }, isWaiting ? WAITING_POLL_MS : STATUS_POLL_MS);
     return () => clearInterval(timer);
-  }, [allPaid, refreshStatus]);
+  }, [allPaid, isWaiting, refreshStatus]);
 
   // CPACharge / LawPay / AffiniPay pages open with the total still due and
   // the number(s) of the invoices still owing (editable - a client may pay
@@ -142,6 +176,12 @@ const PayInvoice = ({
     });
     if (!isSafePaymentLink(url)) return;
     window.open(url, "_blank", "noopener,noreferrer");
+    // Wait here until the server shows less owed than now.
+    const since = Date.now();
+    startWaiting(idsKey, totalDue, since);
+    setWaiting({ since, baseline: totalDue });
+    setReceived(false);
+    setNow(since);
   };
 
   return (
@@ -211,8 +251,44 @@ const PayInvoice = ({
             <CheckCircle2 size={16} className="text-green-600 shrink-0" />
             <span>{rows.length === 1 ? "This invoice is paid." : "These invoices are paid."} Thank you.</span>
           </div>
+          ) : outcome === "waiting" ? (
+          <div className="p-5 flex flex-col gap-3 text-sm" role="status" aria-live="polite">
+            <div className="flex items-center gap-2 font-medium">
+              <Loader2 size={18} className="animate-spin text-primary shrink-0" />
+              <span>Waiting for your payment to be confirmed…</span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Finish paying in the tab that opened. Card payments usually show here within 2 minutes. You can keep
+              this page open; it updates by itself.
+            </p>
+            <button type="button" onClick={stopWaiting} className="self-start text-xs underline text-muted-foreground hover:text-foreground">
+              I didn't complete the payment
+            </button>
+          </div>
+          ) : outcome === "slow" ? (
+          <div className="p-5 flex flex-col gap-3 text-sm" role="status" aria-live="polite">
+            <p className="font-medium">We haven't received confirmation yet.</p>
+            <p className="text-xs text-muted-foreground">
+              If you completed the payment, there's nothing more to do: card payments can take a few minutes and bank
+              payments a few business days. The invoice will show as paid once your firm receives it.
+            </p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => refreshStatus()} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted/50">
+                Check again
+              </button>
+              <button type="button" onClick={stopWaiting} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted/50">
+                Show payment options
+              </button>
+            </div>
+          </div>
           ) : (
           <div className="p-5 flex flex-col gap-4">
+            {received && (
+              <p role="status" className="flex items-center gap-2 text-sm">
+                <CheckCircle2 size={16} className="text-green-600 shrink-0" />
+                Payment received, thank you. ${totalDue.toFixed(2)} is still owed.
+              </p>
+            )}
             {loading && <p className="text-sm text-muted-foreground">Loading payment options…</p>}
             {!loading && !checked && <p className="text-sm text-muted-foreground">Checking the latest status…</p>}
 

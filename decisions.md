@@ -8,6 +8,34 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-13 · v1.43.0 · Pay Invoices waits visibly for the payment · staging only
+
+**Decision:** after the client opens the payment page, Pay Invoices shows a
+loader, "Waiting for your payment to be confirmed…", in place of the Pay
+button. It waits until the server shows less owed than when the page opened.
+The logic is in src/lib/payWaiting.js.
+
+- **What was owed** is remembered per browser tab (sessionStorage), so a
+  refresh keeps the loader. It is forgotten after a day.
+- **While waiting**, the page asks every 10 s instead of 20 s.
+- **Nothing owed:** "paid, thank you". **Less owed:** "Payment received,
+  $X is still owed" and the Pay button returns.
+- **After 10 minutes:** a calm "not confirmed yet" message instead of a
+  spinner, because bank payments can take days. It offers Check again and
+  Show payment options.
+- **"I didn't complete the payment"** stops waiting at any time.
+
+**Why the Pay button is hidden while waiting:** the one way to pay twice is to
+pay again while the first payment is still being confirmed.
+
+**Rejected:**
+- Waiting on the payment page's own redirect: it lives on CPACharge, and the
+  firm's link may not have one.
+- Blocking the whole page with an overlay: the client may need Back or the
+  invoice details.
+
+---
+
 ## 2026-12-12 · v1.42.0 · Pay Invoices shows the current status · staging only
 
 **Problem:** Pay Invoices showed the invoices exactly as they were when the
