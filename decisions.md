@@ -8,6 +8,26 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-12 · v1.41.0 · CPACharge links carry the invoice reference · staging only
+
+**Decision:** `prefilledPaymentLink` (src/lib/paymentOptions.js) also adds
+`reference=PMS-INV:<invoice numbers>` and `readOnlyFields=reference` to
+CPACharge, LawPay and AffiniPay links. invoice-backend v1.10.0 reads it back
+to mark the invoices paid automatically (Option C).
+
+- The format must match invoice-backend utils/cpachargeReference.js. Keep the
+  two in step.
+- Plain invoice numbers only. If any number is not one, or the reference would
+  pass the gateway's 128 characters, no reference is added and staff record
+  the payment by hand.
+- Only the reference is locked. The amount stays editable so a client can pay
+  part, and the page's `amount` is in dollars.
+- A `PMS-INV:` reference saved inside a firm's own link is removed, so it
+  cannot pay the wrong invoices. Any other saved reference or read-only field
+  is kept.
+
+---
+
 ## 2026-12-12 · v1.40.0 · Home fills big monitors · staging only
 
 **Problem (user, 12-12, 1920px monitor):** still a lot of whitespace. The

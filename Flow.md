@@ -273,9 +273,13 @@ PayInvoice
                         amount: Total due, invoiceNumbers: [invoicenumber…] })
         secure.cpacharge.com / secure.lawpay.com / secure.affinipay.com:
           + amount=150 (or 150.50) & Invoice=INV-1, INV-2   - editable
+          + reference=PMS-INV:1,2 & readOnlyFields=reference (v1.41.0;
+            plain invoice numbers only, ≤128 chars, else no reference)
         any other host: the saved link unchanged
      → window.open(url, "_blank", "noopener,noreferrer")
-  nothing here marks an invoice paid - staff do, once the money arrives
+  nothing here marks an invoice paid. With CPACharge connected (admin
+  Settings → Payment options), invoice-backend reads the reference and marks
+  the invoices paid within ~2 minutes; otherwise staff do
 ```
 
 ---
