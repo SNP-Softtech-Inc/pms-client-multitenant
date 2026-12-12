@@ -8,6 +8,20 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-12 · v1.38.0 · activation email logo · staging only
+
+**Decision:** `public/email/snp-logo.png` - the SNP logo (from
+`src/Images/snp.png`, white space cropped) at a fixed address,
+`<CLIENT_URL>/client/email/snp-logo.png`.
+
+**Why:** the new activation email (mail-service v0.20.0, design from
+SNP_PMS_Activation_Email_Templates-v3.pdf) shows the logo. Email needs an
+image at a stable public https address; `src/Images` files get hashed names
+at build time. Served by the client portal so it comes from the same site as
+the activation link. Nothing in the app uses it.
+
+---
+
 ## 2026-12-11 · v1.37.0 · Home exactly as the prototype (except "Your accountant") · staging only
 
 **Decision (user, 12-11):** Home follows the prototype exactly, apart from the
