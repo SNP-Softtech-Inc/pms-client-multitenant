@@ -115,8 +115,10 @@ const Home = () => {
   return (
     <PageTransition className="w-full flex-1 min-h-screen bg-background">
       {/* Same frame as the design's <main> (AppLayout.jsx): width, padding,
-          gaps, and 16px base text (the rest of the portal is still 14px). */}
-      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 py-6 text-base sm:gap-8 sm:px-8 sm:py-10 2xl:max-w-[1440px]">
+          gaps, and 16px base text (the rest of the portal is still 14px).
+          v1.40.0: on big monitors (≥1536px) it keeps growing - the design
+          stops at 1440px, which left wide empty margins at 1920px. */}
+      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 py-6 text-base sm:gap-8 sm:px-8 sm:py-10 2xl:max-w-[1760px] 2xl:px-10 min-[2240px]:max-w-[2080px]">
         {/* Greeting (new client design page header) */}
         <FadeIn>
           <PageHeader
@@ -153,7 +155,7 @@ const Home = () => {
           variants={containerVariants}
           initial="hidden"
           animate="show"
-          className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start"
+          className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start"
         >
           {/* LEFT COLUMN */}
           <motion.div

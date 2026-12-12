@@ -8,6 +8,23 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-12 · v1.40.0 · Home fills big monitors · staging only
+
+**Problem (user, 12-12, 1920px monitor):** still a lot of whitespace. The
+prototype's frame stops at 1440px (2xl), leaving ~270px empty each side at
+1920px and ~560px at 2560px.
+
+**Decision:** below 1536px nothing changes (exactly the design). From 2xl
+(≥1536px) the Home frame grows to 1760px with 40px sides, and to 2080px from
+2240px; the Recently completed column widens 320 → 380px. At 1920px the
+margins are 120px, and long invoice/document rows fit on one line.
+
+**Rejected:** full width with no cap - lines get too long to read on
+ultrawide screens; more columns of cards - the design's 2-column section
+grid is kept.
+
+---
+
 ## 2026-12-12 · v1.39.0 · Home sizes as the prototype · staging only
 
 **Problem (user, 12-11):** Home's cards were not the design's size and the
