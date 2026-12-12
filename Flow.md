@@ -135,6 +135,9 @@ stay. See decisions.md for the phase plan and what was left out.
   `page-container`; the section grid stretches side-by-side cards to equal
   height. Other pages still use `page-container` and 14px text.
 
+- **Home on big monitors (v1.40.0):** from 1536px the Home frame widens past
+  the design's 1440px (1760px, then 2080px from 2240px; sidebar 380px).
+
 ---
 
 ## The API layer
