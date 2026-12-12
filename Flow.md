@@ -130,6 +130,11 @@ stay. See decisions.md for the phase plan and what was left out.
   `organizerAPI.getActiveOrganizerByAccountId` (the same calls as Billing,
   Proposals and Organizers). Quick Links is no longer on Home.
 
+- **Home frame (v1.39.0):** `pages/Home.js` wraps the page in the
+  prototype's `<main>` frame (max 1240px, 32px sides, 16px text) instead of
+  `page-container`; the section grid stretches side-by-side cards to equal
+  height. Other pages still use `page-container` and 14px text.
+
 ---
 
 ## The API layer
