@@ -1,4 +1,4 @@
-import { prefilledPaymentLink, formatPrefillAmount } from "./paymentOptions";
+import { prefilledPaymentLink, formatPrefillAmount, paymentReference } from "./paymentOptions";
 
 const PAGE = "https://secure.cpacharge.com/pages/snp-firm/operating?utm_medium=copy_link";
 const params = (url) => Object.fromEntries(new URL(url).searchParams.entries());
@@ -69,5 +69,44 @@ describe("formatPrefillAmount", () => {
     expect(formatPrefillAmount(0)).toBe("");
     expect(formatPrefillAmount(-5)).toBe("");
     expect(formatPrefillAmount("abc")).toBe("");
+  });
+});
+
+// CPACharge automatic payments (Option C, 2026-12-12).
+describe("the PMS invoice reference", () => {
+  it("real invoice numbers add reference=PMS-INV:… and lock only that field", () => {
+    const url = prefilledPaymentLink(PAGE, { amount: 250, invoiceNumbers: [1042, "1043"] });
+    expect(params(url)).toEqual({
+      utm_medium: "copy_link",
+      amount: "250",
+      Invoice: "1042, 1043",
+      reference: "PMS-INV:1042,1043",
+      readOnlyFields: "reference",
+    });
+  });
+
+  it("keeps fields the firm's link already locks", () => {
+    const url = prefilledPaymentLink(`${PAGE}&readOnlyFields=email`, { amount: 5, invoiceNumbers: [7] });
+    expect(params(url).readOnlyFields).toBe("email,reference");
+  });
+
+  it("no reference when any number is not a plain invoice number, or it would be too long", () => {
+    expect(paymentReference([12, "INV-3"])).toBe("");
+    expect(paymentReference([0])).toBe("");
+    expect(paymentReference([])).toBe("");
+    expect(paymentReference(Array.from({ length: 40 }, (_, i) => 100000 + i))).toBe("");
+    expect(paymentReference([5, "5", 6])).toBe("PMS-INV:5,6");
+  });
+
+  it("a PMS reference saved in the firm's link is removed when this payment has none", () => {
+    const url = prefilledPaymentLink(`${PAGE}&reference=PMS-INV:1`, { amount: 5, invoiceNumbers: ["INV-1"] });
+    expect(params(url).reference).toBeUndefined();
+    const own = prefilledPaymentLink(`${PAGE}&reference=Retainer`, { amount: 5, invoiceNumbers: ["INV-1"] });
+    expect(params(own).reference).toBe("Retainer");
+  });
+
+  it("other payment links get no reference", () => {
+    const other = "https://pay.example.com/firm";
+    expect(prefilledPaymentLink(other, { amount: 5, invoiceNumbers: [1] })).toBe(other);
   });
 });
