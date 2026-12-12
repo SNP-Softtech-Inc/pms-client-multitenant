@@ -8,6 +8,34 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-12 · v1.39.0 · Home sizes as the prototype · staging only
+
+**Problem (user, 12-11):** Home's cards were not the design's size and the
+page had a lot of whitespace.
+
+**Measured against the prototype's own build at 1440px** (same dummy data,
+headless Chrome): design content 1176px wide (max 1240 + 32px sides), cards
+222×122, 40px above the title, 32px between header / cards / sections, 16px
+base text, and side-by-side section cards stretched to equal height. Home was
+1216px wide (`page-container`, max 1280), 24px gaps, 14px text, and each card
+kept its own height (`items-start`), which left the holes.
+
+**Decision:** Home only (one page at a time): its wrapper is now the design's
+`<main>` frame (`max-w-[1240px] px-4 sm:px-8 py-6 sm:py-10 gap-6 sm:gap-8
+2xl:max-w-[1440px]`) with `text-base`; the section grid no longer has
+`items-start`; section titles are `text-base`. After: title, cards and
+sections line up with the prototype in light and dark.
+
+**Why `text-base` on the title and not just removing the size:** index.css
+still has global `h2 { text-3xl }` (old pages rely on it), which the
+prototype doesn't have, so an unsized `<h2>` came out at 30px.
+
+**Not changed:** the 14px body font and `page-container` used by the other
+pages; they get the same frame when each page is done. The right column still
+ends after "Recently completed" ("Your accountant" was left out on purpose).
+
+---
+
 ## 2026-12-12 · v1.38.0 · activation email logo · staging only
 
 **Decision:** `public/email/snp-logo.png` - the SNP logo (from

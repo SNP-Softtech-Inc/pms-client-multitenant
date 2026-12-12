@@ -114,7 +114,9 @@ const Home = () => {
 
   return (
     <PageTransition className="w-full flex-1 min-h-screen bg-background">
-      <div className="page-container py-6 sm:py-8 flex flex-col gap-6">
+      {/* Same frame as the design's <main> (AppLayout.jsx): width, padding,
+          gaps, and 16px base text (the rest of the portal is still 14px). */}
+      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 py-6 text-base sm:gap-8 sm:px-8 sm:py-10 2xl:max-w-[1440px]">
         {/* Greeting (new client design page header) */}
         <FadeIn>
           <PageHeader
@@ -157,7 +159,7 @@ const Home = () => {
           <motion.div
             variants={cardVariants}
             ref={pendingRef}
-            className="grid min-w-0 grid-cols-1 items-start gap-6 rounded-xl md:grid-cols-2"
+            className="grid min-w-0 grid-cols-1 gap-6 rounded-xl md:grid-cols-2"
           >
             {/* Design order: work in progress (not in the design, kept), then
                 Chats full width, then Billing, Proposals, Organizers, Documents. */}

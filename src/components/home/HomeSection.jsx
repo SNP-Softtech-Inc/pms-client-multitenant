@@ -30,7 +30,7 @@ export function HomeSection({ id, icon: Icon, tone, title, subtitle, viewAllTo, 
           <Icon className="h-[18px] w-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 id={headingId} className="text-[0.9375rem] font-semibold leading-tight tracking-tight text-foreground">
+          <h2 id={headingId} className="text-base font-semibold leading-tight text-foreground">
             {title}
           </h2>
           {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
