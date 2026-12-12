@@ -8,6 +8,38 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-12 · v1.42.0 · Pay Invoices shows the current status · staging only
+
+**Problem:** Pay Invoices showed the invoices exactly as they were when the
+client clicked Pay. It was handed them in the page's navigation state, which
+the browser keeps across a refresh. With CPACharge automatic payments, an
+invoice turns Paid about a minute after payment. The page still said Pending,
+with the full balance and a Pay button: an invitation to pay twice.
+
+**Decision:** the page asks invoice-backend (`GET /invoice/:id`, read-only
+and firm-scoped, already used by the portal) for each invoice's current
+status. It asks:
+- when the page opens;
+- when the client comes back to the tab (at most every 5 s);
+- every 20 s while the tab is visible and something is still owed.
+
+The logic is in src/lib/payInvoiceStatus.js:
+- **Paid** shows $0.00. **Partially Paid** shows what is left.
+- The total and the payment link use only the invoices still owing.
+- The Pay button stays disabled until the first answer arrives, so a stale
+  Pending never opens the payment page.
+- When everything is paid, the page says "This invoice is paid. Thank you."
+  instead of offering to pay.
+- If the server cannot be asked, the page works on the copy it was given, as
+  before.
+- At most 50 invoices are looked up.
+
+**Rejected:** a new backend endpoint for several invoices at once. Clients
+pay one or a few invoices at a time, so one request each is enough, and no
+backend change was needed.
+
+---
+
 ## 2026-12-12 · v1.41.0 · CPACharge links carry the invoice reference · staging only
 
 **Decision:** `prefilledPaymentLink` (src/lib/paymentOptions.js) also adds

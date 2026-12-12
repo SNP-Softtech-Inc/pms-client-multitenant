@@ -22,15 +22,54 @@ describe("PayInvoice uses the firm's payment links", () => {
     expect(src).toContain('window.open(url, "_blank", "noopener,noreferrer")');
   });
 
-  it("fills the payment page with the total due and the invoice numbers, amount still editable", () => {
+  it("fills the payment page with the total still due and only the invoices still owing, amount still editable", () => {
     expect(src).toContain("prefilledPaymentLink(");
     expect(src).toMatch(/amount:\s*totalDue/);
-    expect(src).toMatch(/invoiceNumbers:\s*selectedInvoices\.map\(\(row\) => row\.invoicenumber\)/);
+    expect(src).toMatch(/invoiceNumbers:\s*toPay\.map\(\(row\) => row\.invoicenumber\)/);
     expect(src).not.toMatch(/readOnlyFields/);
   });
 
   it("says so when the firm has no options", () => {
     expect(src).toContain("Online payment isn't available. Please contact your firm.");
+  });
+});
+
+// 2026-12-12: the page showed the copy it was opened with, so an invoice
+// paid a minute earlier (CPACharge automatic payments) still said Pending
+// with the full balance and a Pay button - inviting a second payment.
+describe("PayInvoice shows the invoices as they are now", () => {
+  it("asks the server for each invoice's current status", () => {
+    expect(src).toContain("invoiceAPI.getInvoiceById(id)");
+    expect(src).toMatch(/withLatest\(selectedInvoices, latest\)/);
+  });
+
+  it("asks again when the client comes back to the tab, and every 20 s while something is owed", () => {
+    expect(src).toMatch(/addEventListener\("visibilitychange"/);
+    expect(src).toMatch(/addEventListener\("focus"/);
+    expect(src).toMatch(/STATUS_POLL_MS = 20000/);
+    expect(src).toMatch(/if \(allPaid\) return undefined;/);
+    expect(src).toMatch(/removeEventListener\("visibilitychange"/);
+    expect(src).toContain("clearInterval(timer)");
+  });
+
+  it("balances, total and the payment link use what is still owed", () => {
+    expect(src).toContain("balanceDue(row).toFixed(2)");
+    expect(src).toMatch(/const totalDue = totalDueOf\(rows\)/);
+    expect(src).toMatch(/const toPay = payableRows\(rows\)/);
+  });
+
+  it("no payment link opens before the status is known, or when nothing is owed", () => {
+    expect(src).toMatch(/if \(!checked \|\| toPay\.length === 0\) return;/);
+    expect(src).toMatch(/disabled=\{!checked\}/);
+  });
+
+  it("everything paid: says so instead of offering to pay", () => {
+    expect(src).toMatch(/allPaid \? \(/);
+    expect(src).toContain("Thank you.");
+  });
+
+  it("if the server cannot be asked, it still works on the copy it was given", () => {
+    expect(src).toMatch(/finally \{[\s\S]*setChecked\(true\)/);
   });
 });
 

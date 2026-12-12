@@ -1,10 +1,18 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { CreditCard, ExternalLink } from "lucide-react";
+import { CheckCircle2, CreditCard, ExternalLink } from "lucide-react";
 
 import { invoiceAPI } from "../../services/api";
 import { isSafePaymentLink, prefilledPaymentLink } from "../../lib/paymentOptions";
+import { balanceDue, payableRows, totalDueOf, withLatest } from "../../lib/payInvoiceStatus";
 import logger from "../../lib/logger";
+
+// Current status, not the copy the page was opened with (2026-12-12): asked
+// on open, every 20 s while the tab is visible and something is owed, and
+// when the client comes back to the tab after paying.
+const STATUS_POLL_MS = 20000;
+const STATUS_MIN_GAP_MS = 5000;
+const MAX_STATUS_LOOKUPS = 50;
 
 // Go-live #7 (Option B, 2026-12-08): clients pay on their firm's own payment
 // page. The firm lists its payment links in the admin portal (Settings →
@@ -52,17 +60,85 @@ const PayInvoice = ({
     };
   }, []);
 
-  const balanceOf = (row) => Number(row?.balanceDueAmount || 0);
-  const totalDue = selectedInvoices.reduce((sum, row) => sum + balanceOf(row), 0);
+  // ----- the invoices as they are now -----
+  const [latest, setLatest] = useState({});
+  const [checked, setChecked] = useState(false);
+  const lastAsked = useRef(0);
+  const asking = useRef(false);
+  const alive = useRef(true);
+  const idsKey = selectedInvoices
+    .map((row) => (row?._id ? String(row._id) : ""))
+    .filter(Boolean)
+    .slice(0, MAX_STATUS_LOOKUPS)
+    .join(",");
 
-  // CPACharge / LawPay / AffiniPay pages open with the total due and the
-  // invoice number(s) already filled in (editable - a client may pay part).
-  // Any other link opens exactly as the firm saved it.
+  const refreshStatus = useCallback(async () => {
+    const ids = idsKey ? idsKey.split(",") : [];
+    if (!ids.length) {
+      setChecked(true);
+      return;
+    }
+    if (asking.current) return;
+    asking.current = true;
+    lastAsked.current = Date.now();
+    try {
+      const results = await Promise.allSettled(ids.map((id) => invoiceAPI.getInvoiceById(id)));
+      const fresh = {};
+      results.forEach((r, i) => {
+        const inv = r.status === "fulfilled" ? r.value?.data?.invoice : null;
+        if (inv && String(inv._id) === ids[i]) fresh[ids[i]] = inv;
+      });
+      if (alive.current) setLatest((prev) => ({ ...prev, ...fresh }));
+    } catch (err) {
+      logger.error("Could not refresh invoice status:", err);
+    } finally {
+      asking.current = false;
+      // Even when the server could not be asked, the page still works on
+      // the copy it was given, as before.
+      if (alive.current) setChecked(true);
+    }
+  }, [idsKey]);
+
+  const rows = withLatest(selectedInvoices, latest);
+  const toPay = payableRows(rows);
+  const totalDue = totalDueOf(rows);
+  const allPaid = checked && rows.length > 0 && toPay.length === 0;
+
+  useEffect(() => {
+    alive.current = true;
+    refreshStatus();
+    const again = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastAsked.current < STATUS_MIN_GAP_MS) return;
+      refreshStatus();
+    };
+    document.addEventListener("visibilitychange", again);
+    window.addEventListener("focus", again);
+    return () => {
+      alive.current = false;
+      document.removeEventListener("visibilitychange", again);
+      window.removeEventListener("focus", again);
+    };
+  }, [refreshStatus]);
+
+  useEffect(() => {
+    if (allPaid) return undefined;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") refreshStatus();
+    }, STATUS_POLL_MS);
+    return () => clearInterval(timer);
+  }, [allPaid, refreshStatus]);
+
+  // CPACharge / LawPay / AffiniPay pages open with the total still due and
+  // the number(s) of the invoices still owing (editable - a client may pay
+  // part). Any other link opens exactly as the firm saved it. Nothing opens
+  // until the current status is known, or when everything is paid.
   const openOption = (savedUrl) => {
+    if (!checked || toPay.length === 0) return;
     if (!isSafePaymentLink(savedUrl)) return;
     const url = prefilledPaymentLink(savedUrl, {
       amount: totalDue,
-      invoiceNumbers: selectedInvoices.map((row) => row.invoicenumber),
+      invoiceNumbers: toPay.map((row) => row.invoicenumber),
     });
     if (!isSafePaymentLink(url)) return;
     window.open(url, "_blank", "noopener,noreferrer");
@@ -108,11 +184,11 @@ const PayInvoice = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
-                {selectedInvoices.map((row) => (
+                {rows.map((row) => (
                   <tr key={row._id} className="transition-colors hover:bg-muted/40">
                     <td className="px-4 py-3 font-medium text-foreground">{row.invoicenumber}</td>
                     <td className="px-4 py-3 text-muted-foreground">{row.invoiceStatus}</td>
-                    <td className="px-4 py-3 font-semibold text-foreground">${balanceOf(row).toFixed(2)}</td>
+                    <td className="px-4 py-3 font-semibold text-foreground">${balanceDue(row).toFixed(2)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -130,8 +206,15 @@ const PayInvoice = ({
               Choose how to pay
             </p>
           </div>
+          {allPaid ? (
+          <div className="p-5 flex items-center gap-2 text-sm">
+            <CheckCircle2 size={16} className="text-green-600 shrink-0" />
+            <span>{rows.length === 1 ? "This invoice is paid." : "These invoices are paid."} Thank you.</span>
+          </div>
+          ) : (
           <div className="p-5 flex flex-col gap-4">
             {loading && <p className="text-sm text-muted-foreground">Loading payment options…</p>}
+            {!loading && !checked && <p className="text-sm text-muted-foreground">Checking the latest status…</p>}
 
             {!loading && (loadFailed || options.length === 0) && (
               <p className="text-sm text-muted-foreground">
@@ -146,7 +229,8 @@ const PayInvoice = ({
                   <button
                     type="button"
                     onClick={() => openOption(o.url)}
-                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                    disabled={!checked}
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     {o.label}
                     <ExternalLink size={14} />
@@ -162,6 +246,7 @@ const PayInvoice = ({
               </p>
             )}
           </div>
+          )}
         </div>
 
         <div className="flex gap-2">
