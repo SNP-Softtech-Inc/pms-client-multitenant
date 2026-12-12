@@ -268,9 +268,12 @@ PayInvoice
   ├─ invoiceAPI.getPaymentOptions()   firm's enabled links (invoice-backend
   │                                   /account/invoicelist/payment-options)
   │                                   kept only if isSafePaymentLink (https, no user:pass)
-  ├─ table: Invoice # · Status · Balance due  → Total due
+  ├─ invoiceAPI.getInvoiceById(id) per invoice (v1.42.0): on open, on tab
+  │    return, every 20 s while owed → withLatest() → current status/balance
+  │    Pay disabled until answered; all Paid → "paid, thank you", no Pay
+  ├─ table: Invoice # · Status · Balance due (Paid = $0)  → Total still due
   └─ option button → prefilledPaymentLink(saved url, {
-                        amount: Total due, invoiceNumbers: [invoicenumber…] })
+                        amount: Total still due, invoiceNumbers: [still-owing invoicenumber…] })
         secure.cpacharge.com / secure.lawpay.com / secure.affinipay.com:
           + amount=150 (or 150.50) & Invoice=INV-1, INV-2   - editable
           + reference=PMS-INV:1,2 & readOnlyFields=reference (v1.41.0;
