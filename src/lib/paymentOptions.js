@@ -37,8 +37,28 @@ export function formatPrefillAmount(value) {
   return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
 }
 
+// CPACharge automatic payments (Option C, 2026-12-12): the payment carries
+// "PMS-INV:12,13" in its reference so invoice-backend can find the invoices
+// and mark them paid (utils/cpachargeReference.js - keep the two in step).
+// Only plain invoice numbers; "" when there are none or it would not fit in
+// the gateway's 128 characters (then staff record the payment by hand).
+export const PAYMENT_REFERENCE_PREFIX = "PMS-INV:";
+export function paymentReference(invoiceNumbers = []) {
+  const numbers = [];
+  for (const raw of Array.isArray(invoiceNumbers) ? invoiceNumbers : []) {
+    const text = raw == null ? "" : String(raw).trim();
+    if (!/^\d{1,12}$/.test(text)) return "";
+    const n = Number(text);
+    if (n > 0 && !numbers.includes(n)) numbers.push(n);
+  }
+  if (!numbers.length) return "";
+  const ref = PAYMENT_REFERENCE_PREFIX + numbers.join(",");
+  return ref.length <= 128 ? ref : "";
+}
+
 // The firm's link with the invoice's amount and number filled in, for the
 // payment pages above. Any other link is returned exactly as saved.
+// The reference is read-only on the page; the amount stays editable.
 export function prefilledPaymentLink(url, { amount, invoiceNumbers = [] } = {}) {
   let parsed;
   try {
@@ -54,6 +74,17 @@ export function prefilledPaymentLink(url, { amount, invoiceNumbers = [] } = {}) 
 
   if (amountText) parsed.searchParams.set("amount", amountText);
   if (invoices.length) parsed.searchParams.set("Invoice", invoices.join(", "));
+  const reference = paymentReference(invoiceNumbers);
+  if (reference) {
+    parsed.searchParams.set("reference", reference);
+    // Keep any fields the firm's own link already locks.
+    const locked = (parsed.searchParams.get("readOnlyFields") || "").split(",").map((f) => f.trim()).filter(Boolean);
+    if (!locked.includes("reference")) locked.push("reference");
+    parsed.searchParams.set("readOnlyFields", locked.join(","));
+  } else if ((parsed.searchParams.get("reference") || "").startsWith(PAYMENT_REFERENCE_PREFIX)) {
+    // A PMS reference saved in the link would pay the wrong invoices.
+    parsed.searchParams.delete("reference");
+  }
   // URLSearchParams writes spaces as "+"; the payment pages' own examples
   // use %20. (A real "+" is already %2B, so this only touches spaces.)
   parsed.search = parsed.searchParams.toString().replace(/\+/g, "%20");

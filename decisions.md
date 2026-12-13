@@ -8,6 +8,86 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-13 · v1.43.0 · Pay Invoices waits visibly for the payment · staging only
+
+**Decision:** after the client opens the payment page, Pay Invoices shows a
+loader, "Waiting for your payment to be confirmed…", in place of the Pay
+button. It waits until the server shows less owed than when the page opened.
+The logic is in src/lib/payWaiting.js.
+
+- **What was owed** is remembered per browser tab (sessionStorage), so a
+  refresh keeps the loader. It is forgotten after a day.
+- **While waiting**, the page asks every 10 s instead of 20 s.
+- **Nothing owed:** "paid, thank you". **Less owed:** "Payment received,
+  $X is still owed" and the Pay button returns.
+- **After 10 minutes:** a calm "not confirmed yet" message instead of a
+  spinner, because bank payments can take days. It offers Check again and
+  Show payment options.
+- **"I didn't complete the payment"** stops waiting at any time.
+
+**Why the Pay button is hidden while waiting:** the one way to pay twice is to
+pay again while the first payment is still being confirmed.
+
+**Rejected:**
+- Waiting on the payment page's own redirect: it lives on CPACharge, and the
+  firm's link may not have one.
+- Blocking the whole page with an overlay: the client may need Back or the
+  invoice details.
+
+---
+
+## 2026-12-12 · v1.42.0 · Pay Invoices shows the current status · staging only
+
+**Problem:** Pay Invoices showed the invoices exactly as they were when the
+client clicked Pay. It was handed them in the page's navigation state, which
+the browser keeps across a refresh. With CPACharge automatic payments, an
+invoice turns Paid about a minute after payment. The page still said Pending,
+with the full balance and a Pay button: an invitation to pay twice.
+
+**Decision:** the page asks invoice-backend (`GET /invoice/:id`, read-only
+and firm-scoped, already used by the portal) for each invoice's current
+status. It asks:
+- when the page opens;
+- when the client comes back to the tab (at most every 5 s);
+- every 20 s while the tab is visible and something is still owed.
+
+The logic is in src/lib/payInvoiceStatus.js:
+- **Paid** shows $0.00. **Partially Paid** shows what is left.
+- The total and the payment link use only the invoices still owing.
+- The Pay button stays disabled until the first answer arrives, so a stale
+  Pending never opens the payment page.
+- When everything is paid, the page says "This invoice is paid. Thank you."
+  instead of offering to pay.
+- If the server cannot be asked, the page works on the copy it was given, as
+  before.
+- At most 50 invoices are looked up.
+
+**Rejected:** a new backend endpoint for several invoices at once. Clients
+pay one or a few invoices at a time, so one request each is enough, and no
+backend change was needed.
+
+---
+
+## 2026-12-12 · v1.41.0 · CPACharge links carry the invoice reference · staging only
+
+**Decision:** `prefilledPaymentLink` (src/lib/paymentOptions.js) also adds
+`reference=PMS-INV:<invoice numbers>` and `readOnlyFields=reference` to
+CPACharge, LawPay and AffiniPay links. invoice-backend v1.10.0 reads it back
+to mark the invoices paid automatically (Option C).
+
+- The format must match invoice-backend utils/cpachargeReference.js. Keep the
+  two in step.
+- Plain invoice numbers only. If any number is not one, or the reference would
+  pass the gateway's 128 characters, no reference is added and staff record
+  the payment by hand.
+- Only the reference is locked. The amount stays editable so a client can pay
+  part, and the page's `amount` is in dollars.
+- A `PMS-INV:` reference saved inside a firm's own link is removed, so it
+  cannot pay the wrong invoices. Any other saved reference or read-only field
+  is kept.
+
+---
+
 ## 2026-12-09 · v1.24.0 · go-live #7 (payment links) · staging only
 
 **Background (v1.23.x, 2026-12-08, Option B):** Pay Invoice no longer

@@ -167,14 +167,25 @@ PayInvoice
   ├─ invoiceAPI.getPaymentOptions()   firm's enabled links (invoice-backend
   │                                   /account/invoicelist/payment-options)
   │                                   kept only if isSafePaymentLink (https, no user:pass)
-  ├─ table: Invoice # · Status · Balance due  → Total due
+  ├─ invoiceAPI.getInvoiceById(id) per invoice (v1.42.0): on open, on tab
+  │    return, every 20 s while owed → withLatest() → current status/balance
+  │    Pay disabled until answered; all Paid → "paid, thank you", no Pay
+  ├─ table: Invoice # · Status · Balance due (Paid = $0)  → Total still due
   └─ option button → prefilledPaymentLink(saved url, {
-                        amount: Total due, invoiceNumbers: [invoicenumber…] })
+                        amount: Total still due, invoiceNumbers: [still-owing invoicenumber…] })
         secure.cpacharge.com / secure.lawpay.com / secure.affinipay.com:
           + amount=150 (or 150.50) & Invoice=INV-1, INV-2   - editable
+          + reference=PMS-INV:1,2 & readOnlyFields=reference (v1.41.0;
+            plain invoice numbers only, ≤128 chars, else no reference)
         any other host: the saved link unchanged
      → window.open(url, "_blank", "noopener,noreferrer")
-  nothing here marks an invoice paid - staff do, once the money arrives
+     → startWaiting(ids, total still due)   sessionStorage (v1.43.0)
+       loader "Waiting for your payment to be confirmed…" (Pay hidden),
+       status every 10 s → less owed: "received" / nothing owed: "paid";
+       10 min → "not confirmed yet" + Check again / Show payment options
+  nothing here marks an invoice paid. With CPACharge connected (admin
+  Settings → Payment options), invoice-backend reads the reference and marks
+  the invoices paid within ~2 minutes; otherwise staff do
 ```
 
 ---
