@@ -8,6 +8,41 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-15 · v1.44.0 · Chats & Tasks in the exact design · staging only
+
+**Decision:** Chats & Tasks follows pms-client-design exactly: full-height
+panes (chat list, conversation, tasks), WhatsApp-style bubbles, 16px text,
+light and dark. Behaviour and API calls are unchanged; tests written against
+the old screen pass unchanged on the new one.
+
+- **Kept from the old screen (the design lacks them):** the rich-text editor
+  (CKEditor, with attach file, emoji and shortcodes), the New Chat drawer, the
+  5-minute edit/delete window, "Edit expired", read ticks, the 15 s refresh,
+  "completed client tasks" posted when the last task is ticked.
+- **Left out of the design (no server support):** reactions, Undo after delete,
+  task due dates, chat search (left out on 10 Dec too).
+- **Changed on purpose:** Edit happens in the message box (design) instead of a
+  dialog. The open chat is kept in the address (`?chat=<id>`), so a refresh
+  keeps it open; `/updatechat/:id` from Home redirects there.
+- **Toasts move to sonner** for this screen (the migration rule). `<Toaster />`
+  is mounted once in index.js; `ui/sonner.jsx` takes light/dark from
+  AppearanceContext instead of next-themes (which was imported but never
+  installed). Other screens keep `useToast` until they are migrated.
+- **CKEditor is lazy-loaded** through `components/RichTextEditor.jsx`: the main
+  bundle is about 413 KB smaller. Its colours now come from the theme tokens
+  (CSS variables in index.css), so it is dark in dark mode.
+- **New packages (approved 2026-12-15):** `sonner`, `@radix-ui/react-dropdown-menu`
+  2.1.16 and `@radix-ui/react-checkbox` 1.3.3, pinned exactly. *Rejected:* their
+  2026 releases, which import `@radix-ui/utils/...` sub-paths that CRA's Jest 27
+  can't resolve (the test suite fails to load).
+- **Reply quotes are plain text** (decoded from the HTML) instead of HTML cut at
+  100 characters, which could break the markup.
+- **Not fixed here:** message HTML is still inserted without sanitising (needs
+  DOMPurify, not on the approved list); the editor's emoji and shortcode pop-ups
+  keep their own inline colours.
+
+---
+
 ## 2026-12-15 · docs only · Migration guide (CLAUDE.md) and progress tracker (MIGRATION.md)
 
 **Decision:** the move to the new design (C:\NewClientDesign\pms-client-design)

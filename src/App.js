@@ -17,7 +17,8 @@ import Organizers from "./pages/Organizers/Organizers";
 import Proposals from "./pages/Proposals/Proposals";
 import Invoice from "./pages/Billing/Invoice";
 import Settings from "./pages/Settings";
-import UpdateChat from "./pages/Chat&Tasks/UpdateChat";
+// /updatechat/:_id (links from Home) now opens the chat on Chats & Tasks
+import { UpdateChatRedirect } from "./pages/Chat&Tasks/ChatTasks";
 import PayInvoice from "./pages/Billing/PayInvoice";
 import TrashedDocs from "./docs-management/TrashedDocs";
 import DocsFolderTree from "./docs-management/DocsFolderTree";
@@ -77,7 +78,7 @@ const App = () => {
           path="updatechat/:_id"
           element={
             <ProtectedRoute>
-              <UpdateChat />
+              <UpdateChatRedirect />
             </ProtectedRoute>
           }
         />

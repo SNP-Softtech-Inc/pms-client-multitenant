@@ -1,7 +1,18 @@
 // Behaviour of the Chats & Tasks page (thread list + open conversation).
 // Written against the old page first, then run unchanged against the new one.
+import { TextEncoder, TextDecoder } from "util";
 import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+
+global.TextEncoder = global.TextEncoder || TextEncoder;
+global.TextDecoder = global.TextDecoder || TextDecoder;
+
+// Same router workaround as src/Navbar.test.js (CRA's Jest can't read
+// react-router 7's package "exports"). The page keeps the open chat in the
+// address (?chat=<id>), so it now needs a router.
+jest.mock("react-router-dom", () => jest.requireActual("react-router-dom/dist/index.js"), { virtual: true });
+jest.mock("react-router/dom", () => jest.requireActual("react-router/dist/development/dom-export.js"), { virtual: true });
+const { MemoryRouter, Routes, Route, useLocation } = require("react-router-dom");
 
 jest.mock("../../hooks/useAutoRefresh", () => ({ useAutoRefresh: () => {} }));
 jest.mock("./UpdateChat", () => (props) => (
@@ -23,6 +34,23 @@ jest.mock("../../services/api", () => ({
 }));
 const { chatAPI, accountsAPI } = require("../../services/api");
 const ChatsTasks = require("./ChatTasks").default;
+const { UpdateChatRedirect } = require("./ChatTasks");
+
+const Where = () => {
+  const loc = useLocation();
+  return <p data-testid="where">{loc.pathname + loc.search}</p>;
+};
+
+const renderPage = (url = "/chatstasks") =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/chatstasks" element={<ChatsTasks />} />
+        <Route path="/updatechat/:_id" element={<UpdateChatRedirect />} />
+      </Routes>
+      <Where />
+    </MemoryRouter>
+  );
 
 const CHATS = [
   {
@@ -55,7 +83,7 @@ beforeEach(() => {
 });
 
 test("title and the thread list", async () => {
-  render(<ChatsTasks />);
+  renderPage();
   expect(screen.getByRole("heading", { level: 1, name: "Chats & Tasks" })).toBeInTheDocument();
   expect(await screen.findByText("Missing 1099-B")).toBeInTheDocument();
   expect(chatAPI.getChatsByAccountAndStatus).toHaveBeenCalledWith("acc1", true, "client");
@@ -67,26 +95,26 @@ test("title and the thread list", async () => {
   expect(screen.getByText("Ana: Second note")).toBeInTheDocument();
   expect(screen.getByText("You: Thanks!")).toBeInTheDocument();
   expect(screen.getByText("No messages yet")).toBeInTheDocument();
-  expect(screen.getByText("No conversation selected")).toBeInTheDocument();
+  expect(screen.getByText("Select a chat")).toBeInTheDocument();
 });
 
 test("long last messages are cut at 40 characters, HTML decoded", async () => {
   chatAPI.getChatsByAccountAndStatus.mockResolvedValue({ data: { chataccountwise: [{ ...CHATS[0], description: [CHATS[0].description[0]] }] } });
-  render(<ChatsTasks />);
+  renderPage();
   expect(await screen.findByText("Ana: Please upload the 1099-B form from your ...")).toBeInTheDocument();
 });
 
 test("clicking a thread marks it read and opens it in the right pane", async () => {
-  render(<ChatsTasks />);
+  renderPage();
   fireEvent.click(await screen.findByText("Missing 1099-B"));
   expect(screen.getByText("conversation c1 embedded")).toBeInTheDocument();
-  expect(screen.queryByText("No conversation selected")).not.toBeInTheDocument();
+  expect(screen.queryByText("Select a chat")).not.toBeInTheDocument();
   await waitFor(() => expect(chatAPI.markAllAsRead).toHaveBeenCalledWith("c1", "acc1", "Admin"));
   await waitFor(() => expect(chatAPI.getChatsByAccountAndStatus).toHaveBeenCalledTimes(2));
 });
 
 test("New Chat opens the composer for this account; closing refetches", async () => {
-  render(<ChatsTasks />);
+  renderPage();
   await screen.findByText("Missing 1099-B");
   await waitFor(() => expect(accountsAPI.getAccountById).toHaveBeenCalled());
   fireEvent.click(screen.getByRole("button", { name: /New Chat/ }));
@@ -97,6 +125,24 @@ test("New Chat opens the composer for this account; closing refetches", async ()
 
 test("no chats shows the empty message", async () => {
   chatAPI.getChatsByAccountAndStatus.mockResolvedValue({ data: { chataccountwise: [] } });
-  render(<ChatsTasks />);
+  renderPage();
   expect(await screen.findByText("No chats found")).toBeInTheDocument();
+});
+
+test("the open chat is kept in the address, so a refresh keeps it open", async () => {
+  renderPage();
+  fireEvent.click(await screen.findByText("Missing 1099-B"));
+  expect(screen.getByTestId("where")).toHaveTextContent("/chatstasks?chat=c1");
+});
+
+test("a link with ?chat= opens that chat and marks it read", async () => {
+  renderPage("/chatstasks?chat=c2");
+  expect(await screen.findByText("conversation c2 embedded")).toBeInTheDocument();
+  await waitFor(() => expect(chatAPI.markAllAsRead).toHaveBeenCalledWith("c2", "acc1", "Admin"));
+});
+
+test("the old /updatechat/:id address (Home) opens the chat here", async () => {
+  renderPage("/updatechat/c1");
+  expect(await screen.findByText("conversation c1 embedded")).toBeInTheDocument();
+  expect(screen.getByTestId("where")).toHaveTextContent("/chatstasks?chat=c1");
 });

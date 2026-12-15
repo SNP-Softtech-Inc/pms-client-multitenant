@@ -435,3 +435,33 @@
   height: auto;
 }
 
+/* CKEditor (the chat message box, src/TextEditor) takes its colours from the
+   theme tokens, so it follows light and dark mode like the rest of the page.
+   :root:root outranks the :root rules in ckeditor5.css, which loads later
+   (the editor is lazy-loaded). The tokens change under .dark by themselves. */
+:root:root {
+  --ck-color-base-background: hsl(var(--card));
+  --ck-color-base-foreground: hsl(var(--muted));
+  --ck-color-base-border: hsl(var(--border));
+  --ck-color-text: hsl(var(--foreground));
+  --ck-color-toolbar-background: hsl(var(--card));
+  --ck-color-toolbar-border: hsl(var(--border));
+  --ck-color-button-default-hover-background: hsl(var(--muted));
+  --ck-color-button-default-active-background: hsl(var(--muted));
+  --ck-color-button-on-background: hsl(var(--accent));
+  --ck-color-button-on-hover-background: hsl(var(--muted));
+  --ck-color-button-on-color: hsl(var(--primary));
+  --ck-color-dropdown-panel-background: hsl(var(--popover));
+  --ck-color-dropdown-panel-border: hsl(var(--border));
+  --ck-color-panel-background: hsl(var(--popover));
+  --ck-color-panel-border: hsl(var(--border));
+  --ck-color-list-background: hsl(var(--popover));
+  --ck-color-list-button-hover-background: hsl(var(--muted));
+  --ck-color-input-background: hsl(var(--background));
+  --ck-color-input-border: hsl(var(--input));
+  --ck-color-input-text: hsl(var(--foreground));
+  --ck-color-focus-border: hsl(var(--ring));
+  --ck-color-labeled-field-label-background: hsl(var(--popover));
+  --ck-color-split-button-hover-background: hsl(var(--muted));
+}
+
