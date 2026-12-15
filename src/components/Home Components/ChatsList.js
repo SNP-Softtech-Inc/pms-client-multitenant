@@ -7,11 +7,27 @@ import { useNavigate } from "react-router-dom";
 // import { useTheme } from "@mui/material/styles";
 import { chatAPI } from "../../services/api"; // ✅ use your API
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
-import { MessageSquare, ArrowRight } from "lucide-react";
+import { MessageSquare } from "lucide-react";
+import { HomeSection, HomeRows, HomeRow, CountPill, HOME_TONES } from "../home/HomeSection";
 import logger from "../../lib/logger";
 
-const ChatsList = ({ accountId }) => {
+// "Ana Patel" -> "AP" (avatar in the design's chat rows)
+const initialsOf = (name = "") =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("") || "?";
+
+const ChatsList = ({ accountId, onSummary }) => {
   const [chats, setChats] = useState([]);
+  // Shown (with "All done") once loaded, as in the design; hidden while loading or on error.
+  const [loaded, setLoaded] = useState(false);
+  // Home count cards (display only): report what is pending once loaded.
+  useEffect(() => {
+    if (loaded) onSummary?.({ count: chats.length, unread: chats.reduce((sum, c) => sum + (Number(c.unreadCount) || 0), 0) });
+  }, [loaded, chats, onSummary]);
   // const theme = useTheme();
   const navigate = useNavigate();
 
@@ -20,6 +36,7 @@ const ChatsList = ({ accountId }) => {
     try {
       const response = await chatAPI.getUnreadMessages(accountId, "Admin");
       setChats(response.data.chats || []);
+      setLoaded(true);
     } catch (error) {
       logger.error("Error fetching unread chats:", error);
     }
@@ -130,43 +147,49 @@ const ChatsList = ({ accountId }) => {
           </Box>
         </Box>
       )} */}
-      {chats.length > 0 && (
-        <div className="px-5 py-3">
-          <div className="flex items-center gap-2 mb-2.5">
-            <MessageSquare size={13} className="text-blue-400 shrink-0" />
-            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest">Chats & Tasks</span>
-            <span className="ml-auto text-[11px] font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
-              {chats.length}
-            </span>
-          </div>
-          <div className="flex flex-col gap-1.5">
+      {/* New client design: one card per category (components/home/HomeSection) */}
+      {(loaded || chats.length > 0) && (
+        <HomeSection
+          id="chats"
+          icon={MessageSquare}
+          tone={HOME_TONES.chats}
+          title="Chats"
+          subtitle={chats.length ? `${chats.length} waiting on you` : "All done"}
+          viewAllTo="/chatstasks"
+          className="basis-full md:col-span-2"
+          empty={chats.length === 0 && "No unread messages or open chat tasks."}
+        >
+          <HomeRows>
             {chats.map((chat) => {
               const mostRecentMessage = chat.messages[chat.messages.length - 1];
               const sender = mostRecentMessage.sender || "Unknown Sender";
               const message = mostRecentMessage.message || "";
               return (
-                <div
+                <HomeRow
                   key={chat.chatId}
                   onClick={() => handleShowChat(chat.chatId)}
-                  className="group relative flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-background px-3.5 py-2.5 cursor-pointer hover:bg-muted/50 hover:border-border transition-all duration-200"
-                >
-                  {chat.unreadCount > 1 && (
-                    <span className="absolute top-2 right-8 min-w-[18px] h-[18px] rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center px-1">
-                      {chat.unreadCount}
+                  leading={
+                    <span
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary"
+                      aria-hidden="true"
+                    >
+                      {initialsOf(sender)}
                     </span>
-                  )}
-                  <div className="min-w-0">
-                    <p className="text-[12px] font-semibold text-foreground truncate">{chat.chatSubject}</p>
-                    <p className="text-[12px] text-muted-foreground truncate mt-0.5">
-                      {sender}: {stripHtmlAndLimit(message, 15)}
-                    </p>
-                  </div>
-                  <ArrowRight size={13} className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
+                  }
+                  title={chat.chatSubject}
+                  badge={
+                    chat.unreadCount > 1 && (
+                      <CountPill title={`${chat.unreadCount} unread`}>{chat.unreadCount}</CountPill>
+                    )
+                  }
+                  quote={`${sender}: ${stripHtmlAndLimit(message, 15)}`}
+                  action="Reply"
+                  primary
+                />
               );
             })}
-          </div>
-        </div>
+          </HomeRows>
+        </HomeSection>
       )}
     </>
   );

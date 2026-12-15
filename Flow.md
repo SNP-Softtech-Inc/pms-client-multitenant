@@ -39,6 +39,154 @@ Route protection is `src/context/ProtecteRoute.js` — spelled as shown
 
 ---
 
+## Look: the new client design (v1.25.0, phases 1–2)
+
+The portal is being reskinned to the new client design (`pms-client-design`,
+a separate prototype on sample data). Only looks change; data and behaviour
+stay. See decisions.md for the phase plan and what was left out.
+
+- **Colours, radius, shadows, animations:** the shadcn-style CSS variables in
+  `src/index.css` (`--primary`, `--border`, … plus the design's `--navy`,
+  `--subtle`, `--line-strong`, `--chat-*`) feed `tailwind.config.js`
+  (`bg-primary`, `shadow-card`, `animate-fade-up`, …). Changing a value there
+  changes every page that uses the token. `tailwindcss-animate` supplies
+  `animate-in` / `fade-in-0` / `zoom-in-95` etc.
+- **Font:** Inter, loaded in `public/index.html`.
+- **Shared components:** `src/components/ui/*` (button, badge, card, dialog,
+  table, tooltip, avatar, label, skeleton).
+- **Page frame:** `Dashboard.js` puts `Navbar.js` in a fixed bar exactly 4rem
+  (`h-16`) tall and offsets the page with `pt-16`; Documents' sticky toolbar
+  uses `top-16` against it, so the bar's height must not change.
+- **Top bar (`Navbar.js`):** menu items from `sidebarAPI.getSidebar()` (MUI
+  icon names → lucide icons via `src/lib/icons.js`; unknown name → a circle),
+  the open account from `accountsAPI.getAccountById(accountId)`. 1280px and
+  wider: menu inline. Narrower: a menu button opens a panel. The account menu
+  lists every account (Active marked); picking another calls
+  `setSelectedAccount` and goes to `/home`; Settings → `/settings`; Logout →
+  the context's `logout()`. Escape or a click outside closes the menus.
+- **Sign-in screens (v1.26.0, phase 3):** `/login` (`Signin.js`),
+  `/forgot-password`, `/reset-password/:token`, `/updatepassword/:token`
+  (`ActivateAccount.js`) render inside `login-signup/AuthShell.jsx` - navy
+  brand panel 1024px and wider, a compact navy bar above the form below that.
+  AuthShell also holds the shared pieces: `AuthHeading`, `AuthAlert`,
+  `IconInput`, `RevealButton`, `FieldError`, `PasswordRules` /
+  `RequirementItem`, `AuthStatus`, `Spinner`. Sign in with several accounts
+  still opens the Select Account dialog on the same page.
+- **Home (v1.27.0, phase 4):** `pages/Home.js` shows the greeting, then
+  Work in Progress (`ClientFacingJobs`, only jobs with
+  `visibilityForClient`), then "Waiting for action": one card per category
+  that has something pending - Organizers, Billing, Chats & Tasks, Proposals
+  & ELs, Documents Awaiting Your Action (`DocuSealWrapper` →
+  `DocuSealMultiSigner`). A category with nothing pending draws nothing. The
+  cards come from `components/home/HomeSection.jsx` (`HomeSection`,
+  `HomeRows`, `HomeRow`, `CountPill`); each list still fetches its own data
+  and handles its own click. The whole row is the button; the "Pay" /
+  "Open" / "Complete" label on the right is part of it. Cards wrap: two share a
+  row when there is room (24rem each), a card alone in its row stretches
+  across, Chats and Documents always take the full width. QuickLinks sits on the
+  right 1024px and wider, below the lists on narrower screens.
+  `DocuSealMultiSigner`'s outer wrapper is `display: contents`, so its card
+  is a cell of that grid and its dialogs (fixed position) take no space.
+- **Settings (v1.28.0):** `pages/Settings.js` - `PageHeader`, profile banner
+  (`ProfilePictureUpload`), Personal Details (Edit Profile → First / Middle /
+  Last name, Phone → `contactsAPI.updateContactWithoutPassword`; email is
+  read-only), Account Details (read-only, from `accountsAPI.getAccountById`).
+  Shared page pieces: `src/components/page.jsx` (`PageHeader`, `Section`,
+  `SectionHeading`, `EmptyState`).
+- **Billing (v1.29.0):** `pages/Billing/Billing.js` (title + card with the
+  Invoices / Payments tabs, `Outlet` inside) → `Invoice.js` (index and
+  `/billing/invoices`: `invoiceAPI.getInvoiceListByAccountId`; select rows →
+  Pay Invoice → `/payinvoice`) and `Payment.js` (`/billing/payments`:
+  `invoiceAPI.getOfflinePaymentsByAccountId`).
+- **Proposals & ELs (v1.30.0):** `pages/Proposals/Proposals.js` -
+  `proposalAPI.getAccountProposalsByAccountIds([accountId])`, grouped into
+  waiting (Pending, Partially Signed) and the rest; a row opens
+  `ProposalPreviewDialog` (unchanged).
+- **Organizers (v1.31.0):** `pages/Organizers/Organizers.js` -
+  `organizerAPI.getActiveOrganizerByAccountId(accountId, true)`, shown as cards;
+  a card opens `OrganizerDialog` (unchanged).
+- **Chats & Tasks (v1.44.0, exact design):** `pages/Chat&Tasks/ChatTasks.js` -
+  full-height panes under the top bar: chat list | conversation | tasks.
+  - List: `chatAPI.getChatsByAccountAndStatus(accountId, true, "client")`, shown
+    by `components/chat/ChatList.jsx` (unread = firm messages not read).
+  - The open chat lives in the address, `/chatstasks?chat=<id>`. Opening one (a
+    click or a link) → `chatAPI.markAllAsRead(id, accountId, "Admin")` → silent
+    list reload. `/updatechat/:id` (Home) redirects there (`UpdateChatRedirect`).
+  - Conversation: `UpdateChat` (embedded) → `chatAPI.getChatById(id, "client")`,
+    again every 15 s. Bubbles: `components/chat/ChatMessage.jsx`; Reply on hover,
+    and for your own messages under 5 minutes old a ⋮ menu with Edit / Delete.
+    Edit puts the message into the message box (Send becomes Save) →
+    `chatAPI.updateMessage`; Delete → `chatAPI.deleteMessageForClient`.
+  - Message box: `components/RichTextEditor.jsx` (lazy-loads CKEditor from
+    `TextEditor/`; attach file uploads and sends). Send →
+    `chatAPI.sendMessageFromClient(id, { newDescriptions: [...] })`.
+  - Tasks: `components/chat/TasksPanel.jsx`; a tick saves all tasks with
+    `chatAPI.updateTaskCheckedStatus`; ticking the last one also posts
+    "completed client tasks". A column from xl, a "Tasks (n)" overlay below.
+  - Phones: one pane at a time (list, or the chat with a back arrow).
+  - New Chat → `NewChat` drawer → `chatAPI.createChatAdmin`, then opens the chat.
+  - Toasts: `sonner` (top centre); `<Toaster />` is mounted once in `index.js`.
+- **Documents (v1.33.0):** `docs-management/DocsFolderTree.js` (route
+  `/document`) and `TrashedDocs.js` (`/trashDocs`) - restyled by class names
+  only; data loading, uploads and actions unchanged.
+- **Light/dark (v1.34.0):** `context/AppearanceContext.js` (wraps the app in
+  `index.js`; also gives MUI a matching theme) → `<html class="dark">`; the
+  top-bar button in `Navbar.js` calls `setTheme`. Saved in `localStorage`
+  `client-portal-appearance`; `public/index.html` applies it before paint.
+- **Documents, full design (v1.36.0):** the old header's four buttons now
+  live in the explorer toolbar (`DocsFolderTree.js`), same handlers; the
+  `drawers/*` panels open as centred dialogs (classes only). File icons come
+  from `docs-management/docStyles.jsx`.
+- **Documents, folder explorer (v1.45.0):** `DocsFolderTree.js` loads the tree
+  (`clientListFoldersAndFiles`) and keeps `currentPath` (null = All folders).
+  `lib/docsTree.js` works out the open folder's chain, its contents, what may
+  be selected and what is waiting for the client; `DocumentsExplorer.jsx`
+  draws the folder tree, breadcrumbs, list/grid switch, waiting panel and the
+  "Move to Trash?" dialog.
+  - Open a folder: name, card, tree or breadcrumb → `openFolder(path)` (clears
+    the selection, expands the tree above it). `?folder=` does the same once.
+  - Open a file: `handleFileClick`. Nothing to do first (`opensDirectly`) →
+    `window.open` at once, then the view audit and New-tag removal. Otherwise
+    invoice dialog / approval window / DocuSeal, as before.
+  - Waiting panel → the same `handleFileClick`.
+  - ⋮ menu (Radix) → `handleMenuAction(action, item)`; Delete →
+    "Move to Trash?" → `trashItem`. Bulk Delete → same dialog →
+    `handleBulkTrash`.
+- **Documents windows (v1.46.0):** the five `drawers/*` files render the
+  design's `Modal` (Radix) with `FolderPicker.jsx` (radio list by path; hides
+  the firm's folder, disables sealed ones and, for Move, the items being moved
+  and anything inside them). Same requests as before.
+  - Approval: `fetApprovalDetails(id)` → `selectedDoc` → `ApprovalWindow`
+    (review → optional reason step) → `handleApprovalAction(id, action,
+    reason)` → `updateApprovalStatus`, then `updateStatus(authStatus)`. The
+    window stays open on failure (`approvalBusy` disables it meanwhile).
+  - Signing (`dialogOpen`) and the invoice lock (`invoiceDialogOpen`, then
+    `PayInvoice` inline) render in `OverlayWindow` - same look, no focus trap.
+  - ⋮ menu actions that open a window wait one tick (`afterMenu`).
+- **Loading states (v1.47.0):** each page shows a skeleton until its first
+  answer or failure, never the empty message: Invoices / Trash / an opened
+  chat via a `loaded` flag set in the fetch's `finally`; Payments, Settings
+  and the Chats list via `loading` starting true. Table pages use
+  `TableSkeletonRows` (`components/page.jsx`). Silent auto refreshes skip it.
+- **Home count cards and Recently completed (v1.37.0):** each Home list
+  (`ChatsList`, `BillingList`, `ProposalsList`, `OrganizersList`,
+  `DocuSealWrapper` → `DocuSealMultiSigner`) calls `onSummary` after loading;
+  `Home.js` turns that into `HomeSummary` cards. `RecentlyCompleted` calls
+  `invoiceAPI.getInvoiceListByAccountId`,
+  `proposalAPI.getAccountProposalsByAccountIds` and
+  `organizerAPI.getActiveOrganizerByAccountId` (the same calls as Billing,
+  Proposals and Organizers). Quick Links is no longer on Home.
+
+- **Home frame (v1.39.0):** `pages/Home.js` wraps the page in the
+  prototype's `<main>` frame (max 1240px, 32px sides, 16px text) instead of
+  `page-container`; the section grid stretches side-by-side cards to equal
+  height. Other pages still use `page-container` and 14px text.
+
+- **Home on big monitors (v1.40.0):** from 1536px the Home frame widens past
+  the design's 1440px (1760px, then 2080px from 2240px; sidebar 380px).
+
+---
+
 ## The API layer
 
 ```
@@ -122,8 +270,8 @@ file name   <a href=previewUrl(fileUrl, name)>      lib/filePreview.js
             plain click → handleFileClick (unchanged); Ctrl/middle click →
               the browser opens it, and a view is still recorded
 folder name <a href="/client/document?folder=<path>">
-            plain click toggles as before; opened from a link, the page
-              expands ancestorPaths(folder) and scrolls to it
+            plain click opens the folder (v1.45.0); opened from a link,
+              the page opens that folder and expands ancestorPaths(folder)
 row menu    "Open in New Tab" → openDocument, which also uses previewUrl;
               not offered when opensDirectly is false
 ```

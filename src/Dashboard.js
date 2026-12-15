@@ -50,9 +50,10 @@ import Navbar from "./Navbar";
 
 export default function Dashboard() {
   return (
-    <div className="min-h-screen bg-gray-100">
-      
-      {/* Fixed Navbar */}
+    <div className="min-h-screen bg-background">
+
+      {/* Fixed Navbar - exactly 4rem (h-16) tall; pages offset against it
+          (pt-16 below, Documents' sticky toolbar uses top-16) */}
       <div className="fixed top-0 left-0 w-full z-50">
         <Navbar />
       </div>

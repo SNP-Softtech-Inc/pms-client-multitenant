@@ -936,18 +936,24 @@
 // 📁 Drawer: Move Folder / File (Light/Dark Theme)
 // ============================
 
-import React, { useState, useEffect } from "react";
-// import { toast } from "material-react-toastify";
-import {
-  FaFilePdf,
-  FaFileWord,
-  FaFileExcel,
-  FaFileImage,
-  FaFileAlt,
-} from "react-icons/fa";
-import { AiFillFileUnknown } from "react-icons/ai";
+// v1.46.0: the design's "Move" window (pms-client-design
+// components/folders/MoveModal.jsx) in place of the drawer. Same requests
+// (moveItem for one item, bulkMoveItems for several).
+//
+// Fixed: the old drawer defaulted selectedPaths to a new [] on every render
+// and copied it into state from an effect, so with one item open it
+// re-rendered for ever. The items to move are now worked out from the props.
+import React, { useMemo, useState, useEffect } from "react";
+import { CircleAlert, FolderOpen } from "lucide-react";
+import { toast } from "sonner";
 import { accountDocsAPI } from "../../services/api";
-import { useToast } from "../../hooks/useToast";
+import { Button } from "../../components/ui/button";
+import { Modal } from "../DocumentsExplorer";
+import FolderPicker, { pathLabel } from "../FolderPicker";
+
+const NO_PATHS = [];
+const nameOf = (path) => path.split("/").pop() || path;
+const parentOf = (path) => path.split("/").slice(0, -1).join("/");
 
 const MoveDrawer = ({
   isOpen,
@@ -956,65 +962,62 @@ const MoveDrawer = ({
   fetchFolderTree,
   selectedFolderForMenu,
   isBulkOperation = false,
-  selectedPaths = [],
-  onMoveComplete
+  selectedPaths = NO_PATHS,
+  onMoveComplete,
 }) => {
   const [destinationPath, setDestinationPath] = useState("");
-  const [sourcePaths, setSourcePaths] = useState([]);
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-const toast =useToast()
+
+  const sourcePaths = useMemo(() => {
+    if (isBulkOperation && selectedPaths.length > 0) return selectedPaths;
+    if (selectedFolderForMenu?.path) return [selectedFolderForMenu.path];
+    return NO_PATHS;
+  }, [isBulkOperation, selectedPaths, selectedFolderForMenu]);
+
   useEffect(() => {
-    if (isOpen) {
-      if (isBulkOperation && selectedPaths.length > 0) {
-        setSourcePaths(selectedPaths);
-      } else if (selectedFolderForMenu) {
-        setSourcePaths([selectedFolderForMenu.path]);
-      }
-    } else {
+    if (!isOpen) {
       setDestinationPath("");
-      setMessage("");
+      setError("");
       setLoading(false);
     }
-  }, [isOpen, selectedFolderForMenu, isBulkOperation, selectedPaths]);
+  }, [isOpen]);
+
+  // A folder can't go into itself or anything inside it.
+  const isInsideSource = (destPath) =>
+    sourcePaths.some((sourcePath) => destPath === sourcePath || destPath.startsWith(sourcePath + "/"));
+  // Everything chosen already lives in this folder.
+  const alreadyThere = (destPath) => sourcePaths.length > 0 && sourcePaths.every((p) => parentOf(p) === destPath);
 
   const handleMove = async () => {
+    if (sourcePaths.length === 0) {
+      setError("Nothing is selected to move.");
+      return;
+    }
+    if (!destinationPath) {
+      setError("Choose a folder to move to.");
+      return;
+    }
+
     try {
-      setMessage("");
+      setError("");
       setLoading(true);
-
-      if (sourcePaths.length === 0) {
-        setMessage("No source items selected.");
-        toast.warning("No items selected");
-        return;
-      }
-
-      if (!destinationPath) {
-        setMessage("Please select a destination folder.");
-        toast.warning("Select destination folder");
-        return;
-      }
 
       const isBulk = sourcePaths.length > 1 || isBulkOperation;
 
-      let res;
-
       if (isBulk) {
-        res = await accountDocsAPI.bulkMoveItems({
+        await accountDocsAPI.bulkMoveItems({
           paths: sourcePaths,
           targetPath: destinationPath,
         });
       } else {
-        res = await accountDocsAPI.moveItem({
+        await accountDocsAPI.moveItem({
           sourcePath: sourcePaths[0],
           destinationPath,
         });
       }
 
-      const data = res.data;
-
-      setMessage(data.message);
-      toast.success("Moved Successfully");
+      toast.success(`Moved to ${pathLabel(destinationPath)}`);
 
       if (onMoveComplete) {
         onMoveComplete(destinationPath);
@@ -1023,210 +1026,89 @@ const toast =useToast()
       onClose();
       await fetchFolderTree?.();
     } catch (err) {
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Move failed";
-
-      setMessage(errorMessage);
+      const errorMessage = err.response?.data?.error || err.response?.data?.message || "Move failed";
+      setError(errorMessage);
       toast.error(errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
-  const getItemNameFromPath = (path) => {
-    return path.split('/').pop() || path;
-  };
+  if (!isOpen) return null;
 
-  const isInvalidDestination = (destPath) => {
-    return sourcePaths.some(sourcePath => {
-      return destPath.startsWith(sourcePath + '/') || destPath === sourcePath;
-    });
-  };
+  const one = sourcePaths.length === 1;
+  const oneName = (!isBulkOperation && selectedFolderForMenu?.name) || nameOf(sourcePaths[0] || "");
+  const title = one ? `Move “${oneName}”` : `Move ${sourcePaths.length} items`;
+  const blocked = !destinationPath || isInsideSource(destinationPath) || alreadyThere(destinationPath);
+
+  let status = null;
+  if (!destinationPath) {
+    status = <span className="text-muted-foreground">Choose a folder.</span>;
+  } else if (alreadyThere(destinationPath)) {
+    status = (
+      <span className="text-muted-foreground">
+        {one ? "It’s already in this folder." : "They’re already in this folder."}
+      </span>
+    );
+  } else {
+    status = (
+      <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+        <FolderOpen className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+        Moves to: <span className="truncate font-medium text-foreground">{pathLabel(destinationPath)}</span>
+      </span>
+    );
+  }
 
   return (
-    <>
-      {/* BACKDROP */}
-      {isOpen && (
-        <div
-          onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
-        />
-      )}
-
-      {/* DRAWER */}
-      <div
-        className={`
-          fixed top-0 right-0 z-50 h-full
-          w-full sm:w-[640px] md:w-[520px]
-          bg-white dark:bg-gray-900
-          text-gray-900 dark:text-gray-100
-          border-l border-gray-200 dark:border-gray-700
-          shadow-lg flex flex-col
-          transition-transform duration-300
-          ${isOpen ? "translate-x-0" : "translate-x-full"}
-        `}
-      >
-        {/* HEADER */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-          <div>
-            <h2 className="text-sm font-semibold">
-              {isBulkOperation ? "📦 Move Multiple Items" : "📁 Move Item"}
-            </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {isBulkOperation
-                ? "Move multiple items to a new location"
-                : "Move this item to a different folder"}
-            </p>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-md text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
-          >
-            ✕
-          </button>
-        </div>
-
-        {/* BODY */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-
-          {/* Source */}
-          <div className="space-y-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-md">
-            <div className="text-xs font-semibold text-blue-700 dark:text-blue-300 uppercase">
-              {isBulkOperation ? "Items to Move:" : "Item to Move:"}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {sourcePaths.slice(0, 5).map((path, i) => (
-                <span key={i} className="px-2 py-1 text-xs rounded border bg-white dark:bg-gray-800 border-blue-300 text-blue-700 dark:text-blue-300">
-                  {getItemNameFromPath(path)}
-                </span>
-              ))}
-            </div>
-
-            <div className="text-xs text-gray-500 dark:text-gray-400">
-              Total: {sourcePaths.length}
-            </div>
-          </div>
-
-          {/* MESSAGE */}
-          {message && (
-            <div className={`text-sm p-3 rounded-md border ${
-              message.includes("failed")
-                ? "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-300 dark:border-red-800"
-                : "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-300 dark:border-blue-800"
-            }`}>
-              {message}
-            </div>
-          )}
-
-          {/* WARNING */}
-          {isInvalidDestination(destinationPath) && (
-            <div className="text-sm p-3 rounded-md bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300 border border-yellow-200 dark:border-yellow-800">
-              ⚠️ Cannot move into itself/subfolder
-            </div>
-          )}
-
-          {/* TREE */}
-          <div>
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
-              Select Destination Folder
-            </label>
-
-            <div className="mt-2 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-2 max-h-96 overflow-y-auto">
-              <FolderTreeSelector
-                items={folderTree}
-                onSelect={setDestinationPath}
-                selectedFolder={destinationPath}
-                disabledPaths={sourcePaths}
-              />
-            </div>
-
-            <div className="text-xs mt-2 p-2 bg-gray-100 dark:bg-gray-800 rounded text-gray-600 dark:text-gray-300">
-              Selected: {destinationPath || "None"}
-            </div>
-          </div>
-        </div>
-
-        {/* FOOTER */}
-        <div className="border-t border-gray-200 dark:border-gray-700 px-6 py-4 flex justify-end gap-3">
-          <button
-            onClick={onClose}
-            className="text-sm px-3 py-1.5 rounded hover:bg-gray-100 dark:hover:bg-gray-800"
-          >
+    <Modal
+      title={title}
+      description={one ? "Choose the folder to move it to." : "Choose the folder to move them to."}
+      onClose={loading ? undefined : onClose}
+      footer={
+        <>
+          <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
             Cancel
-          </button>
-
-          <button
-            onClick={handleMove}
-            disabled={!destinationPath || loading || isInvalidDestination(destinationPath)}
-            className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-          >
-            {loading ? "Moving..." : "Move Items"}
-          </button>
-        </div>
-      </div>
-    </>
-  );
-};
-
-// ============================
-// 🔹 Folder Tree (Dark Theme)
-// ============================
-
-const FolderTreeSelector = ({ items, onSelect, selectedFolder, level = 0, disabledPaths = [] }) => {
-  const [expanded, setExpanded] = useState({});
-
-  const toggleExpand = (path) => {
-    setExpanded(prev => ({ ...prev, [path]: !prev[path] }));
-  };
-
-  const isDisabled = (path) => {
-    return disabledPaths.some(p => path === p || path.startsWith(p + "/"));
-  };
-
-  return (
-    <ul className="space-y-0.5">
-      {items?.map((item) => {
-        if (item.type !== "folder") return null;
-        if (item.name?.toLowerCase() === "firm documents shared with client") return null;
-
-        const selected = selectedFolder === item.path;
-        const disabled = isDisabled(item.path) || item.meta?.readOnly;
-
-        return (
-          <li key={item.path}>
-            <div
-              onClick={() => !disabled && onSelect(item.path)}
-              style={{ paddingLeft: `${level * 12}px` }}
-              className={`
-                flex items-center gap-2 py-1.5 px-2 rounded
-                ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700"}
-                ${selected ? "bg-blue-100 dark:bg-blue-900/40" : ""}
-              `}
-            >
-              <span className="text-yellow-600 dark:text-yellow-400">📁</span>
-
-              <span className={`text-sm ${selected ? "font-semibold text-blue-700 dark:text-blue-300" : ""}`}>
-                {item.name}
+          </Button>
+          <Button type="button" onClick={handleMove} disabled={loading || blocked}>
+            {loading ? "Moving…" : "Move here"}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        {!one && sourcePaths.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {sourcePaths.slice(0, 5).map((path) => (
+              <span key={path} className="max-w-[12rem] truncate rounded-md border bg-muted/40 px-2 py-0.5 text-xs">
+                {nameOf(path)}
               </span>
-            </div>
-
-            {item.children?.length > 0 && (
-              <FolderTreeSelector
-                items={item.children}
-                onSelect={onSelect}
-                selectedFolder={selectedFolder}
-                disabledPaths={disabledPaths}
-                level={level + 1}
-              />
+            ))}
+            {sourcePaths.length > 5 && (
+              <span className="rounded-md px-2 py-0.5 text-xs text-muted-foreground">+{sourcePaths.length - 5} more</span>
             )}
-          </li>
-        );
-      })}
-    </ul>
+          </div>
+        )}
+        <FolderPicker
+          items={folderTree}
+          value={destinationPath}
+          onChange={(path) => {
+            setDestinationPath(path);
+            setError("");
+          }}
+          isDisabled={(f) => isInsideSource(f.path)}
+          label="Move to"
+          maxHeight="max-h-72"
+          expandTo={one ? parentOf(sourcePaths[0]) : undefined}
+        />
+        <p className="text-xs">{status}</p>
+        {error && (
+          <span role="alert" className="flex items-center gap-1.5 text-xs font-medium text-destructive">
+            <CircleAlert className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+            {error}
+          </span>
+        )}
+      </div>
+    </Modal>
   );
 };
 

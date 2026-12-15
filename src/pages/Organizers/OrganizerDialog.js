@@ -16,6 +16,7 @@ import FileUploadDrawer from "./FileUploadDrawer";
 import SelectableButton from "./SelectableButton";
 import { useToast } from "../../hooks/useToast";
 import logger from "../../lib/logger";
+import { markInkForDarkMode } from "../../lib/darkSafeHtml";
 
 const OrganizerDialog = ({ open, handleClose, organizer }) => {
   const [accountName, setAccountName] = useState("");
@@ -1238,7 +1239,15 @@ const prepareSubmitData = (finalSubmit = false) => {
     //   clearSectionValues(section.id);
     // });
 
-    setPreviousVisibleSections(currentlyVisible);
+    // Keep the same array when the visible sections have not changed: this
+    // effect depends on previousVisibleSections, so storing a new array on
+    // every run re-ran it forever (the window re-rendered non-stop).
+    setPreviousVisibleSections((prev) =>
+      prev.length === currentlyVisible.length &&
+      prev.every((section, i) => section.id === currentlyVisible[i].id)
+        ? prev
+        : currentlyVisible,
+    );
   }, [
     sections,
     shouldShowSection,
@@ -1783,7 +1792,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
                 removeRepeatedSection(originalSectionId, Number(sectionId))
               }
               disabled={organizer?.issealed}
-              className="px-3 py-1 text-sm text-red-600 border border-red-600 rounded hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1 text-sm text-red-600 border border-red-600 rounded hover:bg-red-50 dark:hover:bg-red-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Remove Section
             </button>
@@ -1797,8 +1806,8 @@ const getOptionSelectedState = (question, option, sectionId) => {
                 {element.type === "Text Editor" && (
                   <div className="mt-2 mb-2">
                     <div
-                      className="prose"
-                      dangerouslySetInnerHTML={{ __html: element.text }}
+                      className="prose text-foreground"
+                      dangerouslySetInnerHTML={{ __html: markInkForDarkMode(element.text) }}
                     />
                   </div>
                 )}
@@ -1806,7 +1815,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
                 {(element.type === "Free Entry" ||
                   element.type === "Email") && (
                   <div className="mt-4">
-                    <p className="text-sm font-medium text-gray-700 mb-1">
+                    <p className="text-sm font-medium text-foreground mb-1">
                       {element.text}
                       {element.questionsectionsettings?.required && (
                         <span className="text-red-500 ml-1">*</span>
@@ -1823,8 +1832,8 @@ const getOptionSelectedState = (question, option, sectionId) => {
                       className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                         hasError(sectionId, element.text)
                           ? "border-red-500"
-                          : "border-gray-300"
-                      } ${isElementActive(element) ? "bg-gray-100" : "bg-white"}`}
+                          : "border-input"
+                      } ${isElementActive(element) ? "bg-muted" : "bg-background"}`}
                     />
                     {hasError(sectionId, element.text) && (
                       <p className="text-red-500 text-xs mt-1 ml-1">
@@ -1836,7 +1845,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
 
                 {element.type === "Number" && (
                   <div className="mt-4">
-                    <p className="text-sm font-medium text-gray-700 mb-1">
+                    <p className="text-sm font-medium text-foreground mb-1">
                       {element.text}
                       {element.questionsectionsettings?.required && (
                         <span className="text-red-500 ml-1">*</span>
@@ -1859,8 +1868,8 @@ const getOptionSelectedState = (question, option, sectionId) => {
                       className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                         hasError(sectionId, element.text)
                           ? "border-red-500"
-                          : "border-gray-300"
-                      } ${isElementActive(element) ? "bg-gray-100" : "bg-white"}`}
+                          : "border-input"
+                      } ${isElementActive(element) ? "bg-muted" : "bg-background"}`}
                     />
                     {hasError(sectionId, element.text) && (
                       <p className="text-red-500 text-xs mt-1 ml-1">
@@ -1872,7 +1881,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
 
                 {element.type === "Radio Buttons" && (
                   <div className="mt-4">
-                    <p className="text-sm font-medium text-gray-700 mb-1">
+                    <p className="text-sm font-medium text-foreground mb-1">
                       {element.text}
                       {element.questionsectionsettings?.required && (
                         <span className="text-red-500 ml-1">*</span>
@@ -1909,7 +1918,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
 
                 {element.type === "Checkboxes" && (
                   <div className="mt-4">
-                    <p className="text-sm font-medium text-gray-700 mb-1">
+                    <p className="text-sm font-medium text-foreground mb-1">
                       {element.text}
                       {element.questionsectionsettings?.required && (
                         <span className="text-red-500 ml-1">*</span>
@@ -1947,7 +1956,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
 
                 {element.type === "Yes/No" && (
                   <div className="mt-4">
-                    <p className="text-sm font-medium text-gray-700 mb-1">
+                    <p className="text-sm font-medium text-foreground mb-1">
                       {element.text}
                       {element.questionsectionsettings?.required && (
                         <span className="text-red-500 ml-1">*</span>
@@ -1985,7 +1994,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
 
                 {element.type === "Dropdown" && (
                   <div className="mt-4">
-                    <p className="text-sm font-medium text-gray-700 mb-1">
+                    <p className="text-sm font-medium text-foreground mb-1">
                       {element.text}
                       {element.questionsectionsettings?.required && (
                         <span className="text-red-500 ml-1">*</span>
@@ -2008,8 +2017,8 @@ const getOptionSelectedState = (question, option, sectionId) => {
                       className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                         hasError(sectionId, element.text)
                           ? "border-red-500"
-                          : "border-gray-300"
-                      } ${isElementActive(element) ? "bg-gray-100" : "bg-white"}`}
+                          : "border-input"
+                      } ${isElementActive(element) ? "bg-muted" : "bg-background"}`}
                     >
                       <option value="">Select an option</option>
                       {element.options.map((option) => (
@@ -2027,7 +2036,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
                 )}
 {element.type === "Date" && (
   <div className="mt-4">
-    <p className="text-sm font-medium text-gray-700 mb-1">
+    <p className="text-sm font-medium text-foreground mb-1">
       {element.text}
       {element.questionsectionsettings?.required && (
         <span className="text-red-500 ml-1">*</span>
@@ -2049,10 +2058,10 @@ const getOptionSelectedState = (question, option, sectionId) => {
       className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
         hasError(sectionId, element.text)
           ? "border-red-500"
-          : "border-gray-300"
-      } ${isElementActive(element) ? "bg-gray-100 cursor-not-allowed" : "bg-white"}`}
+          : "border-input"
+      } ${isElementActive(element) ? "bg-muted cursor-not-allowed" : "bg-background"}`}
       wrapperClassName="w-full"
-      calendarClassName="shadow-lg rounded-lg border border-gray-200"
+      calendarClassName="shadow-lg rounded-lg border border-border"
       popperClassName="z-50"
       popperPlacement="bottom-start"
       showPopperArrow={false}
@@ -2067,7 +2076,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
 )}
                 {/* {element.type === "Date" && (
                   <div className="mt-4">
-                    <p className="text-sm font-medium text-gray-700 mb-1">
+                    <p className="text-sm font-medium text-foreground mb-1">
                       {element.text}
                       {element.questionsectionsettings?.required && (
                         <span className="text-red-500 ml-1">*</span>
@@ -2095,8 +2104,8 @@ const getOptionSelectedState = (question, option, sectionId) => {
                       className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                         hasError(sectionId, element.text)
                           ? "border-red-500"
-                          : "border-gray-300"
-                      } ${isElementActive(element) ? "bg-gray-100" : "bg-white"}`}
+                          : "border-input"
+                      } ${isElementActive(element) ? "bg-muted" : "bg-background"}`}
                     />
                     {hasError(sectionId, element.text) && (
                       <p className="text-red-500 text-xs mt-1 ml-1">
@@ -2107,7 +2116,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
                 )} */}
                 {element.type === "File Upload" && (
                   <div className="mt-4">
-                    <p className="text-sm font-medium text-gray-700 mb-1">
+                    <p className="text-sm font-medium text-foreground mb-1">
                       {element.text}
                       {element.questionsectionsettings?.required && (
                         <span className="text-red-500 ml-1">*</span>
@@ -2129,14 +2138,14 @@ const getOptionSelectedState = (question, option, sectionId) => {
                         <span
                           className={`px-4 py-2 border rounded cursor-pointer inline-block ${
                             isElementActive(element)
-                              ? "bg-gray-100 text-gray-500 cursor-not-allowed"
-                              : "bg-white text-gray-700 hover:bg-gray-50 border-gray-300"
+                              ? "bg-muted text-muted-foreground cursor-not-allowed"
+                              : "bg-background text-foreground hover:bg-muted border-input"
                           }`}
                         >
                           Choose Files
                         </span>
                       </label>
-                      <p className="text-xs text-gray-500 mt-1 ml-1">
+                      <p className="text-xs text-muted-foreground mt-1 ml-1">
                         You can select multiple files
                       </p>
                     </div>
@@ -2176,7 +2185,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
                           (fileInfo, index) => (
                             <div
                               key={index}
-                              className="flex items-center gap-2 mb-1 p-2 bg-gray-50 rounded"
+                              className="flex items-center gap-2 mb-1 p-2 bg-muted/60 rounded"
                             >
                               <p className="text-sm flex-1">
                                 {fileInfo.fileName}
@@ -2222,7 +2231,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
                               onClick={() =>
                                 handleDeleteFile(sectionId, element.text)
                               }
-                              className="mt-2 px-3 py-1 text-sm text-red-600 border border-red-600 rounded hover:bg-red-50"
+                              className="mt-2 px-3 py-1 text-sm text-red-600 border border-red-600 rounded hover:bg-red-50 dark:hover:bg-red-500/10"
                             >
                               Delete All Files
                             </button>
@@ -2253,7 +2262,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
             <button
               onClick={() => addRepeatedSection(sectionId)}
               disabled={organizer?.issealed}
-              className="px-4 py-2 text-sm text-blue-600 border border-blue-600 rounded hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1"
+              className="px-4 py-2 text-sm text-blue-600 border border-blue-600 rounded hover:bg-blue-50 dark:hover:bg-blue-500/10 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1"
             >
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                 <path
@@ -2278,15 +2287,15 @@ const getOptionSelectedState = (question, option, sectionId) => {
       {/* Backdrop with blur */}
       <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         {/* Dialog Container */}
-        <div className="bg-white rounded-lg shadow-xl max-w-6xl w-full max-h-[90vh] flex flex-col">
+        <div className="bg-card text-foreground rounded-lg shadow-xl max-w-6xl w-full max-h-[90vh] flex flex-col">
           {/* Header */}
-          <div className="flex justify-between items-center px-6 py-4 border-b border-gray-200">
-            <h2 className="text-xl font-semibold text-gray-800">
+          <div className="flex justify-between items-center px-6 py-4 border-b border-border">
+            <h2 className="text-xl font-semibold text-foreground">
               {organizer?.organizerName || "Organizer"}
             </h2>
             <button
               onClick={handleClose}
-              className="text-gray-400 hover:text-gray-600 transition-colors"
+              className="text-muted-foreground hover:text-foreground transition-colors"
             >
               <svg
                 className="w-6 h-6"
@@ -2310,7 +2319,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
             <select
               value={activeStep}
               onChange={handleDropdownChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4"
+              className="w-full px-3 py-2 border border-input bg-background text-foreground rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4"
             >
               {visibleSections.map((section, index) => {
                 const visibleElements = section.formElements.filter((el) =>
@@ -2337,7 +2346,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
 
             {/* Progress Bar */}
             <div className="mb-6">
-              <div className="w-full bg-gray-200 rounded-full h-2">
+              <div className="w-full bg-muted rounded-full h-2">
                 <div
                   className="bg-blue-600 h-2 rounded-full transition-all duration-300"
                   style={{ width: `${((activeStep + 1) / totalSteps) * 100}%` }}
@@ -2363,7 +2372,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
                   {activeStep > 0 && (
                     <button
                       onClick={handleBack}
-                      className="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors flex items-center gap-1"
+                      className="px-4 py-2 border border-input rounded-md hover:bg-muted transition-colors flex items-center gap-1"
                     >
                       <svg
                         className="w-4 h-4"
@@ -2421,7 +2430,7 @@ const getOptionSelectedState = (question, option, sectionId) => {
                   </button>
                 </div>
 
-                <div className="text-sm text-gray-600">
+                <div className="text-sm text-muted-foreground">
                   Step {activeStep + 1} of {totalSteps}
                 </div>
               </div>

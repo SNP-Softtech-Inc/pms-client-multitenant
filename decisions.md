@@ -8,17 +8,306 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
-## 2026-12-12 · v1.38.0 · activation email logo · production 2026-12-14 (welcome email logo)
+## 2026-12-15 · production release of the new client design (v1.25.0-v1.50.0)
 
-**Decision:** `public/email/snp-logo.png` - the SNP logo (from
-`src/Images/snp.png`, white space cropped) at a fixed address,
-`<CLIENT_URL>/client/email/snp-logo.png`.
+**Decision:** production gets staging's client portal as a whole - the new
+design (colours, top bar, sign-in screens, every page through v1.50.0), dark
+mode, loading skeletons, and the bug fixes found along the way. The
+payment changes (v1.24.0, v1.41.0-v1.43.0) and the email logo were already
+in production (2026-12-13 / 12-14). Merge of staging into main: the code is
+identical to staging; only this file needed a hand merge.
 
-**Why:** the new activation email (mail-service v0.20.0, design from
-SNP_PMS_Activation_Email_Templates-v3.pdf) shows the logo. Email needs an
-image at a stable public https address; `src/Images` files get hashed names
-at build time. Served by the client portal so it comes from the same site as
-the activation link. Nothing in the app uses it.
+**Not finished in the design** (still to come on staging, then a later
+release): the Trash page, the Organizer window's full reskin, some MUI
+screens. They work as before, in the older look.
+
+---
+
+## 2026-12-15 · v1.50.0 · Organizer window on theme colours; signature ink light on dark · staging only
+
+**Organizer window.** It had not been reskinned yet: a fixed `bg-white` panel
+and `text-gray-*` labels. On dark mode, text with no colour of its own (the
+section title, plain editor text, radio/checkbox options, dropdown text)
+took the theme's light colour and was white-on-white. In the live render
+code, the fixed neutrals now map to theme tokens:
+- `bg-white` → `bg-card` (panel) or `bg-background` (fields)
+- `text-gray-700/800` → `text-foreground`
+- `text-gray-400/500/600` → `text-muted-foreground`
+- `border-gray-*` → `border-input` / `border-border`
+- `bg-gray-*` → `bg-muted`
+
+Light mode stays close to before (labels slightly darker, fields on the page
+grey). Text Editor blocks go through `markInkForDarkMode` (v1.49.0), so inline
+black text stays readable. This is not the full reskin to the design; that
+is still to come.
+
+**Organizer render loop (found while testing).** The effect that tracks visible
+sections depended on `previousVisibleSections` and stored a new array on
+every run. It re-ran forever, so the open window re-rendered non-stop (CPU and
+battery; the first test hung on it). It now keeps the previous array when the
+visible section ids are unchanged. The value it fed (`sectionsToClear`) is
+already unused, so behaviour is unchanged.
+
+**Signature in dark mode.** A drawn signature is black ink on a transparent
+PNG, so it was invisible on dark. Only the display is inverted
+(`dark:invert`): the saved image under its card, and the drawing pad while
+signing. The stored signature stays black, so PDFs, the firm's side and light
+mode are unchanged. We considered switching the pen to white on dark, but that
+would save white ink, which disappears on white PDFs.
+
+---
+
+## 2026-12-15 · v1.49.0 · Proposal text readable in dark mode; plain message for a missing signature request · staging only
+
+**Proposal text in dark mode.** The proposal intro and terms are HTML from the
+firm's editor, with inline colours, mostly `color: rgb(0,0,0)` or near-black.
+On the dark theme that text disappeared. `lib/darkSafeHtml.js` checks each
+inline colour and tags text whose relative luminance is under 0.1
+(`data-ink="dark"`) and highlight backgrounds over 0.7
+(`data-ink-bg="light"`). `index.css` overrides only those, and only under
+`.dark`. Light mode is unchanged, and deliberate colours such as editor red
+(0.17) keep their colour. We considered stripping every inline colour, but that
+would lose the firm's deliberate colours. The HTML is parsed with `DOMParser`
+(an inert document), not a detached `div`, because `innerHTML` on a div
+would load images and run their `onerror` handlers.
+
+**Missing signature request.** If a document's `esignRequestId` points at a
+record the e-sign service no longer has, `/signature/byid/:id` answers 404.
+The Documents page now shows an info toast, "This signature request is no
+longer available.", asking the client to contact the firm, instead of the
+error "Error loading signature request.". Home does the same, and when it
+builds its pending list it logs a warning instead of an error (those
+documents never showed in that list). Other failures still show the
+original error. The browser still prints its own 404 line for the request;
+only the server data can stop that.
+
+---
+
+## 2026-12-15 · v1.48.0 · Toasts top right; no scrollbar beside the Billing tabs · staging only
+
+**Toasts.** The user wants toasts at the top right. sonner (`components/ui/sonner.jsx`)
+defaulted to bottom right; it is now `top-right`, 76px down (under the 64px
+top bar, so the account menu stays visible), 16px in; 72px / 12px on phones.
+The older `hooks/useToast` container was already top right but sat over the
+top bar (`top-4`); it moved to the same 76px.
+
+**Billing scrollbar.** The tab bar has `overflow-x-auto` (scrolls sideways on
+phones) and each tab sits 1px over the divider (`-mb-px`). That 1px counted
+as vertical overflow, and an `overflow-x` of auto makes `overflow-y` auto too,
+so Windows browsers drew a scrollbar beside the tabs. Added
+`overflow-y-hidden`. No other tab bar has this combination.
+
+---
+
+## 2026-12-15 · v1.47.0 · Loading skeletons on every page · staging only
+
+**What.** The user asked for skeleton loading on every page ("missing in
+billing, chats, proposals"). Checked each page with every data request held
+open (QA harness `HOLD=`), on live staging:
+- Already had one: Home, Documents, Organizers, the Proposals list, the Chats
+  list. Proposals needed nothing (its window uses the list's data).
+- Billing › Invoices said "No invoices found" until the list arrived; Trash
+  said "Trash is empty."; an opened chat said "Chat" / "No messages yet" /
+  "No tasks assigned". All three now show a skeleton until the first answer.
+- Billing › Payments showed "Loading..." text, Settings a spinner (after a
+  blank first frame): both now show skeletons in the page's own shape.
+- Chats list, Payments, Settings: `loading` now starts true when there is an
+  account, so the first paint is the skeleton rather than an empty state.
+
+**How.** `components/page.jsx` gained `TableSkeletonRows` (placeholder rows
+for a table) and `LoadingNote` (role=status, e.g. "Loading invoices", for
+screen readers; the skeleton is aria-hidden). A failed request also ends the
+loading state, so a page never stays grey for ever. Auto refreshes stay
+silent (no skeleton), as before.
+
+**Found, not fixed:** `Payment.js` calls `isInvoiceOverdue`, which is not
+defined (lint no-undef); with any invoice the summary fetch throws and is
+caught. Its result is not shown anywhere today. `Payment.js` also fetches
+payments twice on load (two effects).
+
+---
+
+## 2026-12-15 · v1.46.0 · Documents windows in the design · staging only
+
+**What.** The Documents page's windows now follow the design
+(`pms-client-design` `NameModal`, `MoveModal`, `UploadModal`,
+`ApprovalModal`, `DisapproveReasonModal`): New folder, Rename, Upload files,
+Upload folders, Move, Review and approve (two steps), Review and sign, and the
+invoice window for a locked document. New pieces: `FolderPicker.jsx` (the
+design's radio folder picker, by path), `ApprovalWindow.jsx`,
+`drawers/nameRules.js`, and `OverlayWindow` in `DocumentsExplorer.jsx`.
+
+**Kept, unchanged:** every request and payload (`createFolder`, `renameItem`,
+`uploadFile`, `uploadFolderZip` / `uploadMultiFolderZip`, `moveItem` /
+`bulkMoveItems`, `updateApprovalStatus` + `updateStatus`, DocuSeal's
+`onComplete`, `PayInvoice onPaid`); the upload limits (50 MB a file, no audio
+or video; 500 MB a folder selection in 40 MB batches); all of the folder
+upload's reading, checking, zipping and retry logic (v1.20.0), moved over
+line for line. File names stayed (`CreteFolderDrawer.js` etc.) so imports and
+tests did not move.
+
+**Two kinds of window, on purpose.**
+- Our own controls (New folder, Rename, Upload, Move, Move to Trash) use the
+  Radix `Modal`: focus is kept inside and the page behind can't be clicked.
+- Windows holding someone else's content (the approval preview iframe,
+  DocuSeal's signing form, the payment form) use `OverlayWindow`, which looks
+  the same but has no focus trap: DocuSeal and the PDF viewer open pop-ups of
+  their own, and a trap fights them. Escape is left to the signing form and
+  to the payment form while it is open.
+
+**Changed on purpose:**
+- Disapproving is a second step with quick reasons ("Some figures look
+  wrong", ...) and details; at least 10 characters in all, at most 500 typed.
+  The reason sent is the reasons picked plus the details, as one sentence.
+- A failed approve / disapprove now says so and keeps the window open (it
+  only went to the console). Success says so too.
+- Sealed folders can't be chosen as a destination anywhere. (Before: New
+  folder and Upload file let you pick one and the server refused.)
+- Upload files: choosing again adds to the list, each file can be removed,
+  and refused files are listed in the window instead of one `alert()` each.
+  Files can also be dropped on the box.
+- Move is disabled when everything chosen is already in that folder.
+- Names: empty, `\ / : * ? " < > |`, `.` and `..` are caught before the
+  request. A duplicate name is still the server's call, and its reason is
+  shown as it gives it.
+- Windows opened from a ⋮ menu open on the next tick, as Delete did in
+  v1.45.0 (a dialog opening as the menu closes fights it for focus).
+
+**Bugs fixed** (each has a test that failed on the old drawers):
+4. New folder, Upload file and Upload folder offered the firm's shared folder:
+   their filter looked for "firm documents shared with client", but the folder
+   is "Firm docs shared with client". The picker now hides it by the same
+   check the page uses (`isFirmFolder`).
+7. Move for a single item re-rendered for ever: `selectedPaths = []` made a new
+   array each render and an effect copied it into state. Found by the new
+   tests (they hung). The items to move are now computed, not copied. This bug
+   is on production too (Move from a ⋮ menu).
+8. Disapproving sent the page's `cancelReason` state to `updateStatus`, not
+   the reason passed in. Same text in practice, but only because the old
+   dialog happened to fill that state.
+
+**Removed from these files:** `react-icons`, `hooks/useToast`, the `<dialog>`
+element, the hand-built backdrops and slide classes.
+
+**Not done here:** Trash page (next PR). The design's in-app signature
+(typed name) is not used: signing stays with DocuSeal.
+
+---
+
+## 2026-12-15 · v1.45.0 · Documents in the design's folder explorer · staging only
+
+**What.** `/document` (`docs-management/DocsFolderTree.js`) now has the
+design's layout (`pms-client-design` `FolderExplorer` + `Documents`): a folder
+tree on the left, breadcrumbs, a list / grid switch, and a "Waiting for your
+approval or signature (n)" panel above it. The user chose this over the
+expandable table kept on 11 Dec ("Sidebar + grid switch", "Yes, add it").
+New pieces: `docs-management/DocumentsExplorer.jsx` (presentation only) and
+`lib/docsTree.js` (pure tree helpers, unit tested).
+
+**Kept, unchanged:** every request and payload (list, view audit, New-tag
+removal, approval, DocuSeal signing, invoice lock + inline PayInvoice, trash,
+bulk trash/move/download, rename/move/upload drawers); the per-item menu rules
+(top-level folders only "Create New Folder"; sealed items readable but not
+changeable; nothing changeable in "Firm docs shared with client", whose files
+only download); `?folder=` links (now open that folder); real links on file
+and folder names (PMS-109); the 5 s auto refresh, paused while anything is
+open; the approval, cancel, signing and invoice windows (restyled in the next
+PR).
+
+**Changed on purpose:**
+- One folder at a time instead of a tree that expands in place. Selection is
+  per open folder and clears when another folder opens. A folder's checkbox
+  selects the folder, not every item inside it (the server moves, trashes and
+  zips a folder with its contents anyway).
+- Toolbar New folder / Upload start in the open folder (at the top level, in
+  "Client Uploaded Documents"). They used to start in whatever item's menu was
+  opened last. Inside the firm's folder or a sealed one the toolbar shows
+  "Read only" and a notice instead.
+- Status words from the design: Needs signature / Needs approval / Needs
+  payment / Signed / Approved / Disapproved / Paid / Partially signed (n/m).
+- `alert()` / `confirm()` → sonner toasts and a "Move to Trash?" dialog.
+- Loading skeleton; "We couldn't load your documents" with Try again (it used
+  to say "Loading folder data..." for ever); empty-folder states.
+- Grid view has no checkboxes (as in the design); select in list view.
+
+**Bugs fixed** (each has a test that failed on the old page):
+1. "Upload Folder" in a folder's menu called `setFolderUploadDrawerOpen`,
+   which does not exist - the click threw.
+2. A bulk move refreshed the tree without the account id.
+3. The page defined an inner component on every render, so any state change
+   (a toast, `setError`) remounted it and lost the open folder and selection.
+4. (v1.46.0: the drawers' firm-folder name check)
+5. Select all ticked every item in the tree, sealed and firm ones included.
+6. A plain document waited for the New-tag removal and the view audit before
+   `window.open`, so the popup blocker could stop it. It now opens first.
+
+**Removed from this page:** `@mui/icons-material`, `@heroicons/react`,
+`@headlessui/react`, `react-icons`, `axios` (unused here), `hooks/useToast`.
+Not uninstalled: other files still use them.
+
+**Found while testing:** opening the Trash dialog in the same render as the
+Radix menu closes made the two fight over focus (jsdom hung). The dialog now
+opens on the next tick. Checked in a real browser: the page is clickable
+again after Cancel.
+
+**Not done here:** drawers and dialogs in the design (next PR, with bug 4);
+Trash page (PR after). "Lock" is still one-way, as before.
+
+---
+
+## 2026-12-15 · v1.44.0 · Chats & Tasks in the exact design · staging only
+
+**Decision:** Chats & Tasks follows pms-client-design exactly: full-height
+panes (chat list, conversation, tasks), WhatsApp-style bubbles, 16px text,
+light and dark. Behaviour and API calls are unchanged; tests written against
+the old screen pass unchanged on the new one.
+
+- **Kept from the old screen (the design lacks them):** the rich-text editor
+  (CKEditor, with attach file, emoji and shortcodes), the New Chat drawer, the
+  5-minute edit/delete window, "Edit expired", read ticks, the 15 s refresh,
+  "completed client tasks" posted when the last task is ticked.
+- **Left out of the design (no server support):** reactions, Undo after delete,
+  task due dates, chat search (left out on 10 Dec too).
+- **Changed on purpose:** Edit happens in the message box (design) instead of a
+  dialog. The open chat is kept in the address (`?chat=<id>`), so a refresh
+  keeps it open; `/updatechat/:id` from Home redirects there.
+- **Toasts move to sonner** for this screen (the migration rule). `<Toaster />`
+  is mounted once in index.js; `ui/sonner.jsx` takes light/dark from
+  AppearanceContext instead of next-themes (which was imported but never
+  installed). Other screens keep `useToast` until they are migrated.
+- **CKEditor is lazy-loaded** through `components/RichTextEditor.jsx`: the main
+  bundle is about 413 KB smaller. Its colours now come from the theme tokens
+  (CSS variables in index.css), so it is dark in dark mode.
+- **New packages (approved 2026-12-15):** `sonner`, `@radix-ui/react-dropdown-menu`
+  2.1.16 and `@radix-ui/react-checkbox` 1.3.3, pinned exactly. *Rejected:* their
+  2026 releases, which import `@radix-ui/utils/...` sub-paths that CRA's Jest 27
+  can't resolve (the test suite fails to load).
+- **Reply quotes are plain text** (decoded from the HTML) instead of HTML cut at
+  100 characters, which could break the markup.
+- **Not fixed here:** message HTML is still inserted without sanitising (needs
+  DOMPurify, not on the approved list); the editor's emoji and shortcode pop-ups
+  keep their own inline colours.
+
+---
+
+## 2026-12-15 · docs only · Migration guide (CLAUDE.md) and progress tracker (MIGRATION.md)
+
+**Decision:** the move to the new design (C:\NewClientDesign\pms-client-design)
+is governed by CLAUDE.md in the repo root, and tracked screen by screen in
+MIGRATION.md. No app code changes, so no version bump.
+
+- **Design is the source of truth for the look; this repo for behaviour.**
+  The design runs on mock data, so its data/ folder and fetch calls are never copied.
+- **MUI and material-react-toastify go, screen by screen.** When a screen is
+  migrated, its MUI components become shadcn/Radix components from
+  components/ui/ and its toasts move to sonner. A screen is not done while it
+  imports either. They are uninstalled only when nothing imports them.
+  *Rejected:* removing MUI in one go (about 61 files): too large to review or roll back.
+- **axios stays** (services/api.js). *Rejected:* rewriting calls to native fetch
+  to match the design; that changes no UI and risks the real API layer.
+- **React 19 waits for explicit approval.** Today's screens stay on React 18.
+- **Safety rules lead the file:** staging only, no pushes to main, nothing
+  destructive, no real emails or payments while testing, never print secrets.
 
 ---
 
@@ -99,6 +388,444 @@ to mark the invoices paid automatically (Option C).
 - A `PMS-INV:` reference saved inside a firm's own link is removed, so it
   cannot pay the wrong invoices. Any other saved reference or read-only field
   is kept.
+
+---
+
+## 2026-12-12 · v1.40.0 · Home fills big monitors · staging only
+
+**Problem (user, 12-12, 1920px monitor):** still a lot of whitespace. The
+prototype's frame stops at 1440px (2xl), leaving ~270px empty each side at
+1920px and ~560px at 2560px.
+
+**Decision:** below 1536px nothing changes (exactly the design). From 2xl
+(≥1536px) the Home frame grows to 1760px with 40px sides, and to 2080px from
+2240px; the Recently completed column widens 320 → 380px. At 1920px the
+margins are 120px, and long invoice/document rows fit on one line.
+
+**Rejected:** full width with no cap - lines get too long to read on
+ultrawide screens; more columns of cards - the design's 2-column section
+grid is kept.
+
+---
+
+## 2026-12-12 · v1.39.0 · Home sizes as the prototype · staging only
+
+**Problem (user, 12-11):** Home's cards were not the design's size and the
+page had a lot of whitespace.
+
+**Measured against the prototype's own build at 1440px** (same dummy data,
+headless Chrome): design content 1176px wide (max 1240 + 32px sides), cards
+222×122, 40px above the title, 32px between header / cards / sections, 16px
+base text, and side-by-side section cards stretched to equal height. Home was
+1216px wide (`page-container`, max 1280), 24px gaps, 14px text, and each card
+kept its own height (`items-start`), which left the holes.
+
+**Decision:** Home only (one page at a time): its wrapper is now the design's
+`<main>` frame (`max-w-[1240px] px-4 sm:px-8 py-6 sm:py-10 gap-6 sm:gap-8
+2xl:max-w-[1440px]`) with `text-base`; the section grid no longer has
+`items-start`; section titles are `text-base`. After: title, cards and
+sections line up with the prototype in light and dark.
+
+**Why `text-base` on the title and not just removing the size:** index.css
+still has global `h2 { text-3xl }` (old pages rely on it), which the
+prototype doesn't have, so an unsized `<h2>` came out at 30px.
+
+**Not changed:** the 14px body font and `page-container` used by the other
+pages; they get the same frame when each page is done. The right column still
+ends after "Recently completed" ("Your accountant" was left out on purpose).
+
+---
+
+## 2026-12-12 · v1.38.0 · activation email logo · production 2026-12-14 (welcome email logo)
+
+**Decision:** `public/email/snp-logo.png` - the SNP logo (from
+`src/Images/snp.png`, white space cropped) at a fixed address,
+`<CLIENT_URL>/client/email/snp-logo.png`.
+
+**Why:** the new activation email (mail-service v0.20.0, design from
+SNP_PMS_Activation_Email_Templates-v3.pdf) shows the logo. Email needs an
+image at a stable public https address; `src/Images` files get hashed names
+at build time. Served by the client portal so it comes from the same site as
+the activation link. Nothing in the app uses it.
+
+---
+
+## 2026-12-11 · v1.37.0 · Home exactly as the prototype (except "Your accountant") · staging only
+
+**Decision (user, 12-11):** Home follows the prototype exactly, apart from the
+"Your accountant" card. The user chose: count cards **display only** (no
+links), "Recently completed" **from existing data**, Quick Links / Balance /
+Contact Info **removed**, Work in Progress **kept** full width.
+
+- **Count cards** (`components/home/HomeSummary.jsx`): Chats unread, Invoices
+  due (sum of balances: `balanceDueAmount`, else total less paid), Proposals to
+  sign, Organizers to finish, Documents to sign or approve. No extra requests:
+  each Home list reports its numbers through an `onSummary` prop once loaded; a
+  card shows a placeholder until then. The header shows "N things need your
+  attention" once all five are known, "You're all caught up" at zero.
+- **Recently completed** (`components/home/RecentlyCompleted.jsx`): the
+  portal keeps no activity history, so it combines what the Billing, Proposals
+  and Organizers pages already load, with the same calls: paid invoices
+  (`lastPaid`), signed proposals (`signedAt`), completed organizers
+  (`updatedAt`); newest five. Each list fails on its own.
+- **Sections** use the prototype's titles and lines: Chats ("Reply"),
+  Invoices ("N unpaid"; "Invoice # n · description", sent date, amount already
+  paid, balance on the right), Organizers ("N to finish"), Documents; proposal
+  and organizer rows show their sent date when there is one.
+
+**Not copied, because the data does not exist:** "N due this week" and due
+dates (invoices, proposals and organizers carry no due date), organizer
+progress ("42% done") and progress bars. Greeting keeps the account name.
+
+**Tests:** `homeLists.test.js` - Home test updated (no Quick Links); new: the
+cards' numbers and total from the lists, that the cards hold no link or button,
+Recently completed on Home, and `buildRecentlyCompleted` (finished only,
+newest first, max five). Full suite 347/348 (known `brandAssets.test.js`).
+
+---
+
+## 2026-12-11 · v1.36.0 · new client design: Documents and Trash in full · staging only
+
+**Decision:** Documents now uses the prototype's look throughout, light and
+dark: page title "Documents" with the prototype's description; one explorer
+card whose toolbar (sticky under the top bar, as the old header was) holds
+"All folders", Synced, Trash, New folder, Upload folder and Upload file -
+the same four actions and handlers as before, moved from the old header card;
+the prototype's table header; amber folder icons and coloured file-type tiles
+(`docs-management/docStyles.jsx`, copied from the prototype's
+FileTypeIcon); status chips, "Sealed" and the row menu in the prototype's badge
+and menu styles; muted dates and a small avatar for "Uploaded by". The five
+side panels (New folder, Upload file, Upload folder, Rename, Move) become the
+prototype's centred dialogs - their outer box's classes only. The page's own
+dialogs (approval viewer, cancel reason, invoices, signing) get the design's
+surfaces, borders, text colours and sizes. Trash gets a page title, the
+60-day notice as an amber strip, and the design's empty state.
+
+**Kept, although the prototype differs:** our expanding tree table, columns
+(Status, Uploaded, Uploaded by), checkboxes, bulk bar, drag and drop and
+upload-folder - the prototype's folder sidebar, breadcrumbs and grid view would
+change how the page works, so they were not copied.
+
+**How "no behaviour change" was checked:** the five panels and the
+rest of `TrashedDocs.js` outside its frame are class-only (old and new files are
+identical with every className removed). `DocsFolderTree.js` differs only in:
+the file-icon function (now `FileTypeIcon`), colour props/inline colours
+removed, menu icon colour strings, and the header buttons moved into the
+toolbar with the same onClick handlers. Full suite 342/343 (known
+`brandAssets.test.js`). Screenshots on fake data (tree expanded, every status
+chip, the dialogs, Trash) at 1440/1024/375 px in light and dark.
+
+---
+
+## 2026-12-11 · v1.35.0 · new client design: Home layout as in the prototype · staging only
+
+**Decision:** Home now follows the prototype's layout: page title with an
+"Upload documents" button (a link to Documents), then Chats & Tasks full width,
+then Billing, Proposals & ELs, Organizers and Documents in two columns, with the
+320px right column. As in the prototype, a category with nothing pending still
+shows, marked "All done" with a short line ("No unpaid invoices." etc.), instead
+of disappearing. It shows only after its list has loaded, so it never flashes
+"All done" while loading and stays hidden if the list cannot be loaded (as
+before). Chat rows get the sender's initials and the message in quotes; Pay
+becomes an outline button as in the prototype. The "Waiting for action /
+Priority items" line (not in the prototype) is gone.
+
+**Kept although not in the prototype:** Work in Progress (now plain rows in the
+design's row style, full width at the top) and the right column's Quick Links,
+Balance and Contact Info - they are real features of the portal.
+
+**Not added (user, 12-11: no features or cards the portal does not have):** the
+prototype's count cards, "16 things need your attention · 5 due this week",
+"Your accountant" and "Recently completed".
+
+**Tests:** `homeLists.test.js` updated for the two intended changes (quoted
+preview; empty Organizers shows "All done"), plus a test that a failed load
+still shows nothing.
+
+---
+
+## 2026-12-11 · v1.34.0 · new client design: dark mode · staging only
+
+**Decision:** The user asked (12-11) for the design to match the prototype
+exactly, including its dark mode, without adding features or cards the portal
+does not have. This step adds the design's light/dark switch: a moon/sun button
+in the top bar (as in the prototype's header) that toggles the `dark` class on
+`<html>`; the dark colour set was already in `index.css` from phase 1.
+`context/AppearanceContext.js` keeps the choice in `localStorage`
+(`client-portal-appearance`, same key as the prototype), and a small script in
+`public/index.html` applies it before the page paints so there is no light
+flash. MUI pieces (drawers, dialogs, menus) get a matching MUI theme: MUI's
+default in light mode, so light mode looks exactly as before.
+
+**Default is light, not "system" as in the prototype:** some inner screens still
+have hard-coded light colours (Documents rows, the chat message box, dialogs
+not yet restyled). Until each page's design pass is done, nobody should land in
+a half-dark portal without choosing it. Switch the default to "system" once all
+pages are done.
+
+**Left out:** the prototype's Settings appearance panel (font choice, number
+alignment) - features the portal does not have.
+
+**Tests:** `context/appearance.test.js` (5): default light, toggle and save,
+saved choice applied, corrupt value ignored, system follows the device.
+
+---
+
+## 2026-12-10 · v1.33.0 · new client design, phase 4 (Documents) · staging only
+
+**Decision:** Documents (`docs-management/DocsFolderTree.js`) and Trash
+(`TrashedDocs.js`) get the design's frame by changing class names only: the
+standard page width and spacing on a plain background, a flat header card
+(title, description, Create Folder in blue; Upload File, Upload Folder and
+Trash as outline buttons, Trash in red text), the bulk-selection bar in a light
+blue tint, and the explorer as a flat card with a grey table header in small
+uppercase. The sticky header keeps its position under the top bar.
+
+**Why class names only:** this is the largest and most fragile page (uploads,
+drag and drop, folder tree, approvals, signing, bulk actions). Rebuilding its
+markup would risk behaviour, so no element, handler, text or condition was
+added, removed or moved.
+
+**How "no behaviour change" was checked:** for both files, every
+`className="..."` and ``className={`...`}`` was stripped from the old and new
+versions and the rest compared: identical. The full test suite (including the
+existing documents tests) gives the same result as before (one known failure in
+`brandAssets.test.js`, unrelated, fixed on the PMS-116 branch). Screenshots at
+1440, 1024 and 375 px on fake data were compared before and after.
+
+**Left out:** the folder-tree rows, menus, upload drawers and dialogs inside the
+page keep their current look.
+
+---
+
+## 2026-12-10 · v1.32.0 · new client design, phase 4 (Chats & Tasks) · staging only
+
+**Decision:** As in the design, the thread list and the open conversation
+share one card (list on the left, conversation and Client Tasks on the right;
+stacked on phones), with the design's page title and a blue New Chat button.
+Threads are buttons with an icon tile, subject, time, last message, an unread
+pill and "Chat with ...". With nothing open, the right side shows the chat-wall
+"No conversation selected" placeholder. In `UpdateChat.js` only class names
+changed: no second frame when it is embedded in the card, the chat-wall
+background, the design's in/out bubble colours (blue for "You" instead of
+green), white date chips, and Send / Save Changes / reply markers in `primary`
+(they used `accent`, which became grey-blue with the phase 1 colours).
+`NewChat.js`: its Create button likewise moves from `accent` to `primary`.
+Fetching, mark-as-read, refresh, editing, replies, uploads and tasks are
+untouched.
+
+**Left out:** the design's chat search box (new behaviour) and its
+list-or-chat switching on phones (the page keeps stacking both).
+
+**How "no behaviour change" was checked:** `pages/Chat&Tasks/chatTasksPage.test.js`
+(5 tests) passed on the old page, then unchanged on the new one.
+
+---
+
+## 2026-12-10 · v1.31.0 · new client design, phase 4 (Organizers) · staging only
+
+**Decision:** As in the design, organizers are a two-column grid of cards
+(name, status badge, date, then "Open organizer" - or a lock and "Sealed" for
+sealed ones) instead of a table. A card is a button that opens the same
+`OrganizerDialog` as the old row; closing refetches as before. The design's
+progress bar and "n of m questions answered" are left out - the list API does
+not return those counts. Fetching and auto refresh (paused while an organizer
+is open) are untouched; `OrganizerDialog.js` is not touched.
+
+**How "no behaviour change" was checked:** `pages/Organizers/organizersPage.test.js`
+(4 tests) passed on the old page, then unchanged on the new one.
+
+---
+
+## 2026-12-10 · v1.30.0 · new client design, phase 4 (Proposals & ELs) · staging only
+
+**Decision:** As in the design, the list is split into "Waiting for your
+signature (n)" (status Pending or Partially Signed) and "Signed & past"
+(everything else), one row per proposal: name, status badge, date, and
+"Review & sign" or "View" on the right. The whole row is a button that opens
+the same `ProposalPreviewDialog` as before; closing it refetches as before.
+The table header row (Proposal Name / Status / Date) is gone - each row
+carries the same three things. Only markup and the status colours changed;
+fetching, auto refresh (paused while a proposal is open) and the dialog are
+untouched. `ProposalPreviewDialog.jsx` (the signing flow) is not touched.
+
+**How "no behaviour change" was checked:** `pages/Proposals/proposalsPage.test.js`
+(5 tests) passed on the old page, then unchanged on the new one.
+
+---
+
+## 2026-12-10 · v1.29.0 · new client design, phase 4 (Billing) · staging only
+
+**Decision:** Billing follows the design: page title, then one card with the
+Invoices / Payments tabs along its top edge and the tab's table inside
+(`Billing.js` draws the title and card; `Invoice.js` and `Payment.js` now draw
+only their table). Money columns are right-aligned, statuses are `Badge`
+variants with the same text, empty tables use `EmptyState` with the same
+wording. Only markup changed: fetching, auto refresh, selection, Pay Invoice
+(→ `/payinvoice` with the same state), the row menu (View / Download / Print,
+PMS-116 rules) and the view dialog are untouched.
+
+**Small visible changes:** the Invoices tab is also highlighted at `/billing`
+(it already showed the invoice list there, with no tab marked); checkboxes
+and the row menu button got accessible names.
+
+**How "no behaviour change" was checked:** `pages/Billing/billingPages.test.js`
+(8 tests) passed on the old pages, then unchanged on the new ones; the
+existing `payInline` / `payInvoiceOptions` tests still pass.
+
+**Not touched:** `PayInvoice.js` (the payment-link page, also embedded in the
+PMS-38 dialogs) and `InvoiceViewDialog.js`.
+
+---
+
+## 2026-12-10 · v1.28.0 · new client design, phase 4 (Settings) · staging only
+
+**Decision:** Settings takes the design's layout - page title, a profile
+banner (photo, name, "Signed in", email · account), then the Personal Details
+and Account Details panels - using the design's shared `PageHeader` /
+`SectionHeading` (`src/components/page.jsx`, copied from the design) and the
+`ui` Button / Input / Label / Badge. Only the returned markup changed; the
+fetches, auto refresh, edit form state and the contact update are the same.
+`ProfilePictureUpload` only got a smaller avatar (80px, was 120px) and a round
+edit button; its upload logic is untouched.
+
+**How "no behaviour change" was checked:** `pages/settingsPage.test.js` (7
+tests) passed on the old page, then unchanged on the new one.
+
+**Left out (as agreed):** the design's Reminders switches, Theme and Font
+panels, and its "Your accounts" list - the portal has no backend for the
+first three, and account switching already lives in the top bar.
+
+---
+
+## 2026-12-10 · v1.27.0 · new client design, phase 4 (Home) · staging only
+
+**Decision:** Home follows the design's layout - a card per category (icon
+tile, title, count line, "View all"), rows with a labelled action button on
+the right - built once in `src/components/home/HomeSection.jsx` and used by
+`OrganizersList`, `BillingList`, `ChatsList`, `ProposalsList`,
+`ClientFacingJobs` and the pending list in `DocuSealMultiSigner`. Only the
+returned markup changed in each; fetching, auto refresh, click handlers, the
+PMS-38 locked-document pay dialog and every dialog are as before.
+`QuickLinks` keeps its content (Quick Links, Balance, Contact Info, New Chat
+modal); only its card frame and header changed, and the extra card Home used
+to draw around it is gone.
+
+**How "no behaviour change" was checked:** `homeLists.test.js` (14 render
+tests) was written and run against the *old* Home components first - all
+pass - then unchanged against the new ones - all pass. It covers what each
+list fetches (with which account), what it shows, and what a click does
+(opens the organizer / proposal dialog, marks a chat read and opens it,
+billing's straight-to-pay vs. pay-inside-a-dialog when the invoice locks a
+document, refetch after a dialog closes).
+
+**Small visible changes, on purpose:**
+- Each row is now a real `<button>` (it was a clickable `<div>`), so it can
+  be reached with Tab and opened with Enter. Same handler, same target.
+- Billing rows read "Invoice # INV-…" with the amount on the right and a
+  "Pay" button, instead of "Pay Invoice $…" over "# INV-…". Same data.
+- "View all" links on each card go to that category's existing page
+  (`/organizers`, `/billing`, `/chatstasks`, `/proposalsels`, `/document`) -
+  the same places the top bar already links to.
+- `DocuSealMultiSigner` drew an empty `<div>` when nothing was pending; it
+  now draws nothing, so it does not leave a gap in the card grid.
+
+**Left out (as agreed for the whole refresh):** count cards at the top of
+Home, pending-count badges, the design's Upload button in the header, dark
+mode.
+
+**Found, not fixed (outside this change):** a local build with ESLint on
+fails on two undefined names already on staging - `setFolderUploadDrawerOpen`
+(`docs-management/DocsFolderTree.js:1464`) and `isInvoiceOverdue`
+(`pages/Billing/Payment.js:66`). `npm run build` sets
+`DISABLE_ESLINT_PLUGIN=true`, so the deploy still builds; each would throw
+when its line runs.
+
+---
+
+## 2026-12-10 · v1.26.0 · new client design, phase 3 (sign-in screens) · staging only
+
+**Decision:** Sign in, Forgot password, Reset password and Activate account
+(the four routed sign-in screens) take the design's split layout - navy brand
+panel, form on the right, a compact navy bar on phones - through one shared
+`src/login-signup/AuthShell.jsx`. In each file only the returned markup was
+replaced: everything above it (state, validation, API calls, toasts,
+redirects and their delays) is byte-for-byte the same, and so is the
+commented-out old copy at the top of each file.
+
+**How "no behaviour change" was checked:** `signInScreens.test.js` (16
+render tests) was written and run against the *old* screens first - all
+pass - and then unchanged against the new ones - all pass. It drives each
+screen by placeholder and button text and checks the API calls, messages
+and where it navigates.
+
+**Kept on purpose:** the portal's own wording (no new marketing lines such as
+the design's "bank-level encryption" claims); the SNP logo, on a white tile
+so its dark lettering reads on navy; the browser's own email check on submit
+(no `noValidate`); the choose-account dialog after sign-in (the design uses a
+separate page) with Cancel, Continue and backdrop-click as before.
+
+**Not touched:** `AccountSelectPage.js` and `Signup.js` - neither is routed
+or imported anywhere.
+
+**Found, not fixed (behaviour, out of scope):**
+- Reset password → "Request New Reset Link" links to `/client/forgot-password`;
+  with the router's `/client` basename that becomes `/client/client/...`
+  and shows a blank page.
+- Activate account → an expired link shows only the error, with no way back
+  to sign in or to ask for a new link.
+
+---
+
+## 2026-12-10 · v1.25.0 · new client design, phases 1–2 · staging only
+
+**Decision:** bring the new client design (`C:\NewClientDesign\pms-client-design`,
+a React 19 + shadcn prototype on sample data) into this app as a **reskin**:
+markup and Tailwind classes change; API calls, context, hooks, routes and
+behaviour do not. Copying the prototype's app over was rejected: every
+screen in it reads sample data (`src/data/*`), and it carries a placeholder
+brand ("Harbor Client Portal").
+
+**Phases** (each to staging and QA before the next): 1 colours/fonts/shared
+components · 2 top bar and page frame · 3 sign-in screens · 4 pages one at a
+time (Home, Settings, Billing, Proposals, Organizers, Chats & Tasks, then
+Documents last) · 5 release. This entry covers 1 and 2.
+
+**Left out on purpose (user, 2026-12-10)**, because each would be a feature,
+not a look:
+- the design's in-browser bank-account payment form — Pay Invoice stays on
+  Option B (the firm's payment page, v1.23.x/v1.24.0);
+- dark mode and the Settings appearance panel (theme, font, number style) —
+  the dark colour values are in `index.css` but nothing switches them on;
+- pending-count badges on the menu and Home's count cards — they need totals
+  the app does not load at that level.
+
+**Kept from this app, not taken from the design:** the SNP logo; the fixed
+64px bar with `pt-16` (Documents' sticky toolbar depends on it - the design
+uses a sticky header); body text at 14px and the heading base styles (every
+page relies on them - revisit page by page in phase 4); the success/warning
+colours and the existing utilities; "Settings"/"Logout" wording; all
+accounts listed in Switch Account with the open one marked Active (the design
+lists only the others); React 18 and lucide 0.546 (no upgrades).
+
+**One new package:** `tailwindcss-animate` (dev). The app already used its
+`animate-in`/`fade-in-0` classes in dialogs, tooltips and the document
+context menus, where they did nothing; they now animate as written. No Radix
+dropdown package was added: the account menu stays the app's own
+click-outside menu, restyled, with Escape added.
+
+**Render tests are possible again:** `Navbar.test.js` loads react-router-dom
+from `dist/index.js` and react-router/dom from its CommonJS build via
+`jest.mock(..., { virtual: true })` and polyfills `TextEncoder` - Jest 27
+(Create React App) does not read package `exports`, and react-router-dom
+7's `main` names a file it does not ship. Copy that header for later page
+tests.
+
+**Known look changes beyond the bar:** the page background is the design's
+off-white; `--accent` is now a grey-blue tint, so buttons styled `bg-accent`
+(e.g. Chats & Tasks "New Chat") are grey rather than light blue until their
+page is done in phase 4; tables using `components/ui/table` (Payments) get
+small upper-case headers.
 
 ---
 

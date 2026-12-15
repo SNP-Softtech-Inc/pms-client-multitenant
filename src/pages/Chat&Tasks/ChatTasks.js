@@ -244,20 +244,32 @@
 
 
 import { useState, useEffect, useCallback } from "react";
+import { Navigate, useParams, useSearchParams } from "react-router-dom";
+import { MessageSquareText } from "lucide-react";
 import NewChat from "./NewChat";
 import UpdateChat from "./UpdateChat";
+import ChatList from "../../components/chat/ChatList";
+import { cn } from "../../lib/utils";
 
 // ✅ API imports
 import { chatAPI, accountsAPI } from "../../services/api";
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import logger from "../../lib/logger";
 
+// New client design (pms-client-design pages/ChatsTasks.jsx): full-height
+// panes - chat list on the left, the open conversation in the middle and its
+// tasks on the right (inside UpdateChat). On phones one pane shows at a time.
+// The open chat is kept in the address (?chat=<id>), so a refresh keeps it
+// open. Same data and API calls as before.
 const ChatsTasks = () => {
   const [accountId] = useState(sessionStorage.getItem("accountId"));
   const [chatList, setChatList] = useState([]);
   const [accountName, setAccountName] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [selectedChatId, setSelectedChatId] = useState(null);
+  // True from the start when there is an account, so the first paint is the
+  // skeleton rather than an empty list.
+  const [loading, setLoading] = useState(Boolean(accountId));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedChatId = searchParams.get("chat");
 
   const [open, setOpen] = useState(false);
 
@@ -272,16 +284,12 @@ const ChatsTasks = () => {
   }, [accountId]);
 
   // ================= CHAT LIST =================
-  // silent (auto refresh): the list stays on screen - "Loading chats..."
+  // silent (auto refresh): the list stays on screen - the loading skeleton
   // would replace it and lose the scroll position.
   const fetchChats = useCallback(async ({ silent = false } = {}) => {
     try {
       if (!silent) setLoading(true);
-      // const res = await chatAPI.getChatsByAccountAndStatus(accountId, true);
-       const res = await chatAPI.getChatsByAccountAndStatus(
-        accountId,
-        true,"client"
-      );
+      const res = await chatAPI.getChatsByAccountAndStatus(accountId, true, "client");
       setChatList(res.data.chataccountwise || []);
     } catch (error) {
       logger.error("Error fetching chats:", error);
@@ -300,24 +308,23 @@ const ChatsTasks = () => {
   // The open chat refreshes itself (UpdateChat); this keeps the list current.
   useAutoRefresh(() => fetchChats({ silent: true }), { enabled: Boolean(accountId) });
 
-  // ================= UNREAD COUNT =================
-  const countUnreadAdminMessages = (chat) =>
-    (chat.description || []).filter(
-      (msg) => !msg.isRead && msg.fromwhome === "Admin"
-    ).length;
-
   // ================= OPEN CHAT =================
-  // Opens the thread in the right-hand pane instead of navigating away, so
-  // the thread list stays visible while reading a conversation.
-  const handleShowChat = async (chatId) => {
-    setSelectedChatId(chatId);
-    try {
-      await chatAPI.markAllAsRead(chatId, accountId, "Admin");
-      fetchChats();
-    } catch (error) {
-      logger.error("Error marking message as read:", error);
-    }
-  };
+  // Opening a chat (a click, or a link with ?chat=<id>) marks the firm's
+  // messages in it read, then reloads the list so the unread badge clears.
+  useEffect(() => {
+    if (!selectedChatId || !accountId) return;
+    (async () => {
+      try {
+        await chatAPI.markAllAsRead(selectedChatId, accountId, "Admin");
+        fetchChats({ silent: true });
+      } catch (error) {
+        logger.error("Error marking message as read:", error);
+      }
+    })();
+  }, [selectedChatId, accountId, fetchChats]);
+
+  const handleShowChat = (chatId) => setSearchParams({ chat: chatId }, { replace: true });
+  const backToList = () => setSearchParams({}, { replace: true });
 
   // ================= MODAL =================
   const handleOpen = () => setOpen(true);
@@ -326,211 +333,63 @@ const ChatsTasks = () => {
     setOpen(false);
     fetchChats();
   };
-return (
-  <div className="w-full max-w-[1700px] flex-1 min-h-screen bg-background p-4 sm:p-6">
 
-    {/* HEADER */}
-    <div className="flex items-center justify-between gap-4 mb-4">
-
-      <h1 className="text-2xl sm:text-3xl font-semibold text-foreground">
-        Chats & Tasks
-      </h1>
-
-      <button
-        onClick={handleOpen}
-        className="
-          inline-flex items-center justify-center
-          rounded-lg px-4 py-2 text-sm font-medium
-          bg-accent text-accent-foreground
-          hover:opacity-90 transition
-          shadow-sm
-        "
+  return (
+    <div className="text-base">
+      <h1 className="sr-only">Chats & Tasks</h1>
+      <div
+        className={cn(
+          "grid h-[calc(100vh-4rem)] min-h-[480px] grid-cols-1 border-b bg-card supports-[height:100dvh]:h-[calc(100dvh-4rem)]",
+          "md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)]"
+        )}
       >
-        New Chat
-      </button>
-    </div>
+        {/* LEFT: chat list (on phones only while no chat is open) */}
+        <aside aria-label="Chat list" className={cn("min-h-0 border-r", selectedChatId ? "hidden md:block" : "block")}>
+          <ChatList
+            chats={chatList}
+            loading={loading}
+            selectedId={selectedChatId}
+            onSelect={handleShowChat}
+            onNewChat={handleOpen}
+          />
+        </aside>
 
-    {/* TWO-PANE: thread list on the left, conversation on the right */}
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 h-[calc(100vh-12rem)] min-h-[520px]">
-
-    {/* LEFT: THREAD LIST */}
-    <div className="
-      lg:col-span-4 flex flex-col min-h-0
-      rounded-xl border border-border
-      bg-card shadow-sm overflow-y-auto
-    ">
-
-      {/* LOADING */}
-      {loading && (
-        <p className="p-4 text-sm text-muted-foreground">
-          Loading chats...
-        </p>
-      )}
-
-      {/* EMPTY */}
-      {!loading && chatList.length === 0 && (
-        <p className="p-4 text-sm text-muted-foreground">
-          No chats found
-        </p>
-      )}
-
-      {/* LIST */}
-      {!loading &&
-        chatList.map((chat) => {
-          const unreadCount = countUnreadAdminMessages(chat);
-
-          const formattedTime = new Date(chat.updatedAt)
-            .toLocaleDateString("en-US", {
-              month: "short",
-              day: "2-digit",
-            })
-            .replace(",", "");
-
-          const messages = chat.description || [];
-          const latest = messages[messages.length - 1];
-
-          // Stripping tags with a regex leaves HTML entities (e.g.
-          // "&nbsp;") visible as literal text; parse and read
-          // .textContent instead so entities are decoded correctly.
-          const cleanMessage = latest?.message
-            ? new DOMParser().parseFromString(latest.message, "text/html").body.textContent.trim()
-            : "";
-
-          const sender =
-            latest?.fromwhome === "client"
-              ? "You"
-              : latest?.senderid || "";
-
-          return (
-            <div
-              key={chat._id}
-              onClick={() => handleShowChat(chat._id)}
-              className={`
-                px-5 py-4 cursor-pointer
-                transition
-                border-b border-border last:border-none
-                ${
-                  selectedChatId === chat._id
-                    ? "bg-primary/10 ring-1 ring-inset ring-primary/20"
-                    : "hover:bg-muted/50"
-                }
-              `}
-            >
-
-              {/* TOP ROW */}
-              <div className="flex justify-between items-start mb-1">
-
-                <div className="flex items-center gap-2">
-                  <svg
-                    className="w-4 h-4 text-muted-foreground"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-                    />
-                  </svg>
-
-                  <span className="text-xs text-muted-foreground">
-                    Chat with {chat.accountid?.accountName}
-                  </span>
-                </div>
-
-                {/* TIME */}
-                <span className="text-xs text-muted-foreground">
-                  {formattedTime}
-                </span>
-              </div>
-
-              {/* SUBJECT + UNREAD */}
-              <div className="flex items-center justify-between gap-2">
-
-                <p className="text-sm font-semibold text-foreground">
-                  {chat.chatsubject}
-                </p>
-
-                {unreadCount > 0 && (
-                  <div className="
-                    bg-accent text-accent-foreground
-                    rounded-full min-w-[20px] h-5 px-1.5
-                    flex items-center justify-center text-xs font-medium
-                  ">
-                    {unreadCount}
-                  </div>
-                )}
-              </div>
-
-              {/* LAST MESSAGE */}
-              <p className="text-xs text-muted-foreground mt-1">
-                {latest
-                  ? `${sender}: ${
-                      cleanMessage.length > 40
-                        ? cleanMessage.slice(0, 40) + "..."
-                        : cleanMessage
-                    }`
-                  : "No messages yet"}
-              </p>
-
+        {/* RIGHT: conversation + tasks */}
+        <section className={cn("min-h-0", selectedChatId ? "block" : "hidden md:block")}>
+          {selectedChatId ? (
+            <UpdateChat key={selectedChatId} chatId={selectedChatId} embedded onBack={backToList} />
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-3 bg-chat-wall p-8 text-center">
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-card/80 text-muted-foreground shadow-sm">
+                <MessageSquareText className="h-8 w-8" aria-hidden="true" />
+              </span>
+              <p className="text-lg font-semibold text-foreground">Select a chat</p>
+              <p className="max-w-xs text-sm text-muted-foreground">Pick a conversation on the left to read and reply.</p>
             </div>
-          );
-        })}
-    </div>
+          )}
+        </section>
+      </div>
 
-    {/* RIGHT: CONVERSATION */}
-    <div className="lg:col-span-8 min-h-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-      {selectedChatId ? (
-        <UpdateChat key={selectedChatId} chatId={selectedChatId} embedded />
-      ) : (
-        <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
-          <svg
-            className="h-10 w-10 text-muted-foreground/60"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-            />
-          </svg>
-          <p className="text-sm font-medium text-foreground">
-            No conversation selected
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Choose a chat from the list to read the full conversation.
-          </p>
-        </div>
-      )}
+      {/* NEW CHAT DRAWER */}
+      <NewChat
+        open={open}
+        close={handleClose}
+        accId={accountId}
+        accountName={accountName}
+        onChatCreated={(chat) => {
+          fetchChats();
+          // Open the new chat when the API returns its id
+          if (chat?._id) handleShowChat(chat._id);
+        }}
+      />
     </div>
+  );
+};
 
-    </div>
-
-    {/* MODAL */}
-    {/* <NewChat
-      open={open}
-      close={handleClose}
-      accId={accountId}
-      accountName={accountName}
-    /> */}
-    <NewChat
-  open={open}
-  close={handleClose}
-  accId={accountId}
-  accountName={accountName}
-  onChatCreated={(chat) => {
-    fetchChats();          // whatever function reloads your chat list
-    // setSelectedChat(chat); // whatever state controls which chat is open
-  }}
-/>
-  </div>
-);
-  
+/** Old address /updatechat/:_id (links from Home): opens the chat here. */
+export const UpdateChatRedirect = () => {
+  const { _id } = useParams();
+  return <Navigate to={`/chatstasks?chat=${encodeURIComponent(_id)}`} replace />;
 };
 
 export default ChatsTasks;
