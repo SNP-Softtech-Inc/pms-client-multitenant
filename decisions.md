@@ -8,6 +8,40 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-15 · v1.50.0 · Organizer window on theme colours; signature ink light on dark · staging only
+
+**Organizer window.** It had not been reskinned yet: a fixed `bg-white` panel
+and `text-gray-*` labels. On dark mode, text with no colour of its own (the
+section title, plain editor text, radio/checkbox options, dropdown text)
+took the theme's light colour and was white-on-white. In the live render
+code, the fixed neutrals now map to theme tokens:
+- `bg-white` → `bg-card` (panel) or `bg-background` (fields)
+- `text-gray-700/800` → `text-foreground`
+- `text-gray-400/500/600` → `text-muted-foreground`
+- `border-gray-*` → `border-input` / `border-border`
+- `bg-gray-*` → `bg-muted`
+
+Light mode stays close to before (labels slightly darker, fields on the page
+grey). Text Editor blocks go through `markInkForDarkMode` (v1.49.0), so inline
+black text stays readable. This is not the full reskin to the design; that
+is still to come.
+
+**Organizer render loop (found while testing).** The effect that tracks visible
+sections depended on `previousVisibleSections` and stored a new array on
+every run. It re-ran forever, so the open window re-rendered non-stop (CPU and
+battery; the first test hung on it). It now keeps the previous array when the
+visible section ids are unchanged. The value it fed (`sectionsToClear`) is
+already unused, so behaviour is unchanged.
+
+**Signature in dark mode.** A drawn signature is black ink on a transparent
+PNG, so it was invisible on dark. Only the display is inverted
+(`dark:invert`): the saved image under its card, and the drawing pad while
+signing. The stored signature stays black, so PDFs, the firm's side and light
+mode are unchanged. We considered switching the pen to white on dark, but that
+would save white ink, which disappears on white PDFs.
+
+---
+
 ## 2026-12-15 · v1.49.0 · Proposal text readable in dark mode; plain message for a missing signature request · staging only
 
 **Proposal text in dark mode.** The proposal intro and terms are HTML from the
