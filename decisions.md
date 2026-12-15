@@ -8,6 +8,73 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-15 · v1.46.0 · Documents windows in the design · staging only
+
+**What.** The Documents page's windows now follow the design
+(`pms-client-design` `NameModal`, `MoveModal`, `UploadModal`,
+`ApprovalModal`, `DisapproveReasonModal`): New folder, Rename, Upload files,
+Upload folders, Move, Review and approve (two steps), Review and sign, and the
+invoice window for a locked document. New pieces: `FolderPicker.jsx` (the
+design's radio folder picker, by path), `ApprovalWindow.jsx`,
+`drawers/nameRules.js`, and `OverlayWindow` in `DocumentsExplorer.jsx`.
+
+**Kept, unchanged:** every request and payload (`createFolder`, `renameItem`,
+`uploadFile`, `uploadFolderZip` / `uploadMultiFolderZip`, `moveItem` /
+`bulkMoveItems`, `updateApprovalStatus` + `updateStatus`, DocuSeal's
+`onComplete`, `PayInvoice onPaid`); the upload limits (50 MB a file, no audio
+or video; 500 MB a folder selection in 40 MB batches); all of the folder
+upload's reading, checking, zipping and retry logic (v1.20.0), moved over
+line for line. File names stayed (`CreteFolderDrawer.js` etc.) so imports and
+tests did not move.
+
+**Two kinds of window, on purpose.**
+- Our own controls (New folder, Rename, Upload, Move, Move to Trash) use the
+  Radix `Modal`: focus is kept inside and the page behind can't be clicked.
+- Windows holding someone else's content (the approval preview iframe,
+  DocuSeal's signing form, the payment form) use `OverlayWindow`, which looks
+  the same but has no focus trap: DocuSeal and the PDF viewer open pop-ups of
+  their own, and a trap fights them. Escape is left to the signing form and
+  to the payment form while it is open.
+
+**Changed on purpose:**
+- Disapproving is a second step with quick reasons ("Some figures look
+  wrong", ...) and details; at least 10 characters in all, at most 500 typed.
+  The reason sent is the reasons picked plus the details, as one sentence.
+- A failed approve / disapprove now says so and keeps the window open (it
+  only went to the console). Success says so too.
+- Sealed folders can't be chosen as a destination anywhere. (Before: New
+  folder and Upload file let you pick one and the server refused.)
+- Upload files: choosing again adds to the list, each file can be removed,
+  and refused files are listed in the window instead of one `alert()` each.
+  Files can also be dropped on the box.
+- Move is disabled when everything chosen is already in that folder.
+- Names: empty, `\ / : * ? " < > |`, `.` and `..` are caught before the
+  request. A duplicate name is still the server's call, and its reason is
+  shown as it gives it.
+- Windows opened from a ⋮ menu open on the next tick, as Delete did in
+  v1.45.0 (a dialog opening as the menu closes fights it for focus).
+
+**Bugs fixed** (each has a test that failed on the old drawers):
+4. New folder, Upload file and Upload folder offered the firm's shared folder:
+   their filter looked for "firm documents shared with client", but the folder
+   is "Firm docs shared with client". The picker now hides it by the same
+   check the page uses (`isFirmFolder`).
+7. Move for a single item re-rendered for ever: `selectedPaths = []` made a new
+   array each render and an effect copied it into state. Found by the new
+   tests (they hung). The items to move are now computed, not copied. This bug
+   is on production too (Move from a ⋮ menu).
+8. Disapproving sent the page's `cancelReason` state to `updateStatus`, not
+   the reason passed in. Same text in practice, but only because the old
+   dialog happened to fill that state.
+
+**Removed from these files:** `react-icons`, `hooks/useToast`, the `<dialog>`
+element, the hand-built backdrops and slide classes.
+
+**Not done here:** Trash page (next PR). The design's in-app signature
+(typed name) is not used: signing stays with DocuSeal.
+
+---
+
 ## 2026-12-15 · v1.45.0 · Documents in the design's folder explorer · staging only
 
 **What.** `/document` (`docs-management/DocsFolderTree.js`) now has the
@@ -50,7 +117,7 @@ PR).
 2. A bulk move refreshed the tree without the account id.
 3. The page defined an inner component on every render, so any state change
    (a toast, `setError`) remounted it and lost the open folder and selection.
-4. (next PR: the drawers' firm-folder name check)
+4. (v1.46.0: the drawers' firm-folder name check)
 5. Select all ticked every item in the tree, sealed and firm ones included.
 6. A plain document waited for the New-tag removal and the view audit before
    `window.open`, so the popup blocker could stop it. It now opens first.

@@ -233,6 +233,69 @@ describe("Documents page", () => {
     expect(accountDocsAPI.getApprovalById).toHaveBeenCalledWith("a1");
   });
 
+  const openApproval = async () => {
+    accountDocsAPI.getApprovalById.mockResolvedValue({ data: { approval: { _id: "a1", filename: "Engagement summary.pdf", fileUrl: "https://f/uploads/accounts/Tax/summary.pdf" } } });
+    accountDocsAPI.updateApprovalStatus.mockResolvedValue({ data: {} });
+    accountDocsAPI.updateStatus.mockResolvedValue({ data: { message: "Status updated" } });
+    renderPage("/document?folder=Tax");
+    await waitFor(() => expect(rowOf("Tax/summary.pdf")).toBeTruthy());
+    clickFile("Tax/summary.pdf", "Engagement summary.pdf");
+    await screen.findByRole("button", { name: /^approve( document)?$/i });
+  };
+
+  it("approves a document", async () => {
+    await openApproval();
+    fireEvent.click(screen.getByRole("button", { name: /^approve( document)?$/i }));
+    await waitFor(() =>
+      expect(accountDocsAPI.updateApprovalStatus).toHaveBeenCalledWith("a1", expect.objectContaining({ action: "approve", accountId: "acc1" })),
+    );
+    await waitFor(() =>
+      expect(accountDocsAPI.updateStatus).toHaveBeenCalledWith(
+        expect.objectContaining({ targetPath: "Tax/summary.pdf", status: { authStatus: "approvalCompleted" } }),
+      ),
+    );
+  });
+
+  it("disapproves a document with a reason", async () => {
+    await openApproval();
+    fireEvent.click(screen.getByRole("button", { name: /disapprove/i }));
+    const box = await screen.findByRole("textbox");
+    fireEvent.change(box, { target: { value: "Rent for October is missing" } });
+    fireEvent.click(screen.getByRole("button", { name: /^submit$|send disapproval/i }));
+    await waitFor(() =>
+      expect(accountDocsAPI.updateApprovalStatus).toHaveBeenCalledWith(
+        "a1",
+        expect.objectContaining({ action: "cancel", description: expect.stringContaining("Rent for October is missing") }),
+      ),
+    );
+    await waitFor(() =>
+      expect(accountDocsAPI.updateStatus).toHaveBeenCalledWith(
+        expect.objectContaining({
+          targetPath: "Tax/summary.pdf",
+          status: { authStatus: "canceledApproval", cancelReason: expect.stringContaining("Rent for October is missing") },
+        }),
+      ),
+    );
+  });
+
+  it("keeps the approval window open when approving fails", async () => {
+    await openApproval();
+    accountDocsAPI.updateApprovalStatus.mockRejectedValue({ response: { status: 500, data: {} } });
+    fireEvent.click(screen.getByRole("button", { name: /^approve( document)?$/i }));
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith(expect.stringMatching(/couldn.t approve/i)));
+    expect(accountDocsAPI.updateStatus).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /^approve( document)?$/i })).toBeEnabled();
+  });
+
+  it("pays a locked document's invoice in the same window", async () => {
+    invoiceAPI.getInvoiceListById.mockResolvedValue({ data: { invoice: { _id: "i1", invoicenumber: "INV-1042", summary: { total: 120 } } } });
+    renderPage("/document?folder=Tax");
+    await waitFor(() => expect(rowOf("Tax/inv.pdf")).toBeTruthy());
+    clickFile("Tax/inv.pdf", "Invoice INV-1042.pdf");
+    fireEvent.click(await screen.findByRole("button", { name: "Pay Invoice" }));
+    expect(await screen.findByText("Pay form")).toBeInTheDocument();
+  });
+
   it("opens the signing window when the client still has to sign", async () => {
     esignAPI.getSignatureById.mockResolvedValue({ data: { submitters: [{ email: "jordan@example.com", slug: "abc", completed_at: null }] } });
     renderPage("/document?folder=Tax");

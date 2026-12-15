@@ -152,6 +152,17 @@ stay. See decisions.md for the phase plan and what was left out.
   - ⋮ menu (Radix) → `handleMenuAction(action, item)`; Delete →
     "Move to Trash?" → `trashItem`. Bulk Delete → same dialog →
     `handleBulkTrash`.
+- **Documents windows (v1.46.0):** the five `drawers/*` files render the
+  design's `Modal` (Radix) with `FolderPicker.jsx` (radio list by path; hides
+  the firm's folder, disables sealed ones and, for Move, the items being moved
+  and anything inside them). Same requests as before.
+  - Approval: `fetApprovalDetails(id)` → `selectedDoc` → `ApprovalWindow`
+    (review → optional reason step) → `handleApprovalAction(id, action,
+    reason)` → `updateApprovalStatus`, then `updateStatus(authStatus)`. The
+    window stays open on failure (`approvalBusy` disables it meanwhile).
+  - Signing (`dialogOpen`) and the invoice lock (`invoiceDialogOpen`, then
+    `PayInvoice` inline) render in `OverlayWindow` - same look, no focus trap.
+  - ⋮ menu actions that open a window wait one tick (`afterMenu`).
 - **Home count cards and Recently completed (v1.37.0):** each Home list
   (`ChatsList`, `BillingList`, `ProposalsList`, `OrganizersList`,
   `DocuSealWrapper` → `DocuSealMultiSigner`) calls `onSummary` after loading;
