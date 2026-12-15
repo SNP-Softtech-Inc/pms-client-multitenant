@@ -22,7 +22,7 @@ import { MoreVertical, Receipt, CreditCard } from "lucide-react";
 import { invoiceAPI, accountsAPI } from '../../services/api'
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import logger from "../../lib/logger";
-import { EmptyState } from "../../components/page";
+import { EmptyState, TableSkeletonRows } from "../../components/page";
 const Payment = () => {
       const [accountId] = useState(sessionStorage.getItem("accountId"));
     const [account, setAccount] = useState(null);
@@ -30,9 +30,11 @@ const [accountInvoicesData, setAccountInvoicesData] = useState([]);
 const [invoiceLoading, setInvoiceLoading] = useState(false);
 const [accountLoading, setAccountLoading] = useState(false);
  const [payments, setPayments] = useState([]);
-  const [loading, setLoading] = useState(false);
+  // True from the start when there is an account to load, so the first paint
+  // is the skeleton rather than "No payments found".
+  const [loading, setLoading] = useState(Boolean(accountId));
 
-  // silent (auto refresh): "Loading..." replaces the whole tab.
+  // silent (auto refresh): no skeleton, the rows on screen stay.
   const fetchPayments = async ({ silent = false } = {}) => {
     if (!accountId) return;
 
@@ -239,14 +241,6 @@ useAutoRefresh(() => Promise.all([fetchPayments({ silent: true }), fetchAccount(
   // Money columns line up on the right.
   const RIGHT = new Set(["amount", "refundAmt"]);
 
-  if (loading) {
-    return (
-      <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
-        Loading...
-      </div>
-    );
-  }
-
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[960px] text-sm">
@@ -269,7 +263,9 @@ useAutoRefresh(() => Promise.all([fetchPayments({ silent: true }), fetchAccount(
         </thead>
 
         <tbody>
-          {table.getRowModel().rows.length ? (
+          {loading ? (
+            <TableSkeletonRows columns={columns.length} label="Loading payments" />
+          ) : table.getRowModel().rows.length ? (
             table.getRowModel().rows.map((row) => (
               <tr
                 key={row.id}

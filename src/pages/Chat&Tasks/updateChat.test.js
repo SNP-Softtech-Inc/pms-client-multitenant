@@ -7,7 +7,7 @@
 // Only the small "how do I reach the button" helpers differ between the two.
 import { TextEncoder, TextDecoder } from "util";
 import React from "react";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within, act } from "@testing-library/react";
 
 global.TextEncoder = global.TextEncoder || TextEncoder;
 global.TextDecoder = global.TextDecoder || TextDecoder;
@@ -270,4 +270,31 @@ test("an empty chat says so", async () => {
   renderChat();
   expect(await screen.findByText("No messages yet")).toBeInTheDocument();
   expect(screen.getByText("No tasks assigned")).toBeInTheDocument();
+});
+
+// A request that answers only when the test says so.
+const later = () => {
+  let answer;
+  const promise = new Promise((resolve) => {
+    answer = resolve;
+  });
+  return { promise, answer: (value) => act(async () => answer(value)) };
+};
+
+test("an opening chat shows a skeleton, not 'No messages yet' or 'No tasks assigned'", async () => {
+  const res = later();
+  chatAPI.getChatById.mockReturnValue(res.promise);
+  renderChat();
+  expect(screen.getByRole("status", { name: "Loading messages" })).toBeInTheDocument();
+  expect(screen.queryByText("No messages yet")).not.toBeInTheDocument();
+  expect(screen.queryByText("No tasks assigned")).not.toBeInTheDocument();
+  await res.answer({ data: chatFixture() });
+  await waitFor(() => expect(screen.queryByRole("status", { name: "Loading messages" })).not.toBeInTheDocument());
+  expect(screen.queryByText("No messages yet")).not.toBeInTheDocument();
+});
+
+test("a chat that fails to load stops showing the skeleton", async () => {
+  chatAPI.getChatById.mockRejectedValue(new Error("down"));
+  renderChat();
+  await waitFor(() => expect(screen.queryByRole("status", { name: "Loading messages" })).not.toBeInTheDocument());
 });

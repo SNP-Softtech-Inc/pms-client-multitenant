@@ -1,4 +1,5 @@
 // Shared page pieces from the new client design (pms-client-design/src/components/page.jsx). Presentation only.
+import { Skeleton } from "./ui/skeleton"
 
 /** Page title row used at the top of every portal page. */
 export function PageHeader({ title, description, action }) {
@@ -57,5 +58,45 @@ export function EmptyState({ icon: Icon, title, description, action }) {
       {description && <p className="max-w-sm text-sm text-muted-foreground">{description}</p>}
       {action && <div className="mt-3 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
+  )
+}
+
+/**
+ * What screen readers hear while a page or panel loads (the skeleton itself
+ * is aria-hidden). `label` is also its accessible name, e.g. "Loading invoices".
+ */
+export function LoadingNote({ label }) {
+  return (
+    <span role="status" aria-label={label} className="sr-only">
+      {label}…
+    </span>
+  )
+}
+
+/**
+ * Placeholder rows for a table while its first answer is on the way, in place
+ * of the "nothing here" message. `columns` is the number of cells per row;
+ * `leading` adds a narrow first cell (a checkbox column).
+ */
+export function TableSkeletonRows({ columns, rows = 5, label = "Loading", leading = false }) {
+  const widths = ["w-16", "w-24", "w-20", "w-28", "w-14", "w-32"]
+  return (
+    <>
+      {Array.from({ length: rows }, (_, r) => (
+        <tr key={r} className="border-b last:border-0" aria-hidden={r > 0 || undefined}>
+          {leading && (
+            <td className="w-12 py-4 pl-5 pr-2">
+              <Skeleton className="h-4 w-4 rounded" />
+            </td>
+          )}
+          {Array.from({ length: columns }, (_, c) => (
+            <td key={c} className="px-4 py-4 first:pl-5">
+              {r === 0 && c === 0 && <LoadingNote label={label} />}
+              <Skeleton className={`h-4 ${widths[(r + c) % widths.length]}`} />
+            </td>
+          ))}
+        </tr>
+      ))}
+    </>
   )
 }

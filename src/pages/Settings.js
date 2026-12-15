@@ -112,7 +112,8 @@ import { accountsAPI, contactsAPI } from '../services/api';
 import { useToast } from '../hooks/useToast';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import logger from "../lib/logger";
-import { PageHeader, SectionHeading } from "../components/page";
+import { PageHeader, SectionHeading, LoadingNote } from "../components/page";
+import { Skeleton } from "../components/ui/skeleton";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -122,7 +123,9 @@ const UserProfile = () => {
   const [selectedAccount] = useState(sessionStorage.getItem("accountId"));
   const [accountInfo, setAccountInfo] = useState(null);
   const [contact, setContact] = useState(null);
-  const [loading, setLoading] = useState(false);
+  // True from the start when there is an account, so the first paint is the
+  // page's skeleton rather than a blank page.
+  const [loading, setLoading] = useState(Boolean(selectedAccount));
   const [error, setError] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -266,10 +269,44 @@ const UserProfile = () => {
       .filter(Boolean)
       .join(" ") || "—";
 
+  // The page's own shape, greyed: title, profile banner, two panels.
   if (loading) {
+    const fieldRows = (n) =>
+      Array.from({ length: n }, (_, i) => (
+        <div key={i} className="flex flex-col gap-2">
+          <Skeleton className="h-3.5 w-20" />
+          <Skeleton className="h-4 w-32" />
+        </div>
+      ));
+    const skeletonPanel = (rows) => (
+      <div className="flex flex-col gap-5 rounded-xl border bg-card p-5 shadow-card sm:p-6" aria-hidden="true">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-5 w-36" />
+          <Skeleton className="h-3.5 w-56" />
+        </div>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">{fieldRows(rows)}</div>
+      </div>
+    );
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 size={28} className="animate-spin text-muted-foreground" />
+      <div className="w-full min-h-screen bg-background text-foreground">
+        <div className="page-container py-6 sm:py-8 flex flex-col gap-6">
+          <PageHeader
+            title="Account Settings"
+            description="Your personal details and the account your firm manages for you."
+          />
+          <LoadingNote label="Loading your settings" />
+          <div className="flex items-center gap-4 rounded-xl border bg-card p-5 shadow-card sm:p-6" aria-hidden="true">
+            <Skeleton className="h-20 w-20 flex-none rounded-full" />
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-4 w-60 max-w-full" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {skeletonPanel(5)}
+            {skeletonPanel(6)}
+          </div>
+        </div>
       </div>
     );
   }

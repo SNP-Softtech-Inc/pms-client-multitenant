@@ -265,7 +265,9 @@ const ChatsTasks = () => {
   const [accountId] = useState(sessionStorage.getItem("accountId"));
   const [chatList, setChatList] = useState([]);
   const [accountName, setAccountName] = useState("");
-  const [loading, setLoading] = useState(false);
+  // True from the start when there is an account, so the first paint is the
+  // skeleton rather than an empty list.
+  const [loading, setLoading] = useState(Boolean(accountId));
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedChatId = searchParams.get("chat");
 

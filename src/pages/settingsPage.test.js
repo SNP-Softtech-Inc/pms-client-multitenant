@@ -1,7 +1,7 @@
 // Behaviour of the Settings page. Written against the old page first, then
 // run unchanged against the restyled one: the look may change, this may not.
 import React from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import UserProfile from "./Settings";
 
 const mockToast = { success: jest.fn(), error: jest.fn(), info: jest.fn(), warning: jest.fn() };
@@ -124,4 +124,25 @@ test("an account load failure shows the error", async () => {
   accountsAPI.getAccountById.mockRejectedValue(new Error("down"));
   render(<UserProfile />);
   expect(await screen.findByText("Failed to fetch account information")).toBeInTheDocument();
+});
+
+// A request that answers only when the test says so.
+const later = () => {
+  let answer;
+  const promise = new Promise((resolve) => {
+    answer = resolve;
+  });
+  return { promise, answer: (value) => act(async () => answer(value)) };
+};
+
+test("shows a skeleton of the page, not a spinner or a blank page, while loading", async () => {
+  const res = later();
+  accountsAPI.getAccountById.mockReturnValue(res.promise);
+  const { container } = render(<UserProfile />);
+  expect(screen.getByRole("status", { name: "Loading your settings" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "Account Settings" })).toBeInTheDocument();
+  expect(container.querySelector(".animate-spin")).toBeNull(); // eslint-disable-line testing-library/no-node-access, testing-library/no-container
+  await res.answer({ data: ACCOUNT });
+  expect(await screen.findByText("Acme Holdings LLC")).toBeInTheDocument();
+  expect(screen.queryByRole("status", { name: "Loading your settings" })).not.toBeInTheDocument();
 });
