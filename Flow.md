@@ -163,6 +163,11 @@ stay. See decisions.md for the phase plan and what was left out.
   - Signing (`dialogOpen`) and the invoice lock (`invoiceDialogOpen`, then
     `PayInvoice` inline) render in `OverlayWindow` - same look, no focus trap.
   - ⋮ menu actions that open a window wait one tick (`afterMenu`).
+- **Loading states (v1.47.0):** each page shows a skeleton until its first
+  answer or failure, never the empty message: Invoices / Trash / an opened
+  chat via a `loaded` flag set in the fetch's `finally`; Payments, Settings
+  and the Chats list via `loading` starting true. Table pages use
+  `TableSkeletonRows` (`components/page.jsx`). Silent auto refreshes skip it.
 - **Home count cards and Recently completed (v1.37.0):** each Home list
   (`ChatsList`, `BillingList`, `ProposalsList`, `OrganizersList`,
   `DocuSealWrapper` → `DocuSealMultiSigner`) calls `onSummary` after loading;

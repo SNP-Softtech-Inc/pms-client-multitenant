@@ -6,6 +6,8 @@ import RichTextEditor from "../../components/RichTextEditor";
 import ChatMessage, { quoteText } from "../../components/chat/ChatMessage";
 import TasksPanel from "../../components/chat/TasksPanel";
 import { Button } from "../../components/ui/button";
+import { Skeleton } from "../../components/ui/skeleton";
+import { LoadingNote } from "../../components/page";
 import { accountsAPI, chatAPI } from "../../services/api";
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import logger from "../../lib/logger";
@@ -65,6 +67,9 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false, onBack }) => {
   const [isSending, setIsSending] = useState(false);
   const [replyTo, setReplyTo] = useState(null);
   const [showTasks, setShowTasks] = useState(false); // tasks overlay below xl
+  // False until this chat's first answer (or failure): until then the
+  // conversation shows a skeleton, not "No messages yet".
+  const [loaded, setLoaded] = useState(false);
   const messagesEndRef = useRef(null);
 
   // ✅ CHAT API
@@ -94,10 +99,15 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false, onBack }) => {
       setTasks(data.chat.clienttasks.flat());
     } catch (error) {
       if (!silent) logger.error("Error fetching data:", error);
+    } finally {
+      setLoaded(true);
     }
   };
 
   useEffect(() => {
+    // Another chat opened in the same pane: show the skeleton again instead
+    // of the previous chat's messages until this one arrives.
+    setLoaded(false);
     getsChatDetails();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [_id]);
@@ -421,8 +431,17 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false, onBack }) => {
             <MessageSquare className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-base font-semibold">{chatsubject || "Chat"}</h2>
-            {accountName && <p className="truncate text-sm text-muted-foreground">Chat with {accountName}</p>}
+            {loaded ? (
+              <>
+                <h2 className="truncate text-base font-semibold">{chatsubject || "Chat"}</h2>
+                {accountName && <p className="truncate text-sm text-muted-foreground">Chat with {accountName}</p>}
+              </>
+            ) : (
+              <div className="flex flex-col gap-1.5 py-0.5" aria-hidden="true">
+                <Skeleton className="h-4 w-48 max-w-full" />
+                <Skeleton className="h-3.5 w-32 max-w-full" />
+              </div>
+            )}
           </div>
           <Button variant="outline" size="sm" className="xl:hidden" onClick={() => setShowTasks(true)}>
             <ListChecks /> Tasks{openTasks ? ` (${openTasks})` : ""}
@@ -435,7 +454,22 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false, onBack }) => {
           role="log"
           aria-label={`Messages in ${chatsubject || "this chat"}`}
         >
-          {chatDescriptions.length > 0 ? (
+          {!loaded ? (
+            <div className="mx-auto flex max-w-3xl flex-col gap-4 py-2">
+              <LoadingNote label="Loading messages" />
+              {[
+                ["justify-start", "w-56"],
+                ["justify-start", "w-72"],
+                ["justify-end", "w-48"],
+                ["justify-start", "w-64"],
+                ["justify-end", "w-60"],
+              ].map(([side, width], i) => (
+                <div key={i} className={cn("flex", side)} aria-hidden="true">
+                  <Skeleton className={cn("h-14 max-w-[80%] rounded-2xl bg-card shadow-sm", width)} />
+                </div>
+              ))}
+            </div>
+          ) : chatDescriptions.length > 0 ? (
             <ol className="mx-auto flex max-w-3xl flex-col gap-1.5">
               {chatDescriptions.map((desc, index) => {
                 const prev = chatDescriptions[index - 1];
@@ -586,7 +620,7 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false, onBack }) => {
           "xl:static xl:z-auto xl:block xl:w-[340px] xl:shadow-none"
         )}
       >
-        <TasksPanel tasks={tasks} onToggle={handleTaskToggle} onClose={() => setShowTasks(false)} />
+        <TasksPanel tasks={tasks} loading={!loaded} onToggle={handleTaskToggle} onClose={() => setShowTasks(false)} />
       </aside>
     </div>
   );

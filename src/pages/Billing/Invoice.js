@@ -316,7 +316,7 @@ import InvoiceViewDialog from "./InvoiceViewDialog";
 import logger from "../../lib/logger";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
-import { EmptyState } from "../../components/page";
+import { EmptyState, TableSkeletonRows } from "../../components/page";
 
 const Invoices = () => {
   const navigate = useNavigate();
@@ -329,6 +329,9 @@ const Invoices = () => {
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   // PMS-116: the invoice open in the viewer ({ _id, invoicenumber }), if any.
   const [viewing, setViewing] = useState(null);
+  // False until the first answer (or failure): until then a skeleton shows,
+  // not "No invoices found".
+  const [loaded, setLoaded] = useState(false);
   const newRenderer = isNewInvoiceRenderer();
   const menuRef = useRef(null);
 
@@ -370,6 +373,8 @@ const Invoices = () => {
       setBillingInvoice(data.invoice || []);
     } catch (error) {
       logger.error("Error fetching task templates:", error);
+    } finally {
+      setLoaded(true);
     }
   };
 
@@ -1205,6 +1210,7 @@ const handlePrint = async (_id) => {
                 <input
                   type="checkbox"
                   aria-label="Select all invoices"
+                  disabled={!loaded}
                   className="h-4 w-4 cursor-pointer rounded accent-primary align-middle"
                   checked={
                     selected.length === BillingInvoice.length &&
@@ -1234,7 +1240,9 @@ const handlePrint = async (_id) => {
           </thead>
 
           <tbody>
-            {BillingInvoice.length === 0 ? (
+            {!loaded ? (
+              <TableSkeletonRows columns={COLUMNS.length} leading label="Loading invoices" />
+            ) : BillingInvoice.length === 0 ? (
               <tr>
                 <td colSpan={10}>
                   <EmptyState

@@ -572,7 +572,7 @@ import { useToast } from "../hooks/useToast";
 import { useAutoRefresh } from "../hooks/useAutoRefresh";
 import logger from "../lib/logger";
 import { Trash2, TriangleAlert } from "lucide-react";
-import { PageHeader, EmptyState } from "../components/page";
+import { PageHeader, EmptyState, TableSkeletonRows } from "../components/page";
 
 const TrashedDocs = () => {
   const [accountId, setAccountId] = useState(
@@ -587,6 +587,9 @@ const TrashedDocs = () => {
     const [selectedFolderForMenu, setSelectedFolderForMenu] = useState(null);
     const [error, setError] = useState(null);
     const [folderTree, setFolderTree] = useState([]);
+    // False until the first answer (or failure): until then a skeleton shows,
+    // not "Trash is empty.".
+    const [loaded, setLoaded] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [deleteConfirmText, setDeleteConfirmText] = useState("");
     const [itemToDelete, setItemToDelete] = useState(null);
@@ -661,6 +664,8 @@ const TrashedDocs = () => {
       } catch (err) {
         logger.error(err);
         setError("Error fetching folder tree");
+      } finally {
+        setLoaded(true);
       }
     };
  const fetchAccountDetails = async () => {
@@ -1061,7 +1066,15 @@ const TrashedDocs = () => {
             </div>
           )}
 
-          {folderTree && folderTree.length > 0 ? (
+          {!loaded ? (
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="min-w-full border-collapse">
+                <tbody>
+                  <TableSkeletonRows columns={3} rows={4} leading label="Loading trash" />
+                </tbody>
+              </table>
+            </div>
+          ) : folderTree && folderTree.length > 0 ? (
             <div className="overflow-x-auto rounded-lg border">
               <table className="min-w-full border-collapse">
                 <thead className="bg-subtle">

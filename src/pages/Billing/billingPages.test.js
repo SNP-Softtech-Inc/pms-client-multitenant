@@ -1,7 +1,7 @@
 // Behaviour of Billing (layout, Invoices tab, Payments tab). Written against
 // the old pages first, then run unchanged against the restyled ones.
 import React from "react";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { TextEncoder, TextDecoder } from "util";
 
 global.TextEncoder = global.TextEncoder || TextEncoder;
@@ -169,6 +169,49 @@ describe("Payments tab", () => {
 
   test("no payments shows the empty message", async () => {
     render(<Payment />);
+    expect(await screen.findByText("No payments found")).toBeInTheDocument();
+  });
+});
+
+// A request that answers only when the test says so.
+const later = () => {
+  let answer;
+  const promise = new Promise((resolve) => {
+    answer = resolve;
+  });
+  return { promise, answer: (value) => act(async () => answer(value)) };
+};
+
+// While the first answer is on its way: a skeleton, never the "nothing here"
+// message (it used to say "No invoices found" until the list arrived).
+describe("loading", () => {
+  test("Invoices shows a skeleton, not the empty message, until the list arrives", async () => {
+    const res = later();
+    invoiceAPI.getInvoiceListByAccountId.mockReturnValue(res.promise);
+    renderAt("/billing/invoices", <Invoices />);
+    expect(screen.getByRole("status", { name: "Loading invoices" })).toBeInTheDocument();
+    expect(screen.queryByText("No invoices found")).not.toBeInTheDocument();
+    await res.answer({ data: { invoice: [] } });
+    expect(await screen.findByText("No invoices found")).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Loading invoices" })).not.toBeInTheDocument();
+  });
+
+  test("Invoices stops loading when the request fails", async () => {
+    invoiceAPI.getInvoiceListByAccountId.mockRejectedValue(new Error("down"));
+    renderAt("/billing/invoices", <Invoices />);
+    expect(await screen.findByText("No invoices found")).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Loading invoices" })).not.toBeInTheDocument();
+  });
+
+  test("Payments shows a skeleton with the column headings, not 'Loading...'", async () => {
+    const res = later();
+    invoiceAPI.getOfflinePaymentsByAccountId.mockReturnValue(res.promise);
+    render(<Payment />);
+    expect(screen.getByRole("status", { name: "Loading payments" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Payment #" })).toBeInTheDocument();
+    expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+    expect(screen.queryByText("No payments found")).not.toBeInTheDocument();
+    await res.answer({ data: { payments: [] } });
     expect(await screen.findByText("No payments found")).toBeInTheDocument();
   });
 });

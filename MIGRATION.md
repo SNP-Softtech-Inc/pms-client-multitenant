@@ -6,7 +6,7 @@ Status: **todo**, **in progress**, **partial** (restyled with the design's token
 
 Home is marked done for its look; check it for leftover MUI / `material-react-toastify` imports before calling it fully done.
 
-Staging is at **v1.46.0** (2026-12-15). Nothing in this file is in production. Production needs "APPROVED FOR PRODUCTION".
+Staging is at **v1.47.0** (2026-12-15). Every page shows a loading skeleton (v1.47.0). Nothing in this file is in production. Production needs "APPROVED FOR PRODUCTION".
 
 ## Foundation
 

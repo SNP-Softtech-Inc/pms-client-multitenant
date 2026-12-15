@@ -2,7 +2,7 @@
 // Written against the old page first, then run unchanged against the new one.
 import { TextEncoder, TextDecoder } from "util";
 import React from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 
 global.TextEncoder = global.TextEncoder || TextEncoder;
 global.TextDecoder = global.TextDecoder || TextDecoder;
@@ -145,4 +145,23 @@ test("the old /updatechat/:id address (Home) opens the chat here", async () => {
   renderPage("/updatechat/c1");
   expect(await screen.findByText("conversation c1 embedded")).toBeInTheDocument();
   expect(screen.getByTestId("where")).toHaveTextContent("/chatstasks?chat=c1");
+});
+
+// A request that answers only when the test says so.
+const later = () => {
+  let answer;
+  const promise = new Promise((resolve) => {
+    answer = resolve;
+  });
+  return { promise, answer: (value) => act(async () => answer(value)) };
+};
+
+test("the chat list shows its skeleton from the first paint, not the empty list", async () => {
+  const res = later();
+  chatAPI.getChatsByAccountAndStatus.mockReturnValue(res.promise);
+  renderPage();
+  expect(screen.getByRole("status", { name: "Loading chats" })).toBeInTheDocument();
+  await res.answer({ data: { chataccountwise: CHATS } });
+  expect(await screen.findByText("Missing 1099-B")).toBeInTheDocument();
+  expect(screen.queryByRole("status", { name: "Loading chats" })).not.toBeInTheDocument();
 });

@@ -8,6 +8,34 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-15 · v1.47.0 · Loading skeletons on every page · staging only
+
+**What.** The user asked for skeleton loading on every page ("missing in
+billing, chats, proposals"). Checked each page with every data request held
+open (QA harness `HOLD=`), on live staging:
+- Already had one: Home, Documents, Organizers, the Proposals list, the Chats
+  list. Proposals needed nothing (its window uses the list's data).
+- Billing › Invoices said "No invoices found" until the list arrived; Trash
+  said "Trash is empty."; an opened chat said "Chat" / "No messages yet" /
+  "No tasks assigned". All three now show a skeleton until the first answer.
+- Billing › Payments showed "Loading..." text, Settings a spinner (after a
+  blank first frame): both now show skeletons in the page's own shape.
+- Chats list, Payments, Settings: `loading` now starts true when there is an
+  account, so the first paint is the skeleton rather than an empty state.
+
+**How.** `components/page.jsx` gained `TableSkeletonRows` (placeholder rows
+for a table) and `LoadingNote` (role=status, e.g. "Loading invoices", for
+screen readers; the skeleton is aria-hidden). A failed request also ends the
+loading state, so a page never stays grey for ever. Auto refreshes stay
+silent (no skeleton), as before.
+
+**Found, not fixed:** `Payment.js` calls `isInvoiceOverdue`, which is not
+defined (lint no-undef); with any invoice the summary fetch throws and is
+caught. Its result is not shown anywhere today. `Payment.js` also fetches
+payments twice on load (two effects).
+
+---
+
 ## 2026-12-15 · v1.46.0 · Documents windows in the design · staging only
 
 **What.** The Documents page's windows now follow the design
