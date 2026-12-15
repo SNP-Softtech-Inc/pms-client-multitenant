@@ -137,6 +137,21 @@ stay. See decisions.md for the phase plan and what was left out.
   live in the explorer toolbar (`DocsFolderTree.js`), same handlers; the
   `drawers/*` panels open as centred dialogs (classes only). File icons come
   from `docs-management/docStyles.jsx`.
+- **Documents, folder explorer (v1.45.0):** `DocsFolderTree.js` loads the tree
+  (`clientListFoldersAndFiles`) and keeps `currentPath` (null = All folders).
+  `lib/docsTree.js` works out the open folder's chain, its contents, what may
+  be selected and what is waiting for the client; `DocumentsExplorer.jsx`
+  draws the folder tree, breadcrumbs, list/grid switch, waiting panel and the
+  "Move to Trash?" dialog.
+  - Open a folder: name, card, tree or breadcrumb → `openFolder(path)` (clears
+    the selection, expands the tree above it). `?folder=` does the same once.
+  - Open a file: `handleFileClick`. Nothing to do first (`opensDirectly`) →
+    `window.open` at once, then the view audit and New-tag removal. Otherwise
+    invoice dialog / approval window / DocuSeal, as before.
+  - Waiting panel → the same `handleFileClick`.
+  - ⋮ menu (Radix) → `handleMenuAction(action, item)`; Delete →
+    "Move to Trash?" → `trashItem`. Bulk Delete → same dialog →
+    `handleBulkTrash`.
 - **Home count cards and Recently completed (v1.37.0):** each Home list
   (`ChatsList`, `BillingList`, `ProposalsList`, `OrganizersList`,
   `DocuSealWrapper` → `DocuSealMultiSigner`) calls `onSummary` after loading;
@@ -239,8 +254,8 @@ file name   <a href=previewUrl(fileUrl, name)>      lib/filePreview.js
             plain click → handleFileClick (unchanged); Ctrl/middle click →
               the browser opens it, and a view is still recorded
 folder name <a href="/client/document?folder=<path>">
-            plain click toggles as before; opened from a link, the page
-              expands ancestorPaths(folder) and scrolls to it
+            plain click opens the folder (v1.45.0); opened from a link,
+              the page opens that folder and expands ancestorPaths(folder)
 row menu    "Open in New Tab" → openDocument, which also uses previewUrl;
               not offered when opensDirectly is false
 ```

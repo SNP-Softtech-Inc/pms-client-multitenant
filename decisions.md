@@ -8,6 +8,67 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-15 · v1.45.0 · Documents in the design's folder explorer · staging only
+
+**What.** `/document` (`docs-management/DocsFolderTree.js`) now has the
+design's layout (`pms-client-design` `FolderExplorer` + `Documents`): a folder
+tree on the left, breadcrumbs, a list / grid switch, and a "Waiting for your
+approval or signature (n)" panel above it. The user chose this over the
+expandable table kept on 11 Dec ("Sidebar + grid switch", "Yes, add it").
+New pieces: `docs-management/DocumentsExplorer.jsx` (presentation only) and
+`lib/docsTree.js` (pure tree helpers, unit tested).
+
+**Kept, unchanged:** every request and payload (list, view audit, New-tag
+removal, approval, DocuSeal signing, invoice lock + inline PayInvoice, trash,
+bulk trash/move/download, rename/move/upload drawers); the per-item menu rules
+(top-level folders only "Create New Folder"; sealed items readable but not
+changeable; nothing changeable in "Firm docs shared with client", whose files
+only download); `?folder=` links (now open that folder); real links on file
+and folder names (PMS-109); the 5 s auto refresh, paused while anything is
+open; the approval, cancel, signing and invoice windows (restyled in the next
+PR).
+
+**Changed on purpose:**
+- One folder at a time instead of a tree that expands in place. Selection is
+  per open folder and clears when another folder opens. A folder's checkbox
+  selects the folder, not every item inside it (the server moves, trashes and
+  zips a folder with its contents anyway).
+- Toolbar New folder / Upload start in the open folder (at the top level, in
+  "Client Uploaded Documents"). They used to start in whatever item's menu was
+  opened last. Inside the firm's folder or a sealed one the toolbar shows
+  "Read only" and a notice instead.
+- Status words from the design: Needs signature / Needs approval / Needs
+  payment / Signed / Approved / Disapproved / Paid / Partially signed (n/m).
+- `alert()` / `confirm()` → sonner toasts and a "Move to Trash?" dialog.
+- Loading skeleton; "We couldn't load your documents" with Try again (it used
+  to say "Loading folder data..." for ever); empty-folder states.
+- Grid view has no checkboxes (as in the design); select in list view.
+
+**Bugs fixed** (each has a test that failed on the old page):
+1. "Upload Folder" in a folder's menu called `setFolderUploadDrawerOpen`,
+   which does not exist - the click threw.
+2. A bulk move refreshed the tree without the account id.
+3. The page defined an inner component on every render, so any state change
+   (a toast, `setError`) remounted it and lost the open folder and selection.
+4. (next PR: the drawers' firm-folder name check)
+5. Select all ticked every item in the tree, sealed and firm ones included.
+6. A plain document waited for the New-tag removal and the view audit before
+   `window.open`, so the popup blocker could stop it. It now opens first.
+
+**Removed from this page:** `@mui/icons-material`, `@heroicons/react`,
+`@headlessui/react`, `react-icons`, `axios` (unused here), `hooks/useToast`.
+Not uninstalled: other files still use them.
+
+**Found while testing:** opening the Trash dialog in the same render as the
+Radix menu closes made the two fight over focus (jsdom hung). The dialog now
+opens on the next tick. Checked in a real browser: the page is clickable
+again after Cancel.
+
+**Not done here:** drawers and dialogs in the design (next PR, with bug 4);
+Trash page (PR after). "Lock" is still one-way, as before.
+
+---
+
 ## 2026-12-15 · v1.44.0 · Chats & Tasks in the exact design · staging only
 
 **Decision:** Chats & Tasks follows pms-client-design exactly: full-height
