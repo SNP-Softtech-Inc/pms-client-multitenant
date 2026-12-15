@@ -18,9 +18,16 @@ const typeOf = (name = "") => {
   return FILE_TYPES.find((t) => t.exts.includes(ext)) || { icon: File, tone: "bg-muted text-muted-foreground" };
 };
 
-/** Coloured file icon on a soft square, picked from the file name's extension. */
-export function FileTypeIcon({ name, className }) {
+/**
+ * Coloured file icon picked from the file name's extension: on a soft square
+ * by default, or just the coloured icon with tile={false} (list rows).
+ */
+export function FileTypeIcon({ name, className, tile = true }) {
   const { icon: Icon, tone } = typeOf(name);
+  if (!tile) {
+    const text = tone.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-"));
+    return <Icon className={cn("h-4 w-4 flex-none", text, className)} aria-hidden="true" />;
+  }
   return (
     <span className={cn("inline-flex h-8 w-8 flex-none items-center justify-center rounded-md", tone, className)} aria-hidden="true">
       <Icon className="h-4 w-4" />
