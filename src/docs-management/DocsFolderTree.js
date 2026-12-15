@@ -78,6 +78,7 @@ import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
 import logger from "../lib/logger";
+import { SIGNATURE_GONE, isSignatureGone } from "../lib/signatureRequest";
 import { cn } from "../lib/utils";
 import { FileTypeIcon, chipClass } from "./docStyles";
 import { PageHeader, EmptyState } from "../components/page";
@@ -828,6 +829,11 @@ const DocsFolderTree = () => {
           );
           setTimeout(() => openDocument(fullPath, fileName), 300);
         } catch (error) {
+          if (isSignatureGone(error)) {
+            logger.warn("Signature request no longer exists:", meta.esignRequestId);
+            toast.info(SIGNATURE_GONE.title, { description: SIGNATURE_GONE.description });
+            return;
+          }
           logger.error("Error fetching signature details:", error);
           toast.error("Error loading signature request.");
         }

@@ -604,6 +604,7 @@ import React, { useState, useRef } from "react";
 import SignatureCanvas from "react-signature-canvas";
 import axios from "axios";
 import HTMLReactParser from "html-react-parser";
+import { markInkForDarkMode } from "../../lib/darkSafeHtml";
 // import { toast } from "material-react-toastify";
 import { X, CheckCircle, ChevronDown } from "lucide-react";
 import { proposalAPI } from "../../services/api"; // adjust path
@@ -764,7 +765,7 @@ const ProposalPreviewDialog = ({ open, handleClose, proposal }) => {
                       {proposal?.introduction?.title || "Introduction"}
                     </h2>
                     <div className="prose prose-sm max-w-none text-muted-foreground leading-relaxed">
-                      {HTMLReactParser(proposal?.introduction?.description || "")}
+                      {HTMLReactParser(markInkForDarkMode(proposal?.introduction?.description))}
                     </div>
                     <hr className="border-border mt-4" />
                   </div>
@@ -777,7 +778,7 @@ const ProposalPreviewDialog = ({ open, handleClose, proposal }) => {
                       Terms & Conditions
                     </h2>
                     <div className="prose prose-sm max-w-none text-muted-foreground leading-relaxed">
-                      {HTMLReactParser(proposal?.terms?.description || "")}
+                      {HTMLReactParser(markInkForDarkMode(proposal?.terms?.description))}
                     </div>
                     <hr className="border-border mt-4" />
                   </div>

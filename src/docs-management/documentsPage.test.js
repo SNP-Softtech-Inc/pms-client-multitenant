@@ -304,6 +304,29 @@ describe("Documents page", () => {
     expect(await screen.findByTestId("docuseal")).toHaveTextContent("https://docuseal.com/s/abc");
   });
 
+  it("says plainly when a signature request no longer exists", async () => {
+    esignAPI.getSignatureById.mockRejectedValue({ response: { status: 404, data: { error: "Signature record not found" } } });
+    renderPage("/document?folder=Tax");
+    await waitFor(() => expect(rowOf("Tax/8879.pdf")).toBeTruthy());
+    clickFile("Tax/8879.pdf", "Form 8879.pdf");
+    await waitFor(() =>
+      expect(mockToast.info).toHaveBeenCalledWith(
+        "This signature request is no longer available.",
+        expect.objectContaining({ description: expect.stringMatching(/contact your firm/i) }),
+      ),
+    );
+    expect(mockToast.error).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("docuseal")).toBeNull();
+  });
+
+  it("still reports other signature loading failures as errors", async () => {
+    esignAPI.getSignatureById.mockRejectedValue({ response: { status: 500 } });
+    renderPage("/document?folder=Tax");
+    await waitFor(() => expect(rowOf("Tax/8879.pdf")).toBeTruthy());
+    clickFile("Tax/8879.pdf", "Form 8879.pdf");
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Error loading signature request."));
+  });
+
   it("offers only New folder on a top-level folder", async () => {
     renderPage();
     await openMenu("Tax", "Tax");

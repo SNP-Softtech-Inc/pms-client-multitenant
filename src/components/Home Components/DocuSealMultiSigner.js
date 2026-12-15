@@ -268,6 +268,7 @@ import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import PayInvoice from "../../pages/Billing/PayInvoice";
 import { previewUrl } from "../../lib/filePreview";
 import logger from "../../lib/logger";
+import { SIGNATURE_GONE, isSignatureGone } from "../../lib/signatureRequest";
 
 const DocuSealMultiSigner = ({ accountId, onSummary }) => {
   const [submissions, setSubmissions] = useState([]);
@@ -582,6 +583,11 @@ const DocuSealMultiSigner = ({ accountId, onSummary }) => {
             }
           }
         } catch (error) {
+          if (isSignatureGone(error)) {
+            logger.warn("Signature request no longer exists:", meta.esignRequestId);
+            alert(`${SIGNATURE_GONE.title} ${SIGNATURE_GONE.description}`);
+            return;
+          }
           logger.error("Error fetching signature details:", error);
           alert("Error loading signature request.");
         }
@@ -747,7 +753,13 @@ const DocuSealMultiSigner = ({ accountId, onSummary }) => {
                   ) || false,
                 };
               } catch (err) {
-                logger.error(`Error fetching signature details for ${doc.esignRequestId}:`, err);
+                // A missing record (404) just drops out of the pending list;
+                // only real failures are worth an error in the console.
+                if (isSignatureGone(err)) {
+                  logger.warn(`Signature request no longer exists: ${doc.esignRequestId}`);
+                } else {
+                  logger.error(`Error fetching signature details for ${doc.esignRequestId}:`, err);
+                }
                 return doc;
               }
             })
