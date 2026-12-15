@@ -14,6 +14,7 @@ import {
   List,
   Lock,
   Trash2,
+  X,
 } from "lucide-react";
 import { Button } from "../components/ui/button";
 import {
@@ -213,11 +214,15 @@ export function WaitingPanel({ waiting, onReview }) {
   );
 }
 
-/** Design modal: title, description, body, footer with the actions. */
-export function Modal({ open = true, title, description, onClose, width = "max-w-lg", footer, children }) {
+/**
+ * Design modal (ui/modal.jsx): title, description, body, footer with the
+ * actions. Built on the Radix dialog, so use it only for our own controls.
+ * `contentProps` go on the dialog panel (e.g. a drop target's handlers).
+ */
+export function Modal({ open = true, title, description, onClose, width = "max-w-lg", className, footer, children, contentProps }) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose?.()}>
-      <DialogContent className={cn("gap-0 p-0", width)}>
+      <DialogContent className={cn("gap-0 p-0", width, className)} {...contentProps}>
         <DialogHeader className="border-b px-6 py-5">
           <DialogTitle>{title}</DialogTitle>
           {description ? (
@@ -230,6 +235,60 @@ export function Modal({ open = true, title, description, onClose, width = "max-w
         {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t bg-muted/30 px-6 py-4">{footer}</div>}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * The same window as Modal, without the Radix dialog: no focus trap and
+ * nothing outside it made unclickable. For windows that hold someone else's
+ * code (DocuSeal's signing form, the payment step), which may open pop-ups
+ * of their own outside the window. Escape closes it, unless `closeOnEscape`
+ * is false (a form inside may use Escape for its own pop-ups).
+ */
+export function OverlayWindow({ title, description, onClose, width = "max-w-lg", maximized = false, headerAside, footer, children, bodyClassName, closeOnEscape = true }) {
+  const titleId = React.useId();
+  React.useEffect(() => {
+    if (!onClose || !closeOnEscape) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose, closeOnEscape]);
+  return (
+    <div className={cn("fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 backdrop-blur-[2px]", maximized ? "p-0" : "p-4")}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className={cn(
+          "flex w-full flex-col overflow-hidden border bg-card text-card-foreground shadow-pop",
+          maximized ? "h-full max-w-none rounded-none" : cn("max-h-[90vh] rounded-2xl", width),
+        )}
+      >
+        <div className="flex flex-none items-start gap-3 border-b px-6 py-5">
+          <div className="min-w-0 flex-1">
+            <h2 id={titleId} className="text-lg font-semibold leading-tight tracking-tight">
+              {title}
+            </h2>
+            {description && <p className="mt-1.5 text-sm text-muted-foreground">{description}</p>}
+          </div>
+          {headerAside}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+        <div className={cn("min-h-0 flex-1 overflow-y-auto px-6 py-5", bodyClassName)}>{children}</div>
+        {footer && <div className="flex flex-none flex-wrap items-center justify-end gap-2 border-t bg-muted/30 px-6 py-4">{footer}</div>}
+      </div>
+    </div>
   );
 }
 

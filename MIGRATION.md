@@ -6,7 +6,7 @@ Status: **todo**, **in progress**, **partial** (restyled with the design's token
 
 Home is marked done for its look; check it for leftover MUI / `material-react-toastify` imports before calling it fully done.
 
-Staging is at **v1.45.0** (2026-12-15). Nothing in this file is in production. Production needs "APPROVED FOR PRODUCTION".
+Staging is at **v1.46.0** (2026-12-15). Nothing in this file is in production. Production needs "APPROVED FOR PRODUCTION".
 
 ## Foundation
 
@@ -27,7 +27,7 @@ Staging is at **v1.45.0** (2026-12-15). Nothing in this file is in production. P
 | Register (`Signup.js`), Select account (`AccountSelectPage.js`) | not routed | | Nothing routes to them; leave alone unless they come back | `react-phone-input-2`, `react-otp-input` (only `Signup.js` uses them) |
 | Home | **done** | v1.37.0 #20, v1.39.0 #22, v1.40.0 #23 | Reference for the frame, 16px and wide screens. "Your accountant" card left out on purpose. | `react-quill`, `@tanstack/react-query` (only the unused `QuickLinks.js`) |
 | Chats & Tasks | **done** | v1.32.0 #14, v1.44.0 | Exact design, 16px, light/dark, sonner toasts, no MUI. Left out: reactions, Undo, due dates, search. Follow-up: the editor's emoji/shortcode pop-ups still use inline colours. | — (CKEditor now behind `RichTextEditor`; `useToast` no longer used here) |
-| Documents / Folders, Trash | in progress | v1.33.0 #15, v1.36.0 #18, v1.45.0 | Main page **done** (v1.45.0: folder sidebar, breadcrumbs, list/grid, waiting panel, sonner, no MUI/heroicons/headlessui). Still to do: drawers and the approval/signing/invoice windows (PR 2), Trash page (PR 3). | `@heroicons/react`, `@headlessui/react`, `react-icons` (still in FolderTreeView, ContextMenu, drawers, TrashedDocs); `react-dropzone` / `jszip` go behind `FileDropzone` |
+| Documents / Folders, Trash | in progress | v1.33.0 #15, v1.36.0 #18, v1.45.0, v1.46.0 | Main page **done** (v1.45.0: folder sidebar, breadcrumbs, list/grid, waiting panel, sonner, no MUI/heroicons/headlessui). Windows **done** (v1.46.0: New folder, Rename, Upload files/folders, Move, two-step approval, signing and invoice frames; `FolderPicker`). Still to do: Trash page (PR 3). | `@heroicons/react`, `@headlessui/react`, `react-icons` (still in FolderTreeView, ContextMenu, TrashedDocs); `react-dropzone` / `jszip` go behind `FileDropzone` |
 | Billing | partial | v1.29.0 #11, v1.41–1.43.0 #24–#26 | Pay Invoices, the invoice view dialog, 16px, frame. Keep the payment-options flow (no card or bank form in the browser). | `dayjs`, `@tanstack/react-table` (`Payment.js`); `jspdf` → `lib/pdf.js` (`Invoice.js`, `invoiceDocuments.js`) |
 | Proposals | partial | v1.30.0 #12 | Proposal preview dialog, 16px, frame | `react-signature-canvas` goes behind `SignaturePad` |
 | Organizers | partial | v1.31.0 #13 | Organizer dialog, 16px, frame. Organizer progress was left out. | `dayjs`, `react-datepicker`, `@mui/x-date-pickers`, `lodash` (all in `OrganizerDialog.js`) |
@@ -39,7 +39,7 @@ Staging is at **v1.45.0** (2026-12-15). Nothing in this file is in production. P
 |---|---|---|
 | Default theme → system | todo | After every screen is done |
 | `next-themes` | **done** (v1.44.0) | `ui/sonner.jsx` now uses `AppearanceContext`. It was never installed, so nothing to uninstall. |
-| `material-react-toastify` / `useToast` → `sonner` | in progress | `<Toaster />` mounted in `index.js` (v1.44.0); Chats and Documents (v1.45.0) moved. About 24 files still on `material-react-toastify`, and the portal's own `hooks/useToast` on the rest. Uninstall / delete when nothing uses them. |
+| `material-react-toastify` / `useToast` → `sonner` | in progress | `<Toaster />` mounted in `index.js` (v1.44.0); Chats and Documents (v1.45.0, windows v1.46.0) moved. About 24 files still on `material-react-toastify`, and the portal's own `hooks/useToast` on the rest. Uninstall / delete when nothing uses them. |
 | MUI (`@mui/*`, `@emotion/*`) → shadcn | todo, screen by screen | About 61 files. Each screen drops MUI when migrated; uninstall when nothing imports it. |
 | Dead files | todo | `QuickLinks.js`, `components/Texteditor.js` (react-quill), unrouted `Signup.js` / `AccountSelectPage.js`; ask before deleting |
 | Pre-existing build errors | todo | `react-scripts build` without `DISABLE_ESLINT_PLUGIN` fails on `no-undef` in `DocsFolderTree.js:1464` and `Payment.js:66` |

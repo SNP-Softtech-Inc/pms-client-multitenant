@@ -9,18 +9,14 @@ import {
   FolderOpen,
   FolderPlus,
   FolderUp,
-  Info,
   Lock,
   Mail,
   MailOpen,
-  Maximize2,
-  Minimize2,
   PencilLine,
   RefreshCw,
   Trash2,
   TriangleAlert,
   Upload,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate, useHref, useSearchParams } from "react-router-dom";
@@ -91,8 +87,10 @@ import {
   FolderGlyph,
   FolderSidebarTree,
   LayoutToggle,
+  OverlayWindow,
   WaitingPanel,
 } from "./DocumentsExplorer";
+import ApprovalWindow from "./ApprovalWindow";
 
 // v1.45.0: the page is one component again. It used to define an inner
 // FolderTreeView component on every render, so any state change up here (a
@@ -149,13 +147,10 @@ const DocsFolderTree = () => {
     setCurrentPath(linkedFolder);
   }, [linkedFolder, folderTree]);
 
-  const [openViewer, setOpenViewer] = useState(false);
-  // Full-screen toggle for the document preview. Resets on close so the
-  // next document opens at the normal size.
-  const [viewerMaximized, setViewerMaximized] = useState(false);
+  // The approval being reviewed (v1.46.0: ApprovalWindow). Set = the window
+  // is open; the reason for a disapproval is kept inside the window.
   const [selectedDoc, setSelectedDoc] = useState(null);
-  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
-  const [cancelReason, setCancelReason] = useState("");
+  const [approvalBusy, setApprovalBusy] = useState(false);
   const [adminUserId, setAdminUserId] = useState("");
   const [accountName, setAccountName] = useState("");
 
@@ -615,6 +610,11 @@ const DocsFolderTree = () => {
     setPayingInline(true);
   };
 
+  const closeInvoiceWindow = () => {
+    setInvoiceDialogOpen(false);
+    setPayingInline(false);
+  };
+
   const handlePaidInline = async () => {
     // Hold on to the file before the dialog state is cleared - the whole
     // point of paying here is to land on the document that was locked.
@@ -912,15 +912,16 @@ const DocsFolderTree = () => {
       const data = res.data;
       // console.log("Approval Data:", data);
       setSelectedDoc(data.approval);
-      setOpenViewer(true);
       return data;
     } catch (error) {
       logger.error("Error fetching approval:", error);
+      toast.error("Couldn’t open this document for approval. Please try again.");
       return null;
     }
   };
 
   const handleApprovalAction = async (id, action, reason = "") => {
+    setApprovalBusy(true);
     try {
       // console.log("Sending approval request:", {
       //   id,
@@ -930,7 +931,7 @@ const DocsFolderTree = () => {
       //   adminUserId,
       //   accountName,
       // });
-      const res = await accountDocsAPI.updateApprovalStatus(id, {
+      await accountDocsAPI.updateApprovalStatus(id, {
         action,
         description: reason,
         accountId,
@@ -953,34 +954,31 @@ const DocsFolderTree = () => {
         "authStatus",
         newStatus,
         action,
-        cancelReason,
+        // The reason given in the window. Was the page's cancelReason
+        // state, which only the old reason dialog filled in.
+        reason,
         accountName,
       );
-      setOpenViewer(false);
-      setCancelDialogOpen(false);
-      setCancelReason("");
+      setSelectedDoc(null);
+      toast.success(action === "approve" ? "Document approved" : "Disapproval sent to your accountant");
       fetchFolderTree(accountId);
     } catch (error) {
       logger.error(`❌ Error performing ${action} approval:`, error);
       if (error.response)
         logger.error("Response data:", error.response.data);
+      // The window stays open so it can be tried again.
+      toast.error(
+        action === "approve"
+          ? "Couldn’t approve the document. Please try again."
+          : "Couldn’t send the disapproval. Please try again.",
+      );
+    } finally {
+      setApprovalBusy(false);
     }
   };
 
   const handleCloseViewer = () => {
-    setOpenViewer(false);
     setSelectedDoc(null);
-    setViewerMaximized(false);
-  };
-
-  const handleCancelClick = () => {
-    setCancelDialogOpen(true);
-  };
-
-  const confirmCancel = () => {
-    if (selectedDoc) {
-      handleApprovalAction(selectedDoc._id, "cancel", cancelReason);
-    }
   };
 
   const INVOICE_LOCK_STATUSES = ["pendingpayment", "paymentcompleted"];
@@ -1300,20 +1298,22 @@ const DocsFolderTree = () => {
     // The drawers start from this item.
     setSelectedFolderForMenu(item);
 
+    // Windows open once the menu has closed: a dialog opening in the same
+    // render as the menu closing fights it for focus.
+    const afterMenu = (open) => setTimeout(open, 0);
+
     switch (action) {
       case "createFolder":
-        setNewFolderDrawerOpen(true);
+        afterMenu(() => setNewFolderDrawerOpen(true));
         break;
       case "rename":
-        SetRenameDrawer(true);
+        afterMenu(() => SetRenameDrawer(true));
         break;
       case "move":
-        setMoveDrawerOpen(true);
+        afterMenu(() => setMoveDrawerOpen(true));
         break;
       case "delete":
-        // Opened once the menu has closed: a dialog opening in the same
-        // render as the menu closing fights it for focus.
-        setTimeout(() => setTrashConfirm({ bulk: false, items: [item] }), 0);
+        afterMenu(() => setTrashConfirm({ bulk: false, items: [item] }));
         break;
       case "download":
         handleDownloadFile(item);
@@ -1325,12 +1325,12 @@ const DocsFolderTree = () => {
         openDocument(item.path, item.name);
         break;
       case "uploadFile":
-        setFileUploadDrawerOpen(true);
+        afterMenu(() => setFileUploadDrawerOpen(true));
         break;
       case "uploadFolder":
         // Was setFolderUploadDrawerOpen, which does not exist: the item
         // threw instead of opening the folder upload.
-        setFolderUploaDrawerOpen(true);
+        afterMenu(() => setFolderUploaDrawerOpen(true));
         break;
       case "toggleReadStatus":
         toggleReadStatus(item);
@@ -1728,10 +1728,9 @@ const DocsFolderTree = () => {
     enabled:
       Boolean(accountId) &&
       !dialogOpen &&
-      !cancelDialogOpen &&
       !invoiceDialogOpen &&
       !payingInline &&
-      !openViewer &&
+      !selectedDoc &&
       !menuOpen &&
       !trashConfirm &&
       !newFolderDrawerOpen &&
@@ -1987,158 +1986,16 @@ const DocsFolderTree = () => {
         onCancel={() => setTrashConfirm(null)}
         onConfirm={confirmTrashNow}
       />
-      {/* ================= DOCUMENT APPROVAL DIALOG ================= */}
-      {openViewer && (
-        <div
-          className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md ${
-            viewerMaximized ? "p-0" : "p-2 sm:p-4"
-          }`}
-        >
-          {/* Was capped at max-w-5xl with a 75vh frame, which left wide
-              margins on every side and a small document. Now uses most of
-              the viewport by default, and all of it when maximised. */}
-          <div
-            className={`w-full bg-card shadow-pop border overflow-hidden ${
-              viewerMaximized
-                ? "max-w-none h-full rounded-none"
-                : "max-w-[92rem] rounded-xl"
-            }`}
-          >
-            <div className="flex items-center justify-between px-6 py-5 border-b border-border">
-              <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-md bg-amber-100 dark:bg-amber-500/15 flex items-center justify-center">
-                  <Info className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-foreground text-lg truncate max-w-md">
-                    {selectedDoc?.filename || "Document"}
-                  </h3>
-
-                  <p className="text-sm text-muted-foreground">
-                    Review and approve document
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => setViewerMaximized((v) => !v)}
-                  title={viewerMaximized ? "Exit full screen" : "Full screen"}
-                  aria-label={
-                    viewerMaximized ? "Exit full screen" : "Full screen"
-                  }
-                  className="h-9 w-9 rounded-md hover:bg-accent flex items-center justify-center transition-all"
-                >
-                  {viewerMaximized ? (
-                    <Minimize2 className="w-5 h-5 text-muted-foreground" />
-                  ) : (
-                    <Maximize2 className="w-5 h-5 text-muted-foreground" />
-                  )}
-                </button>
-
-                <button
-                  onClick={handleCloseViewer}
-                  className="h-9 w-9 rounded-md hover:bg-accent flex items-center justify-center transition-all"
-                >
-                  <X className="w-5 h-5 text-muted-foreground" />
-                </button>
-              </div>
-            </div>
-
-            <div
-              className={`bg-muted ${
-                viewerMaximized ? "h-[calc(100vh-5.5rem)]" : "h-[85vh]"
-              }`}
-            >
-              {selectedDoc ? (
-                <iframe
-                  // #view=FitH tells the built-in PDF viewer to fit the page
-                  // to the frame width instead of letterboxing it.
-                  src={`${selectedDoc.fileUrl}${
-                    selectedDoc.fileUrl?.includes("#") ? "&" : "#"
-                  }view=FitH`}
-                  title={selectedDoc.filename}
-                  className="w-full h-full"
-                />
-              ) : (
-                <div className="h-full flex items-center justify-center text-muted-foreground">
-                  No document selected
-                </div>
-              )}
-            </div>
-
-            {selectedDoc && (
-              <div className="flex justify-end gap-3 p-5 border-t border-border bg-card">
-                <button
-                  className="h-10 px-4 rounded-md text-sm border border-destructive/30 text-destructive hover:bg-destructive/5 font-medium transition-all"
-                  onClick={handleCancelClick}
-                >
-                  Disapprove
-                </button>
-
-                <button
-                  className="h-10 px-4 rounded-md text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-medium shadow-xs transition-all"
-                  onClick={() =>
-                    handleApprovalAction(selectedDoc._id, "approve")
-                  }
-                >
-                  Approve Document
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ================= CANCEL DIALOG ================= */}
-      <dialog
-        open={cancelDialogOpen}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4"
-        style={{ display: cancelDialogOpen ? "flex" : "none" }}
-      >
-        <div className="w-full max-w-lg bg-card rounded-xl shadow-pop border overflow-hidden">
-          <div className="px-6 py-5 border-b border-border">
-            <h3 className="text-lg font-semibold text-foreground">
-              Cancel Approval
-            </h3>
-
-            <p className="text-sm text-muted-foreground mt-1">
-              Please provide a reason for rejection
-            </p>
-          </div>
-
-          <div className="p-6">
-            <label className="block text-sm font-semibold text-foreground mb-2">
-              Description
-            </label>
-
-            <textarea
-              className="w-full min-h-[120px] rounded-lg border border-border bg-card px-4 py-3 text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all resize-none"
-              value={cancelReason}
-              onChange={(e) => setCancelReason(e.target.value)}
-              placeholder="Enter rejection reason..."
-            />
-          </div>
-
-          <div className="flex justify-end gap-3 px-6 py-5 border-t border-border bg-muted/50">
-            <button
-              className="h-10 px-4 rounded-md text-sm border border-border bg-card hover:bg-accent text-foreground font-medium transition-all"
-              onClick={() => setCancelDialogOpen(false)}
-            >
-              Close
-            </button>
-
-            <button
-              className="h-10 px-4 rounded-md text-sm bg-destructive hover:bg-destructive/90 text-white font-medium transition-all disabled:opacity-50"
-              disabled={!cancelReason.trim()}
-              onClick={confirmCancel}
-            >
-              Submit
-            </button>
-          </div>
-        </div>
-      </dialog>
+      {/* ================= DOCUMENT APPROVAL ================= */}
+      {/* key: each approval starts on the review step. */}
+      <ApprovalWindow
+        key={selectedDoc?._id || "none"}
+        doc={selectedDoc}
+        busy={approvalBusy}
+        onApprove={() => handleApprovalAction(selectedDoc._id, "approve")}
+        onDisapprove={(reason) => handleApprovalAction(selectedDoc._id, "cancel", reason)}
+        onClose={handleCloseViewer}
+      />
 
       {/* ================= SIGNATURE DIALOG ================= */}
       {/* ================= SIGNATURE DIALOG ================= */}
@@ -2257,25 +2114,17 @@ const DocsFolderTree = () => {
           </div>
         </div>
       )} */}
-{dialogOpen && (
-<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4">
-  <div className="w-full max-w-6xl bg-card rounded-xl shadow-pop border overflow-hidden flex flex-col max-h-[90vh]">
-    {/* Header - fixed height */}
-    <div className="flex-shrink-0 flex items-center justify-between px-6 py-5 border-b border-border">
-      <div>
-        <h3 className="text-lg font-semibold text-foreground">Digital Signature</h3>
-        <p className="text-sm text-muted-foreground mt-1">Complete your signature process securely</p>
-      </div>
-      <button
-        onClick={handleCloseDialog}
-        className="h-9 w-9 rounded-md hover:bg-accent flex items-center justify-center transition-all"
-      >
-        <X className="w-5 h-5 text-muted-foreground" />
-      </button>
-    </div>
-
-    {/* Content - scrollable */}
-    <div className="flex-1 overflow-auto bg-muted min-h-0">
+      {/* v1.46.0: the design's window frame (no focus trap, so DocuSeal's
+          own pop-ups keep working). Escape is left to the signing form. */}
+      {dialogOpen && (
+        <OverlayWindow
+          title="Review and sign"
+          description="Read the document, then sign where it asks you to."
+          onClose={handleCloseDialog}
+          closeOnEscape={false}
+          width="max-w-6xl"
+          bodyClassName="bg-muted p-0"
+        >
       {selectedSlug && (
         <div className="w-full h-full min-h-[600px] bg-white">
           <DocusealForm
@@ -2362,125 +2211,76 @@ const DocsFolderTree = () => {
                   />
         </div>
       )}
-    </div>
-  </div>
-</div>
-)}
+        </OverlayWindow>
+      )}
       {/* ================= INVOICE DIALOG ================= */}
       {invoiceDialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4">
-          <div className="w-full max-w-2xl bg-card rounded-xl shadow-pop border overflow-hidden">
-            {/* Header */}
-            <div className="px-6 py-5 border-b border-border">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-lg font-semibold text-foreground">
-                    Invoice Details
-                  </h3>
-
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Review associated invoice information
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => setInvoiceDialogOpen(false)}
-                  className="h-9 w-9 rounded-md hover:bg-accent flex items-center justify-center transition-all"
-                >
-                  <X className="w-5 h-5 text-muted-foreground" />
-                </button>
-              </div>
-            </div>
-
-            {/* Content */}
-            <div className="p-6">
-              {selectedInvoiceFile?.meta?.invoices?.length ? (
-                <div className="overflow-hidden rounded-lg border border-border">
-                  <table className="w-full">
-                    <thead className="bg-muted/50">
-                      <tr>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted-foreground">
-                          Invoice #
-                        </th>
-
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted-foreground">
-                          Description
-                        </th>
-
-                        <th className="px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground">
-                          Amount
-                        </th>
-                      </tr>
-                    </thead>
-
-                    <tbody className="divide-y divide-border">
-                      {selectedInvoiceFile.meta.invoices.map((invoice) => (
-                        <tr
-                          key={invoice._id}
-                          className="hover:bg-muted/40 transition-colors"
-                        >
-                          <td className="px-4 py-4 text-sm font-semibold text-foreground">
-                            {invoice.invoicenumber}
-                          </td>
-
-                          <td className="px-4 py-4 text-sm text-muted-foreground">
-                            {invoice.description || "No description"}
-                          </td>
-
-                          <td className="px-4 py-4 text-sm font-semibold text-right text-foreground">
-                            ${invoice.summary?.total?.toFixed(2) || "0.00"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="py-14 text-center">
-                  <p className="text-muted-foreground">
-                    No invoices available for this file.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Footer */}
-            {/* Payment happens here rather than on a separate page, so the
-                client never leaves the document they were opening. */}
-            {payingInline && (
-              <div className="max-h-[60vh] overflow-y-auto border-t border-border px-2 py-2">
-                <PayInvoice
-                  invoices={selectedInvoiceFile?.meta?.invoices || []}
-                  accountName={accountName}
-                  onPaid={handlePaidInline}
-                  onCancel={() => setPayingInline(false)}
-                />
-              </div>
-            )}
-
-            <div className="flex justify-end gap-3 px-6 py-5 border-t border-border bg-muted/50">
-              <button
-                className="h-10 px-4 rounded-md text-sm border border-border bg-card hover:bg-accent text-foreground font-medium transition-all"
-                onClick={() => {
-                  setInvoiceDialogOpen(false);
-                  setPayingInline(false);
-                }}
-              >
+        <OverlayWindow
+          title="Pay to open this document"
+          description={
+            <>
+              <span className="font-medium text-foreground">{selectedInvoiceFile?.name || "This document"}</span> opens as soon as
+              its invoice is paid.
+            </>
+          }
+          onClose={closeInvoiceWindow}
+          closeOnEscape={!payingInline}
+          width="max-w-2xl"
+          footer={
+            <>
+              <Button type="button" variant="outline" onClick={closeInvoiceWindow}>
                 Close
-              </button>
-
-              {!payingInline &&
-                selectedInvoiceFile?.meta?.invoices?.length > 0 && (
-                  <button
-                    className="h-10 px-4 rounded-md text-sm bg-primary hover:bg-primary/90 text-white font-medium transition-all shadow-xs"
-                    onClick={handlePayInvoice}
-                  >
-                    Pay Invoice
-                  </button>
-                )}
+              </Button>
+              {!payingInline && selectedInvoiceFile?.meta?.invoices?.length > 0 && (
+                <Button type="button" onClick={handlePayInvoice}>
+                  Pay Invoice
+                </Button>
+              )}
+            </>
+          }
+        >
+          {selectedInvoiceFile?.meta?.invoices?.length ? (
+            <div className="overflow-hidden rounded-xl border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Invoice</TableHead>
+                    <TableHead className="hidden sm:table-cell">Description</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {selectedInvoiceFile.meta.invoices.map((invoice) => (
+                    <TableRow key={invoice._id}>
+                      <TableCell className="font-medium">{invoice.invoicenumber}</TableCell>
+                      <TableCell className="hidden text-muted-foreground sm:table-cell">
+                        {invoice.description || "No description"}
+                      </TableCell>
+                      <TableCell className="text-right font-medium tabular-nums">
+                        ${invoice.summary?.total?.toFixed(2) || "0.00"}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
-          </div>
-        </div>
+          ) : (
+            <p className="py-10 text-center text-sm text-muted-foreground">No invoices available for this file.</p>
+          )}
+
+          {/* Payment happens here rather than on a separate page, so the
+              client never leaves the document they were opening. */}
+          {payingInline && (
+            <div className="mt-4 border-t pt-2">
+              <PayInvoice
+                invoices={selectedInvoiceFile?.meta?.invoices || []}
+                accountName={accountName}
+                onPaid={handlePaidInline}
+                onCancel={() => setPayingInline(false)}
+              />
+            </div>
+          )}
+        </OverlayWindow>
       )}
       {/* Drawers - These remain the same */}
       <FileUploadDrawer
