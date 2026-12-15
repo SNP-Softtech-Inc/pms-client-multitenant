@@ -84,6 +84,13 @@ describe("Billing layout", () => {
     expect(await screen.findByText("payments tab")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Invoices/ })).toHaveAttribute("href", "/billing/invoices");
   });
+
+  test("the tab bar scrolls sideways only (no vertical scrollbar beside the tabs)", () => {
+    renderAt("/billing/invoices", <p>invoices tab</p>);
+    // The tabs sit 1px over the divider (-mb-px); with overflow-x auto that
+    // 1px made the bar scroll vertically and showed a scrollbar.
+    expect(screen.getByRole("navigation", { name: "Billing" })).toHaveClass("overflow-x-auto", "overflow-y-hidden");
+  });
 });
 
 describe("Invoices tab", () => {
