@@ -6,17 +6,18 @@ import {
   OctagonX,
   TriangleAlert,
 } from "lucide-react"
-import { useTheme } from "next-themes"
+import { useAppearance } from "../../context/AppearanceContext"
 import { Toaster as Sonner } from "sonner"
 
 const Toaster = ({
   ...props
 }) => {
-  const { theme = "system" } = useTheme()
+  // Light/dark follows the portal's own appearance setting (not next-themes)
+  const { resolvedTheme = "light" } = useAppearance() || {}
 
   return (
     <Sonner
-      theme={theme}
+      theme={resolvedTheme}
       className="toaster group"
       icons={{
         success: <CircleCheck className="h-4 w-4" />,

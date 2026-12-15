@@ -1,24 +1,37 @@
-import React, { useEffect, useState, useRef } from "react";
-import { useParams,useNavigate } from "react-router-dom";
-// import { toast } from "material-react-toastify";
-import Editor from "../../TextEditor/TextEditor";
+import React, { Fragment, useEffect, useState, useRef } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { toast as sonnerToast } from "sonner";
+import { ArrowLeft, ListChecks, Loader2, MessageSquare, Pencil, Reply, Send, SendHorizontal, Check, X } from "lucide-react";
+import RichTextEditor from "../../components/RichTextEditor";
+import ChatMessage, { quoteText } from "../../components/chat/ChatMessage";
+import TasksPanel from "../../components/chat/TasksPanel";
+import { Button } from "../../components/ui/button";
 import { accountsAPI, chatAPI } from "../../services/api";
-import { Send, MoreVertical, X, Square, CheckSquare, Loader2, Backpack } from "lucide-react";
-import { useToast } from "../../hooks/useToast";
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
-import { Check, CheckCheck ,MoveLeft} from "lucide-react";
-import TextEditor from "../../TextEditor/TextEditor";
 import logger from "../../lib/logger";
+import { cn } from "../../lib/utils";
 
-// Also rendered as the right-hand pane of the Chats & Tasks page, where the
-// chat id arrives as a prop instead of a route param and the back button
-// isn't needed (the thread list is already on screen). Used standalone at
-// /updatechat/:_id the props are simply absent and nothing changes.
-const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
+// The open conversation on Chats & Tasks: messages in the middle, the
+// client's tasks on the right (new client design, pms-client-design
+// components/chat/ChatWindow.jsx + TasksPanel.jsx). The chat id arrives as a
+// prop from the Chats & Tasks page; /updatechat/:_id now redirects there, but
+// the route param still works if this is ever rendered on its own.
+//
+// Only the presentation changed in the redesign. Loading, sending, replies,
+// the 5-minute edit/delete window, tasks and the 15 s refresh are as before.
+// Edit now happens in the message box (as in the design) instead of a dialog.
+
+// Chat toasts appear at the top so they don't cover the message box and Send.
+const TOAST = { position: "top-center" };
+const toast = {
+  success: (message) => sonnerToast.success(message, TOAST),
+  error: (message) => sonnerToast.error(message, TOAST),
+  warning: (message) => sonnerToast.warning(message, TOAST),
+};
+
+const UpdateChat = ({ chatId: chatIdProp, embedded = false, onBack }) => {
   const [accId] = useState(sessionStorage.getItem("accountId"));
-  const toast = useToast()
-  // Edit state
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  // Edit state: the message being edited and its new text
   const [editingMessage, setEditingMessage] = useState(null);
   const [editContent, setEditContent] = useState("");
 
@@ -36,6 +49,7 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
     if (accId) {
       fetchAccountDetails();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accId]);
 
   const messageRefs = useRef({});
@@ -43,7 +57,6 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
   const { _id: routeChatId } = useParams();
   const _id = chatIdProp || routeChatId;
 
-  const [time, setTime] = useState();
   const [chatsubject, setChatSubject] = useState("");
   const [accountName, setAccountName] = useState("");
   const [chatDescriptions, setChatDescriptions] = useState([]);
@@ -51,10 +64,8 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
   const [tasks, setTasks] = useState([]);
   const [isSending, setIsSending] = useState(false);
   const [replyTo, setReplyTo] = useState(null);
+  const [showTasks, setShowTasks] = useState(false); // tasks overlay below xl
   const messagesEndRef = useRef(null);
-  const [anchorEl, setAnchorEl] = useState(null);
-  const [selectedMessage, setSelectedMessage] = useState(null);
-  const menuRef = useRef(null);
 
   // ✅ CHAT API
   // Read receipts are set by the admin on their own screen, so the only way
@@ -68,7 +79,6 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
       const data = res.data;
       if (!silent) logger.log("Chat details:", data);
       setChatSubject(data.chat.chatsubject);
-      setTime(data.chat.updatedAt);
       setAccountName(data.chat.accountid.accountName);
 
       // Only swap the array in when something actually changed. It is the
@@ -98,17 +108,14 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
   // requests - which the hand-rolled poll this replaces could.
   useAutoRefresh(() => getsChatDetails({ silent: true }), { intervalMs: 15000, enabled: Boolean(_id) });
 
-  // Check if message is within 10 minutes
-  // How long after sending a message it can still be edited. WhatsApp-style:
-  // short, and once it lapses the Edit action disappears rather than erroring
-  // on click. Was 24 hours, which is long enough that "edited" stops being
-  // a correction and starts being a rewrite of the record.
+  // How long after sending a message it can still be edited or deleted.
+  // WhatsApp-style: short, and once it lapses the actions disappear rather
+  // than erroring on click.
   const EDIT_WINDOW_MS = 5 * 60 * 1000;
 
   // Repaint periodically so the window visibly lapses. canEditMessage is read
-  // during render, so without this the Edit action would sit there looking
-  // available until some unrelated state change happened to repaint the
-  // thread - the click would be refused, but only after the user tried.
+  // during render, so without this the actions would sit there looking
+  // available until some unrelated state change happened to repaint.
   const [, setEditClockTick] = useState(0);
   useEffect(() => {
     const id = setInterval(() => setEditClockTick((n) => n + 1), 30000);
@@ -124,18 +131,17 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
     return Date.now() - messageTimestamp <= EDIT_WINDOW_MS;
   };
 
-  // Edit message function for client
+  // Edit: the message moves into the message box, Send becomes Save
   const handleEditMessage = (message) => {
     logger.log("Attempting to edit message:", message);
     if (!canEditMessage(message.time)) {
       toast.error("Messages can only be edited within 5 minutes of sending");
       return;
     }
-    
+
+    setReplyTo(null);
     setEditingMessage(message);
     setEditContent(message.message);
-    setEditDialogOpen(true);
-    setAnchorEl(null);
   };
 
   // ✅ EDIT MESSAGE
@@ -151,7 +157,6 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
 
       toast.success("Message updated successfully");
 
-      setEditDialogOpen(false);
       setEditingMessage(null);
       setEditContent("");
 
@@ -163,7 +168,6 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
   };
 
   const handleCancelEdit = () => {
-    setEditDialogOpen(false);
     setEditingMessage(null);
     setEditContent("");
   };
@@ -172,14 +176,10 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
   const handleDeleteMessage = async (messageToDelete) => {
     logger.log("Attempting to delete message:", messageToDelete._id);
     try {
-      await chatAPI.deleteMessageForClient(
-        _id,
-         messageToDelete._id,
-      );
+      await chatAPI.deleteMessageForClient(_id, messageToDelete._id);
 
       toast.success("Message deleted successfully");
       getsChatDetails();
-      setAnchorEl(null);
     } catch (error) {
       logger.error(error);
       toast.error("Failed to delete message");
@@ -227,738 +227,369 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false }) => {
     setEditorContent(content);
   };
 
-  const formatDate = (timestamp) => {
-    const date = new Date(timestamp);
-    const day = date.getDate();
-    const month = date.toLocaleString("default", { month: "short" });
-    const hours = date.getHours();
-    const minutes = date.getMinutes();
-    const period = hours >= 12 ? "PM" : "AM";
-    const formattedHours = hours % 12 || 12;
-    const formattedMinutes = minutes < 10 ? `0${minutes}` : minutes;
-    return `${day} ${month} ${formattedHours}:${formattedMinutes} ${period}`;
-  };
-
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   };
 
   useEffect(() => {
     scrollToBottom();
   }, [chatDescriptions]);
 
-  const handleMenuClick = (event, message) => {
-    setAnchorEl(event.currentTarget);
-    setSelectedMessage(message);
-  };
-
-  const handleMenuClose = () => {
-    setAnchorEl(null);
-    setSelectedMessage(null);
-  };
-
   // ✅ SEND MESSAGE
-  // const updateChatDescription = async (message = "") => {
-  //   const contentToSend = message.trim() || editorContent.trim();
-  //   if (!contentToSend) return;
+  const [uploadedFiles, setUploadedFiles] = useState([]);
+  const updateChatDescription = async (message = "", isHTML = false) => {
+    const contentToSend = message.trim() || editorContent.trim();
+    logger.log("editor content", contentToSend);
+    setIsSending(true);
+    // Check if we have files
+    const hasFiles = uploadedFiles && uploadedFiles.length > 0;
+    logger.log("has files data", uploadedFiles);
 
-  //   setIsSending(true);
-
-  //   const newDescription = {
-  //     message: contentToSend,
-  //     fromwhome: "client",
-  //     senderid: accountName,
-  //   };
-
-  //   if (replyTo) {
-  //     newDescription.replyTo = replyTo._id;
-  //   }
-
-  //   try {
-  //     await chatAPI.sendMessageFromClient(_id, {
-  //       newDescriptions: [newDescription],
-  //     });
-
-  //     setChatDescriptions((prev) => [
-  //       ...prev,
-  //       { ...newDescription, time: new Date().toISOString() },
-  //     ]);
-
-  //     setEditorContent("");
-  //     setReplyTo(null);
-
-  //     toast.success("Message sent");
-
-  //     getsChatDetails();
-  //   } catch (error) {
-  //     toast.error("Send failed");
-  //   } finally {
-  //     setIsSending(false);
-  //   }
-  // };
-   const [uploadedFiles, setUploadedFiles] = useState([]); 
-const updateChatDescription = async (message = "", isHTML = false) => {
-  const contentToSend = message.trim() || editorContent.trim();
-  logger.log("editor content", contentToSend);
-   setIsSending(true);
-  // Check if we have files
-  const hasFiles = uploadedFiles && uploadedFiles.length > 0;
-  logger.log("has files data", uploadedFiles);
-  
-  // If no content and no files, don't send
-  if (!contentToSend && !hasFiles) {
-    // showToast({
-    //   title: "Please enter a message or attach a file",
-    //   type: "warning",
-    // });
-    toast.warning("Please enter a message or attach a file")
-    return;
-  }
-
-  try {
-    if (hasFiles) {
-      // We have files - use FormData
-      const formData = new FormData();
-      
-      // Create the description object
-      const newDescription = {
-      fromwhome: "client",
-        senderid: accountName,
-      };
-
-      // Only add message if there's content
-      if (contentToSend) {
-        newDescription.message = isHTML ? contentToSend : contentToSend;
-        newDescription.isHTML = isHTML; // Flag to indicate HTML content
-      }
-
-      if (replyTo) newDescription.replyTo = replyTo._id;
-
-      // Append description as JSON string
-      formData.append("newDescriptions", JSON.stringify([newDescription]));
-
-      // Append files
-      uploadedFiles.forEach((file) => {
-        let fileToAppend = null;
-        let fileName = file.name || 'file';
-        
-        if (file instanceof File) {
-          fileToAppend = file;
-          fileName = file.name;
-        } else if (file.file) {
-          fileToAppend = file.file;
-          fileName = file.file.name || file.name || 'file';
-        } else if (file.fileData) {
-          if (file.fileData instanceof Blob || file.fileData instanceof File) {
-            fileToAppend = file.fileData;
-            fileName = file.name || 'file';
-          } else {
-            const blob = new Blob([file.fileData]);
-            fileToAppend = blob;
-            fileName = file.name || 'file';
-          }
-        } else if (file.blob) {
-          fileToAppend = file.blob;
-          fileName = file.name || 'file';
-        } else if (file instanceof Blob) {
-          fileToAppend = file;
-          fileName = file.name || 'file';
-        } else if (file.data) {
-          const blob = new Blob([file.data]);
-          fileToAppend = blob;
-          fileName = file.name || 'file';
-        }
-
-        if (fileToAppend) {
-          formData.append("attachments", fileToAppend, fileName);
-        }
-      });
-
-      // Send with FormData
-      await chatAPI.sendMessageFromClient(_id, formData);
-      
-      // Clear uploaded files after successful send
-      setUploadedFiles([]);
-      
-      // showToast({
-      //   title: `Message sent with ${uploadedFiles.length} attachment${uploadedFiles.length > 1 ? 's' : ''}`,
-      //   type: "success",
-      // });
-      toast.success(`Message sent with ${uploadedFiles.length} attachment${uploadedFiles.length > 1 ? 's' : ''}`)
-    } else {
-      // No files, just text message
-      const newDescription = {
-        message: contentToSend,
-       fromwhome: "client",
-        senderid: accountName,
-        isHTML: isHTML || false,
-      };
-
-      if (replyTo) newDescription.replyTo = replyTo._id;
-
-      await chatAPI.sendMessageFromClient(_id, {
-        newDescriptions: [newDescription],
-      });
-      
-     toast.success("Message sent");
-
+    // If no content and no files, don't send
+    if (!contentToSend && !hasFiles) {
+      toast.warning("Please enter a message or attach a file");
+      return;
     }
 
-    // Common success actions
-    setEditorContent("");
-    setReplyTo(null);
-  
-    getsChatDetails();
-    
-  } catch (error) {
-    logger.error("Send failed:", error);
-    toast.error(error.response?.data?.message || "Send failed");
-  }
-  finally {
+    try {
+      if (hasFiles) {
+        // We have files - use FormData
+        const formData = new FormData();
+
+        // Create the description object
+        const newDescription = {
+          fromwhome: "client",
+          senderid: accountName,
+        };
+
+        // Only add message if there's content
+        if (contentToSend) {
+          newDescription.message = contentToSend;
+          newDescription.isHTML = isHTML; // Flag to indicate HTML content
+        }
+
+        if (replyTo) newDescription.replyTo = replyTo._id;
+
+        // Append description as JSON string
+        formData.append("newDescriptions", JSON.stringify([newDescription]));
+
+        // Append files
+        uploadedFiles.forEach((file) => {
+          let fileToAppend = null;
+          let fileName = file.name || "file";
+
+          if (file instanceof File) {
+            fileToAppend = file;
+            fileName = file.name;
+          } else if (file.file) {
+            fileToAppend = file.file;
+            fileName = file.file.name || file.name || "file";
+          } else if (file.fileData) {
+            if (file.fileData instanceof Blob || file.fileData instanceof File) {
+              fileToAppend = file.fileData;
+              fileName = file.name || "file";
+            } else {
+              fileToAppend = new Blob([file.fileData]);
+              fileName = file.name || "file";
+            }
+          } else if (file.blob) {
+            fileToAppend = file.blob;
+            fileName = file.name || "file";
+          } else if (file instanceof Blob) {
+            fileToAppend = file;
+            fileName = file.name || "file";
+          } else if (file.data) {
+            fileToAppend = new Blob([file.data]);
+            fileName = file.name || "file";
+          }
+
+          if (fileToAppend) {
+            formData.append("attachments", fileToAppend, fileName);
+          }
+        });
+
+        // Send with FormData
+        await chatAPI.sendMessageFromClient(_id, formData);
+
+        // Clear uploaded files after successful send
+        setUploadedFiles([]);
+
+        toast.success(`Message sent with ${uploadedFiles.length} attachment${uploadedFiles.length > 1 ? "s" : ""}`);
+      } else {
+        // No files, just text message
+        const newDescription = {
+          message: contentToSend,
+          fromwhome: "client",
+          senderid: accountName,
+          isHTML: isHTML || false,
+        };
+
+        if (replyTo) newDescription.replyTo = replyTo._id;
+
+        await chatAPI.sendMessageFromClient(_id, {
+          newDescriptions: [newDescription],
+        });
+
+        toast.success("Message sent");
+      }
+
+      // Common success actions
+      setEditorContent("");
+      setReplyTo(null);
+
+      getsChatDetails();
+    } catch (error) {
+      logger.error("Send failed:", error);
+      toast.error(error.response?.data?.message || "Send failed");
+    } finally {
       setIsSending(false);
-   }
-};
-  // Handle click outside menu
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target) && anchorEl) {
-        handleMenuClose();
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [anchorEl]);
+    }
+  };
 
- const MessageStatus = ({ isRead }) => {
-  return isRead ? (
-    <CheckCheck size={13} className="text-blue-500" />
-  ) : (
-    <Check size={13} className="text-muted-foreground" />
-  );
-};
-const getDateLabel = (date) => {
-  const msgDate = new Date(date);
+  const getDateLabel = (date) => {
+    const msgDate = new Date(date);
 
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
 
-  if (msgDate.toDateString() === today.toDateString()) {
-    return "Today";
-  }
+    if (msgDate.toDateString() === today.toDateString()) {
+      return "Today";
+    }
 
-  if (msgDate.toDateString() === yesterday.toDateString()) {
-    return "Yesterday";
-  }
+    if (msgDate.toDateString() === yesterday.toDateString()) {
+      return "Yesterday";
+    }
 
-  return msgDate.toLocaleDateString();
-};
-
-const groupedMessages = [];
-let lastDate = "";
-
-chatDescriptions.forEach((msg) => {
-  const currentDate = getDateLabel(msg.time);
-
-  if (currentDate !== lastDate) {
-    groupedMessages.push({
-      type: "date",
-      label: currentDate,
+    // "Dec 8", with the year only when it isn't this year (as in the design)
+    return msgDate.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      ...(msgDate.getFullYear() !== today.getFullYear() && { year: "numeric" }),
     });
+  };
 
-    lastDate = currentDate;
-  }
+  const navigate = useNavigate();
+  const handleBack = onBack || (() => navigate(-1)); // back to the chat list
 
-  groupedMessages.push({
-    type: "message",
-    data: msg,
-  });
-});
-const navigate=useNavigate();
-const handleBack = () => {
-  navigate(-1); // Navigate back to the previous page
-};
-return (
-  <div
-    className={
-      embedded
-        ? "w-full flex-1 min-h-0 h-full flex flex-col md:flex-row overflow-hidden bg-card"
-        : "w-full max-w-[1700px] flex-1 h-[90vh] p-2 flex flex-col md:flex-row gap-4 overflow-hidden bg-background"
-    }
-  >
+  const senderOf = (msg) =>
+    msg?.fromwhome?.toLowerCase() === "client" ? "You" : msg?.senderid || "Admin";
 
-    {/* Edit message modal */}
-    {editDialogOpen && (
-      <>
-        <div
-          className="fixed inset-0 z-40 bg-background/70 backdrop-blur-sm"
-          onClick={handleCancelEdit}
-        />
+  // Clicking a quoted message scrolls to the original and flashes it
+  const jumpTo = (messageId) => {
+    const el = messageRefs.current[messageId];
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlightedId(messageId);
+    setTimeout(() => setHighlightedId(null), 2000);
+  };
 
-        <div className="fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl bg-card text-card-foreground rounded-xl border border-border shadow-lg flex flex-col">
-          
-          <div className="flex items-center justify-between px-5 py-3.5 border-b border-border">
-            <h3 className="text-sm font-semibold text-foreground">Edit Message</h3>
-            <button
-              type="button"
-              onClick={handleCancelEdit}
-              className="rounded-md p-1.5 text-muted-foreground hover:bg-muted transition"
-            >
-              <X size={15} />
-            </button>
-          </div>
+  const startReply = (message) => {
+    handleCancelEdit();
+    setReplyTo(message);
+  };
 
-             <div style={{ maxWidth: 600, }}>
-        
-            <TextEditor  value={editContent} onChange={setEditContent} />
-          </div>
+  // Esc cancels a reply or an edit
+  const cancelCompose = () => {
+    setReplyTo(null);
+    handleCancelEdit();
+  };
 
-          <div className="flex gap-2 justify-end px-5 py-3.5 border-t border-border bg-muted/20">
-            <button
-              type="button"
-              onClick={handleCancelEdit}
-              className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted transition"
-            >
-              Cancel
-            </button>
+  const editing = Boolean(editingMessage);
+  const composerValue = editing ? editContent : editorContent;
+  const openTasks = tasks.filter((t) => !t.checked).length;
 
-            <button
-              type="button"
-              onClick={handleSaveEdit}
-              disabled={!editContent.trim()}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Save Changes
-            </button>
-          </div>
-        </div>
-      </>
-    )}
-
-    {/* Message context menu */}
-    {anchorEl && (
-      <div
-        ref={menuRef}
-        style={{
-          position: "fixed",
-          top: anchorEl.getBoundingClientRect().bottom + 4,
-          right: window.innerWidth - anchorEl.getBoundingClientRect().right,
-          zIndex: 1300,
-          minWidth: "140px",
-        }}
-        className="rounded-lg border border-border bg-popover shadow-md p-1"
-      >
-        {[
-          { label: "Reply", action: () => { setReplyTo(selectedMessage); handleMenuClose(); } },
-          ...(selectedMessage?.fromwhome?.toLowerCase() === "client" && canEditMessage(selectedMessage.time)
-            ? [
-                { label: "Edit", action: () => handleEditMessage(selectedMessage) },
-                { label: "Delete", action: () => { handleDeleteMessage(selectedMessage); }, danger: true },
-              ]
-            : []),
-        ].map(({ label, action, danger }) => (
-          <button
-            key={label}
-            type="button"
-            onClick={action}
-            className={`w-full flex items-center px-3 py-2 text-sm text-left rounded-md transition
-              ${danger
-                ? "text-destructive hover:bg-destructive/10"
-                : "text-foreground hover:bg-muted"}
-            `}
+  return (
+    <div className={cn("flex h-full min-h-0 bg-card", !embedded && "h-[calc(100vh-4rem)] supports-[height:100dvh]:h-[calc(100dvh-4rem)]")}>
+      {/* Conversation */}
+      <section className="flex min-w-0 flex-1 flex-col" aria-label="Conversation">
+        {/* Conversation header */}
+        <div className="flex items-center gap-3 border-b bg-card px-4 py-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            className={embedded ? "md:hidden" : undefined}
+            onClick={handleBack}
+            aria-label="Back to chats"
           >
-            {label}
-          </button>
-        ))}
-      </div>
-    )}
-
-    {/* Left panel — Chat */}
-    <div className={embedded ? "flex flex-col flex-1 min-h-0 overflow-hidden bg-card" : "flex flex-col flex-1 min-h-0 rounded-xl border border-border bg-card shadow-card overflow-hidden"}>
-
-      {/* Chat header */}
-    <div className="shrink-0 px-4 py-3.5 border-b border-border bg-card">
-  <h2 className="flex items-center gap-2 text-base font-semibold text-foreground truncate">
-    {!embedded && (
-      <button
-        type="button"
-        onClick={handleBack}
-        className="cursor-pointer hover:text-primary transition-colors"
-      >
-        <MoveLeft size={30} />
-      </button>
-    )}
-
-    {chatsubject || "Chat"}
-  </h2>
-</div>
-
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto bg-chat-wall px-4 py-4 space-y-3">
-
-      
-{Array.isArray(groupedMessages) && groupedMessages.length > 0 ? (
-  groupedMessages.map((item, index) => {
-    if (item.type === "date") {
-      return (
-        <div
-          key={`date-${index}`}
-          className="flex justify-center my-4"
-        >
-          <div className="bg-card/90 px-3 py-1 rounded-full text-xs font-medium text-muted-foreground shadow-xs">
-            {item.label}
+            <ArrowLeft />
+          </Button>
+          <span
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary dark:bg-primary/20"
+            aria-hidden="true"
+          >
+            <MessageSquare className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-base font-semibold">{chatsubject || "Chat"}</h2>
+            {accountName && <p className="truncate text-sm text-muted-foreground">Chat with {accountName}</p>}
           </div>
+          <Button variant="outline" size="sm" className="xl:hidden" onClick={() => setShowTasks(true)}>
+            <ListChecks /> Tasks{openTasks ? ` (${openTasks})` : ""}
+          </Button>
         </div>
-      );
-    }
 
-    const desc = item.data;
-
-    const isClient =
-      desc.fromwhome?.toLowerCase() === "client";
-
-    const isAdmin =
-      desc.fromwhome?.toLowerCase() === "admin";
-
-    const messageTime = desc.time
-      ? formatDate(desc.time)
-      : "Just now";
-
-    const isEditable =
-      isClient && canEditMessage(desc.time);
-
-    const isHighlighted =
-      desc._id === highlightedId;
-
-    let senderDisplayName = "";
-
-    if (isClient) {
-      senderDisplayName = "You";
-    } else if (isAdmin && desc.senderid) {
-      senderDisplayName = desc.senderid;
-    }
-
-    return (
-      <div
-        key={desc._id || index}
-        ref={(el) => {
-          if (desc._id) {
-            messageRefs.current[desc._id] = el;
-          }
-        }}
-        className={`flex ${
-          isClient
-            ? "justify-end"
-            : "justify-start"
-        }`}
-      >
+        {/* Messages */}
         <div
-          className={`relative max-w-[75%] rounded-2xl px-4 py-3 shadow-xs border transition-all
-
-          ${
-            isHighlighted
-              ? "ring-2 ring-yellow-400"
-              : isClient
-              ? "bg-chat-out border-transparent"
-              : "bg-chat-in border-transparent"
-          }
-        `}
+          className="flex-1 overflow-y-auto bg-chat-wall px-4 py-4 sm:px-8"
+          role="log"
+          aria-label={`Messages in ${chatsubject || "this chat"}`}
         >
-          {/* Reply Preview */}
-          {desc.replyTo &&
-            (() => {
-              const repliedMsg =
-                chatDescriptions.find(
-                  (msg) =>
-                    msg._id === desc.replyTo
+          {chatDescriptions.length > 0 ? (
+            <ol className="mx-auto flex max-w-3xl flex-col gap-1.5">
+              {chatDescriptions.map((desc, index) => {
+                const prev = chatDescriptions[index - 1];
+                const dayLabel = getDateLabel(desc.time);
+                const newDay = !prev || getDateLabel(prev.time) !== dayLabel;
+                const isClient = desc.fromwhome?.toLowerCase() === "client";
+                const grouped = Boolean(prev) && !newDay && prev.fromwhome?.toLowerCase() === desc.fromwhome?.toLowerCase();
+                const isEditable = isClient && canEditMessage(desc.time);
+                const repliedMsg = desc.replyTo ? chatDescriptions.find((msg) => msg._id === desc.replyTo) : null;
+
+                return (
+                  <Fragment key={desc._id || index}>
+                    {newDay && (
+                      <li className="my-3 flex animate-fade-in justify-center">
+                        <span className="rounded-lg bg-card/90 px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm">
+                          {dayLabel}
+                        </span>
+                      </li>
+                    )}
+                    <ChatMessage
+                      message={desc}
+                      mine={isClient}
+                      grouped={grouped}
+                      senderName={isClient ? "You" : desc.senderid}
+                      highlighted={desc._id === highlightedId}
+                      canEdit={isEditable}
+                      showEditExpired={isClient && !isEditable && Boolean(desc.time)}
+                      quote={repliedMsg ? { name: senderOf(repliedMsg), text: quoteText(repliedMsg.message) } : null}
+                      registerRef={(el) => {
+                        if (desc._id) messageRefs.current[desc._id] = el;
+                      }}
+                      onReply={() => startReply(desc)}
+                      onEdit={() => handleEditMessage(desc)}
+                      onDelete={() => handleDeleteMessage(desc)}
+                      onJumpToQuote={() => jumpTo(desc.replyTo)}
+                    />
+                  </Fragment>
                 );
-
-              if (!repliedMsg) return null;
-
-              return (
-                <div
-                  className="mb-2 border-l-2 border-primary pl-2 bg-background/60 rounded cursor-pointer"
-                  onClick={() => {
-                    const el =
-                      messageRefs.current[
-                        desc.replyTo
-                      ];
-
-                    if (el) {
-                      el.scrollIntoView({
-                        behavior: "smooth",
-                        block: "center",
-                      });
-
-                      setHighlightedId(
-                        desc.replyTo
-                      );
-
-                      setTimeout(
-                        () =>
-                          setHighlightedId(
-                            null
-                          ),
-                        2000
-                      );
-                    }
-                  }}
-                >
-                  <p className="text-[11px] font-bold text-primary">
-                    {repliedMsg.fromwhome ===
-                    "client"
-                      ? "You"
-                      : repliedMsg.senderid ||
-                        "Admin"}
-                  </p>
-
-                  <p
-                    className="text-xs text-muted-foreground italic line-clamp-2"
-                    dangerouslySetInnerHTML={{
-                      __html:
-                        repliedMsg.message
-                          ?.length > 100
-                          ? repliedMsg.message.slice(
-                              0,
-                              100
-                            ) + "..."
-                          : repliedMsg.message,
-                    }}
-                  />
-                </div>
-              );
-            })()}
-
-          {/* Sender */}
-          <div className="flex items-center justify-between gap-2 mb-1">
-            <span className="text-xs font-semibold">
-              {senderDisplayName}
-            </span>
-
-            <button
-              type="button"
-              onClick={(e) =>
-                handleMenuClick(e, desc)
-              }
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <MoreVertical size={13} />
-            </button>
-          </div>
-
-          {/* Message */}
-          <div
-            // className="text-sm prose prose-sm max-w-none"
-             className="chat-rich-text text-sm leading-relaxed break-words whitespace-pre-wrap"
-            dangerouslySetInnerHTML={{
-              __html:
-                typeof desc.message ===
-                "string"
-                  ? desc.message
-                  : "No message available",
-            }}
-          />
-
-          {/* Footer */}
-          <div className="flex items-center justify-end gap-1 mt-2">
-            <span className="text-[10px] text-muted-foreground">
-              {messageTime}
-            </span>
-
-            {isClient && (
-              <MessageStatus
-                isRead={desc.isRead}
-              />
-            )}
-             {desc.isEdited === true && (
-  <span className="text-xs text-muted-foreground ml-2">
-    (edited)
-  </span>
-)}
-          </div>
-
-          {isClient &&
-            !isEditable &&
-            desc.time && (
-              <p className="text-[10px] italic opacity-60 text-right">
-                Edit expired
-              </p>
-            )}
-         
-        </div>
-      </div>
-    );
-  })
-) : (
-  <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-    <Send
-      size={28}
-      className="mb-2 opacity-20"
-    />
-    <p className="text-sm">
-      No messages yet
-    </p>
-  </div>
-)}
-        <div ref={messagesEndRef} />
-      </div>
-
-     
-      {replyTo && (
-        <div className="shrink-0 mx-4 mb-2 flex items-start gap-2 rounded-lg border-l-4 border-primary bg-muted/40 px-3 py-2">
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-bold text-foreground mb-0.5">
-              Replying to {replyTo.fromwhome === "client" ? "You" : replyTo.senderid || "Admin"}
-            </p>
-            <p
-              className="text-xs text-muted-foreground italic truncate"
-              dangerouslySetInnerHTML={{
-                __html: replyTo.message?.length > 100
-                  ? `${replyTo.message.slice(0, 100)}...`
-                  : replyTo.message,
-              }}
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => setReplyTo(null)}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <X size={14} />
-          </button>
-        </div>
-      )}
-<div className="flex flex-col border-t bg-card px-4 pt-3">
-  {/* Scrollable Editor */}
-  <div className="flex-1 min-h-0 overflow-hidden">
-    <div className="h-full max-h-[300px] overflow-y-auto border rounded-lg">
-      <Editor
-        value={editorContent}
-        onChange={handleEditorChange}
-        accountId={accId}
-        onFileUploadComplete={(files, message, isHTML = false) => {
-          if (isHTML) {
-            setEditorContent(prev => prev + message);
-
-            setTimeout(() => {
-              updateChatDescription(message, true);
-            }, 100);
-          } else {
-            const fileNames = files.map(f => f.name || f).join("\n");
-            const plainMessage = `📎 ${fileNames}`;
-
-            setEditorContent(prev => prev + plainMessage);
-
-            setTimeout(() => {
-              updateChatDescription(plainMessage);
-            }, 100);
-          }
-        }}
-      />
-    </div>
-  </div>
-
-  {/* Sticky Footer */}
-  <div className="flex justify-end bg-card pb-3 pt-2">
-    <button
-      type="button"
-      onClick={() => updateChatDescription()}
-      disabled={isSending || !editorContent.trim()}
-      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
-    >
-      {isSending ? (
-        <Loader2 size={15} className="animate-spin" />
-      ) : (
-        <Send size={15} />
-      )}
-      {!isSending && <span>Send</span>}
-    </button>
-  </div>
-</div>
-      
-      {/* <div className="shrink-0 border-t border-border bg-card p-3 flex gap-2 items-end">
-        <div className="flex-1 min-w-0">
-       
-                        <Editor 
-  value={editorContent} 
-  onChange={handleEditorChange} 
-  accountId={accId}
-  onFileUploadComplete={(files, message, isHTML = false) => {
-    console.log("Files uploaded:", files);
-    console.log("Message:", message);
-    
-    if (isHTML) {
-      // If message contains HTML, insert it directly
-      setEditorContent(prev => prev + message);
-      
-      // Auto-send after a short delay
-      setTimeout(() => {
-        updateChatDescription(message, true); // Pass isHTML flag
-      }, 100);
-    } else {
-      // Plain text fallback
-      const fileNames = files.map(f => f.name || f).join('\n');
-      const plainMessage = `📎 ${fileNames}`;
-      setEditorContent(prev => prev  + plainMessage);
-      
-      setTimeout(() => {
-        updateChatDescription(plainMessage);
-      }, 100);
-    }
-  }}
-/>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => updateChatDescription()}
-          disabled={isSending || !editorContent.trim()}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground hover:opacity-90 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {isSending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-          {!isSending && <span>Send</span>}
-        </button>
-      </div> */}
-    </div>
-
-    {/* Tasks */}
-    <div className={embedded ? "flex flex-col md:w-[300px] shrink-0 border-t md:border-t-0 md:border-l border-border bg-card overflow-hidden" : "flex flex-col md:w-[360px] shrink-0 rounded-xl border border-border bg-card shadow-card overflow-hidden"}>
-      
-      <div className="shrink-0 px-4 py-3.5 border-b border-border bg-card">
-        <h2 className="text-base font-semibold text-foreground">Client Tasks</h2>
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
-        {tasks.length > 0 ? (
-          tasks.map((task) => (
-            <div
-              key={task.id}
-              onClick={() => handleTaskToggle(task.id)}
-              className="flex items-center gap-3 rounded-lg border border-border bg-background px-3 py-2.5 hover:bg-muted/40 transition cursor-pointer"
-            >
-              <button type="button" className="text-primary">
-                {task.checked
-                  ? <CheckSquare size={18} />
-                  : <Square size={18} className="text-muted-foreground" />
-                }
-              </button>
-
-              <span className={`text-sm flex-1 ${task.checked ? "line-through text-muted-foreground" : "text-foreground"}`}>
-                {task.text}
-              </span>
+              })}
+              <li ref={messagesEndRef} aria-hidden="true" />
+            </ol>
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center text-muted-foreground">
+              <Send className="mb-2 h-7 w-7 opacity-20" aria-hidden="true" />
+              <p className="text-sm">No messages yet</p>
             </div>
-          ))
-        ) : (
-          <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-            <CheckSquare size={28} className="mb-2 opacity-20" />
-            <p className="text-sm">No tasks assigned</p>
+          )}
+        </div>
+
+        {/* Message box */}
+        <div
+          className="border-t bg-muted"
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && (replyTo || editing)) {
+              e.preventDefault();
+              cancelCompose();
+            }
+          }}
+        >
+          {(replyTo || editing) && (
+            <div className="flex items-center gap-3 border-b px-4 py-2">
+              {editing ? (
+                <Pencil className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              ) : (
+                <Reply className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              )}
+              <div className="min-w-0 flex-1 border-l-4 border-primary pl-3">
+                <p className="text-xs font-semibold text-primary">
+                  {editing ? "Editing message" : `Replying to ${senderOf(replyTo)}`}
+                </p>
+                <p className="truncate text-sm text-muted-foreground">{quoteText((editingMessage || replyTo).message)}</p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={cancelCompose}
+                aria-label={editing ? "Cancel editing" : "Cancel reply"}
+              >
+                <X />
+              </Button>
+            </div>
+          )}
+
+          <div className="flex items-end gap-2 px-3 py-3">
+            <div className="min-w-0 flex-1 max-h-[300px] overflow-y-auto rounded-xl border border-input bg-card">
+              <RichTextEditor
+                value={composerValue}
+                onChange={editing ? setEditContent : handleEditorChange}
+                accountId={accId}
+                onFileUploadComplete={(files, message, isHTML = false) => {
+                  if (isHTML) {
+                    setEditorContent((prev) => prev + message);
+
+                    setTimeout(() => {
+                      updateChatDescription(message, true);
+                    }, 100);
+                  } else {
+                    const fileNames = files.map((f) => f.name || f).join("\n");
+                    const plainMessage = `📎 ${fileNames}`;
+
+                    setEditorContent((prev) => prev + plainMessage);
+
+                    setTimeout(() => {
+                      updateChatDescription(plainMessage);
+                    }, 100);
+                  }
+                }}
+              />
+            </div>
+
+            {editing ? (
+              <Button
+                type="button"
+                size="icon"
+                className="h-11 w-11 shrink-0 rounded-full"
+                onClick={handleSaveEdit}
+                disabled={!editContent.trim()}
+                aria-label="Save changes"
+              >
+                <Check />
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="icon"
+                className="h-11 w-11 shrink-0 rounded-full"
+                onClick={() => updateChatDescription()}
+                disabled={isSending || !editorContent.trim()}
+                aria-label="Send message"
+              >
+                {isSending ? <Loader2 className="animate-spin" /> : <SendHorizontal />}
+              </Button>
+            )}
           </div>
+        </div>
+      </section>
+
+      {/* Tasks: a column from xl, an overlay below it */}
+      <aside
+        aria-label="Tasks"
+        className={cn(
+          "min-h-0 shrink-0 border-l bg-card",
+          showTasks
+            ? "fixed inset-x-0 bottom-0 top-16 z-30 block shadow-xl md:left-auto md:w-[340px]"
+            : "hidden",
+          "xl:static xl:z-auto xl:block xl:w-[340px] xl:shadow-none"
         )}
-      </div>
+      >
+        <TasksPanel tasks={tasks} onToggle={handleTaskToggle} onClose={() => setShowTasks(false)} />
+      </aside>
     </div>
-  </div>
-);
- 
+  );
 };
 
 export default UpdateChat;

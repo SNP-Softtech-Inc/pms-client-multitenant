@@ -6,7 +6,7 @@ Status: **todo**, **in progress**, **partial** (restyled with the design's token
 
 Home is marked done for its look; check it for leftover MUI / `material-react-toastify` imports before calling it fully done.
 
-Staging is at **v1.43.0** (2026-12-13). Nothing in this file is in production. Production needs "APPROVED FOR PRODUCTION".
+Staging is at **v1.44.0** (2026-12-15). Nothing in this file is in production. Production needs "APPROVED FOR PRODUCTION".
 
 ## Foundation
 
@@ -17,7 +17,7 @@ Staging is at **v1.43.0** (2026-12-13). Nothing in this file is in production. P
 | Dark mode (`AppearanceContext`) | done | v1.34.0 #16 | Defaults to **light** until every page is done, then switches to **system** |
 | Font choice in Settings | todo | | The design lets the user pick from 6 fonts; the portal doesn't offer this yet |
 | React 19 upgrade | todo, **needs approval** | | On React 18.3; Router is already 7 |
-| Wrapper components (`ESignature`, `RichTextEditor`, `SignaturePad`, `EmojiPicker`, `FileDropzone`) | todo | | None exist yet. Phone and OTP wrappers only if a routed screen needs them. |
+| Wrapper components | in progress | v1.44.0 | `RichTextEditor` done (lazy CKEditor). Still to do: `ESignature`, `SignaturePad`, `EmojiPicker`, `FileDropzone`. Phone and OTP wrappers only if a routed screen needs them. |
 
 ## Screens
 
@@ -26,7 +26,7 @@ Staging is at **v1.43.0** (2026-12-13). Nothing in this file is in production. P
 | Sign in, Forgot / Reset password, Activate account | partial | v1.26.0 #7 | Move to 16px. Known bugs (not fixed): "Request New Reset Link" goes to `/client/client/forgot-password` and shows a blank page; the expired Activate screen has no way back to sign in. | — |
 | Register (`Signup.js`), Select account (`AccountSelectPage.js`) | not routed | | Nothing routes to them; leave alone unless they come back | `react-phone-input-2`, `react-otp-input` (only `Signup.js` uses them) |
 | Home | **done** | v1.37.0 #20, v1.39.0 #22, v1.40.0 #23 | Reference for the frame, 16px and wide screens. "Your accountant" card left out on purpose. | `react-quill`, `@tanstack/react-query` (only the unused `QuickLinks.js`) |
-| Chats & Tasks | partial | v1.32.0 #14 | Exact design (message box), 16px, frame. Chat search was left out. | `material-react-toastify` (per file); CKEditor + emoji go behind `RichTextEditor` / `EmojiPicker` |
+| Chats & Tasks | **done** | v1.32.0 #14, v1.44.0 | Exact design, 16px, light/dark, sonner toasts, no MUI. Left out: reactions, Undo, due dates, search. Follow-up: the editor's emoji/shortcode pop-ups still use inline colours. | — (CKEditor now behind `RichTextEditor`; `useToast` no longer used here) |
 | Documents / Folders, Trash | partial | v1.33.0 #15, v1.36.0 #18 | 16px and frame; folder-tree rows and drawers not restyled | `@heroicons/react`, `@headlessui/react`, `react-icons` (DocsFolderTree, FolderTreeView, ContextMenu, drawers); `react-dropzone` / `jszip` go behind `FileDropzone` |
 | Billing | partial | v1.29.0 #11, v1.41–1.43.0 #24–#26 | Pay Invoices, the invoice view dialog, 16px, frame. Keep the payment-options flow (no card or bank form in the browser). | `dayjs`, `@tanstack/react-table` (`Payment.js`); `jspdf` → `lib/pdf.js` (`Invoice.js`, `invoiceDocuments.js`) |
 | Proposals | partial | v1.30.0 #12 | Proposal preview dialog, 16px, frame | `react-signature-canvas` goes behind `SignaturePad` |
@@ -38,8 +38,8 @@ Staging is at **v1.43.0** (2026-12-13). Nothing in this file is in production. P
 | Step | Status | Notes |
 |---|---|---|
 | Default theme → system | todo | After every screen is done |
-| `next-themes` | todo | Switch `components/ui/sonner.jsx` to `AppearanceContext` first |
-| `material-react-toastify` → `sonner` | todo, screen by screen | About 24 files. Each screen moves to `sonner` when migrated; uninstall when nothing imports it. |
+| `next-themes` | **done** (v1.44.0) | `ui/sonner.jsx` now uses `AppearanceContext`. It was never installed, so nothing to uninstall. |
+| `material-react-toastify` / `useToast` → `sonner` | in progress | `<Toaster />` mounted in `index.js` (v1.44.0); Chats moved. About 24 files still on `material-react-toastify`, and the portal's own `hooks/useToast` on the rest. Uninstall / delete when nothing uses them. |
 | MUI (`@mui/*`, `@emotion/*`) → shadcn | todo, screen by screen | About 61 files. Each screen drops MUI when migrated; uninstall when nothing imports it. |
 | Dead files | todo | `QuickLinks.js`, `components/Texteditor.js` (react-quill), unrouted `Signup.js` / `AccountSelectPage.js`; ask before deleting |
 | Pre-existing build errors | todo | `react-scripts build` without `DISABLE_ESLINT_PLUGIN` fails on `no-undef` in `DocsFolderTree.js:1464` and `Payment.js:66` |

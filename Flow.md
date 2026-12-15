@@ -105,11 +105,27 @@ stay. See decisions.md for the phase plan and what was left out.
 - **Organizers (v1.31.0):** `pages/Organizers/Organizers.js` -
   `organizerAPI.getActiveOrganizerByAccountId(accountId, true)`, shown as cards;
   a card opens `OrganizerDialog` (unchanged).
-- **Chats & Tasks (v1.32.0):** `pages/Chat&Tasks/ChatTasks.js` - one card: thread
-  list (`chatAPI.getChatsByAccountAndStatus(accountId, true, "client")`; a click
-  → `markAllAsRead` and shows `UpdateChat` with `embedded` on the right). New
-  Chat → `NewChat`. `/updatechat/:id` (from Home) renders `UpdateChat` alone,
-  in its own cards.
+- **Chats & Tasks (v1.44.0, exact design):** `pages/Chat&Tasks/ChatTasks.js` -
+  full-height panes under the top bar: chat list | conversation | tasks.
+  - List: `chatAPI.getChatsByAccountAndStatus(accountId, true, "client")`, shown
+    by `components/chat/ChatList.jsx` (unread = firm messages not read).
+  - The open chat lives in the address, `/chatstasks?chat=<id>`. Opening one (a
+    click or a link) → `chatAPI.markAllAsRead(id, accountId, "Admin")` → silent
+    list reload. `/updatechat/:id` (Home) redirects there (`UpdateChatRedirect`).
+  - Conversation: `UpdateChat` (embedded) → `chatAPI.getChatById(id, "client")`,
+    again every 15 s. Bubbles: `components/chat/ChatMessage.jsx`; Reply on hover,
+    and for your own messages under 5 minutes old a ⋮ menu with Edit / Delete.
+    Edit puts the message into the message box (Send becomes Save) →
+    `chatAPI.updateMessage`; Delete → `chatAPI.deleteMessageForClient`.
+  - Message box: `components/RichTextEditor.jsx` (lazy-loads CKEditor from
+    `TextEditor/`; attach file uploads and sends). Send →
+    `chatAPI.sendMessageFromClient(id, { newDescriptions: [...] })`.
+  - Tasks: `components/chat/TasksPanel.jsx`; a tick saves all tasks with
+    `chatAPI.updateTaskCheckedStatus`; ticking the last one also posts
+    "completed client tasks". A column from xl, a "Tasks (n)" overlay below.
+  - Phones: one pane at a time (list, or the chat with a back arrow).
+  - New Chat → `NewChat` drawer → `chatAPI.createChatAdmin`, then opens the chat.
+  - Toasts: `sonner` (top centre); `<Toaster />` is mounted once in `index.js`.
 - **Documents (v1.33.0):** `docs-management/DocsFolderTree.js` (route
   `/document`) and `TrashedDocs.js` (`/trashDocs`) - restyled by class names
   only; data loading, uploads and actions unchanged.
