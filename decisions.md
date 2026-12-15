@@ -8,6 +8,32 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-15 · v1.49.0 · Proposal text readable in dark mode; plain message for a missing signature request · staging only
+
+**Proposal text in dark mode.** The proposal intro and terms are HTML from the
+firm's editor, with inline colours, mostly `color: rgb(0,0,0)` or near-black.
+On the dark theme that text disappeared. `lib/darkSafeHtml.js` checks each
+inline colour and tags text whose relative luminance is under 0.1
+(`data-ink="dark"`) and highlight backgrounds over 0.7
+(`data-ink-bg="light"`). `index.css` overrides only those, and only under
+`.dark`. Light mode is unchanged, and deliberate colours such as editor red
+(0.17) keep their colour. We considered stripping every inline colour, but that
+would lose the firm's deliberate colours. The HTML is parsed with `DOMParser`
+(an inert document), not a detached `div`, because `innerHTML` on a div
+would load images and run their `onerror` handlers.
+
+**Missing signature request.** If a document's `esignRequestId` points at a
+record the e-sign service no longer has, `/signature/byid/:id` answers 404.
+The Documents page now shows an info toast, "This signature request is no
+longer available.", asking the client to contact the firm, instead of the
+error "Error loading signature request.". Home does the same, and when it
+builds its pending list it logs a warning instead of an error (those
+documents never showed in that list). Other failures still show the
+original error. The browser still prints its own 404 line for the request;
+only the server data can stop that.
+
+---
+
 ## 2026-12-15 · v1.48.0 · Toasts top right; no scrollbar beside the Billing tabs · staging only
 
 **Toasts.** The user wants toasts at the top right. sonner (`components/ui/sonner.jsx`)

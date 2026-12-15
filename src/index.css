@@ -465,3 +465,13 @@
   --ck-color-split-button-hover-background: hsl(var(--muted));
 }
 
+
+/* Editor HTML (proposal intro/terms) keeps its inline colours; on the dark
+   theme the too-dark text and too-light highlights marked by
+   lib/darkSafeHtml.js fall back to the theme colours so they stay readable. */
+.dark [data-ink="dark"] {
+  color: inherit !important;
+}
+.dark [data-ink-bg="light"] {
+  background-color: transparent !important;
+}
