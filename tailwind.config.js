@@ -74,9 +74,25 @@ module.exports = {
   			warning: {
   				DEFAULT: 'hsl(var(--warning))',
   				foreground: 'hsl(var(--warning-foreground))'
+  			},
+  			// New client design (pms-client-design): extra surfaces, chat and navy brand panel
+  			subtle: 'hsl(var(--subtle))',
+  			'line-strong': 'hsl(var(--line-strong))',
+  			chat: {
+  				wall: 'hsl(var(--chat-wall))',
+  				in: 'hsl(var(--chat-in))',
+  				out: 'hsl(var(--chat-out))',
+  				meta: 'hsl(var(--chat-meta))'
+  			},
+  			navy: {
+  				DEFAULT: 'hsl(var(--navy))',
+  				foreground: 'hsl(var(--navy-foreground))',
+  				muted: 'hsl(var(--navy-muted))',
+  				active: 'hsl(var(--navy-active))'
   			}
   		},
   		borderRadius: {
+  			xl: 'calc(var(--radius) + 4px)',
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',
   			sm: 'calc(var(--radius) - 4px)'
@@ -100,7 +116,13 @@ module.exports = {
   			sm: 'hsla(220, 30%, 5%, 0.07) 0px 1px 4px 0px',
   			DEFAULT: 'hsla(220, 30%, 5%, 0.07) 0px 4px 16px 0px, hsla(220, 25%, 10%, 0.07) 0px 8px 16px -5px',
   			md: 'hsla(220, 30%, 5%, 0.07) 0px 4px 16px 0px, hsla(220, 25%, 10%, 0.07) 0px 8px 16px -5px',
-  			lg: 'hsla(220, 30%, 5%, 0.1) 0px 8px 32px 0px, hsla(220, 25%, 10%, 0.1) 0px 16px 32px -10px'
+  			lg: 'hsla(220, 30%, 5%, 0.1) 0px 8px 32px 0px, hsla(220, 25%, 10%, 0.1) 0px 16px 32px -10px',
+  			// New client design
+  			xs: '0 1px 2px 0 rgb(16 24 40 / 0.05)',
+  			card: '0 1px 2px 0 rgb(16 24 40 / 0.04), 0 1px 3px 0 rgb(16 24 40 / 0.04)',
+  			raised: '0 1px 2px 0 rgb(16 24 40 / 0.04), 0 8px 24px -6px rgb(16 24 40 / 0.12)',
+  			pop: '0 16px 40px -12px rgb(16 24 40 / 0.28), 0 4px 10px -4px rgb(16 24 40 / 0.10)',
+  			'inner-highlight': 'inset 0 1px 0 0 rgb(255 255 255 / 0.12)'
   		},
   		keyframes: {
   			'accordion-down': {
@@ -139,6 +161,18 @@ module.exports = {
   					transform: 'translateY(4px)'
   				}
   			},
+  			// New client design
+  			'fade-up': {
+  				from: { opacity: '0', transform: 'translateY(8px)' },
+  				to: { opacity: '1', transform: 'none' }
+  			},
+  			'message-in': {
+  				from: { opacity: '0', transform: 'translateY(6px) scale(0.98)' },
+  				to: { opacity: '1', transform: 'none' }
+  			},
+  			shimmer: {
+  				to: { transform: 'translateX(100%)' }
+  			},
   			'accordion-down': {
   				from: {
   					height: '0'
@@ -162,9 +196,14 @@ module.exports = {
   			'fade-in': 'fade-in 0.2s ease-out',
   			'fade-out': 'fade-out 0.2s ease-out',
   			'accordion-down': 'accordion-down 0.2s ease-out',
-  			'accordion-up': 'accordion-up 0.2s ease-out'
+  			'accordion-up': 'accordion-up 0.2s ease-out',
+  			// New client design. "backwards" fill leaves no transform behind once
+  			// the animation ends, so fixed/sticky children keep their position.
+  			'fade-up': 'fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards',
+  			'message-in': 'message-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) backwards',
+  			shimmer: 'shimmer 1.6s ease-in-out infinite'
   		}
   	}
   },
-  plugins: [],
+  plugins: [require('tailwindcss-animate')],
 };

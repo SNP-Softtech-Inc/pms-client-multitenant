@@ -173,9 +173,12 @@ import ProposalPreviewDialog from "./ProposalPreviewDialog";
 // import { toast } from "material-react-toastify";
 import { proposalAPI } from "../../services/api";
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
-import { FileText } from "lucide-react";
-import { motion } from "framer-motion";
-import { PageTransition, TableSkeletonRows } from "../../components/ui/motion";
+import { FileText, ChevronRight } from "lucide-react";
+import { PageHeader, EmptyState } from "../../components/page";
+import { Badge } from "../../components/ui/badge";
+import { Skeleton } from "../../components/ui/skeleton";
+
+import { PageTransition } from "../../components/ui/motion";
 import { useToast } from "../../hooks/useToast";
 import logger from "../../lib/logger";
 
@@ -225,10 +228,11 @@ const toast=useToast()
     fetchPrprosalsAllData(accountId);
   };
 
-  const statusConfig = {
-    Pending: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400",
-    Signed: "bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-400",
-    "Partially Signed": "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400",
+  // Badge variant per status (new client design). Unknown statuses: neutral.
+  const statusVariant = {
+    Pending: "warning",
+    Signed: "success",
+    "Partially Signed": "info",
   };
 
   // return (
@@ -333,170 +337,109 @@ const toast=useToast()
   //     />
   //   </PageTransition>
   // );
+  // New client design (pms-client-design ProposalsEls): the list split into
+  // "waiting for you" and the rest, one row per proposal. A click opens the
+  // same ProposalPreviewDialog as before.
+  const waiting = proposalsList.filter(
+    (p) => p.status === "Pending" || p.status === "Partially Signed",
+  );
+  const others = proposalsList.filter(
+    (p) => p.status !== "Pending" && p.status !== "Partially Signed",
+  );
+
+  const formatCreated = (value) =>
+    new Date(value).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+
+  const ProposalGroup = ({ title, items }) => (
+    <section className="overflow-hidden rounded-xl border bg-card shadow-card">
+      <h2 className="border-b px-5 py-4 text-base font-semibold sm:px-6">{title}</h2>
+      <ul>
+        {items.map((row) => {
+          const awaiting = row.status === "Pending" || row.status === "Partially Signed";
+          return (
+            <li key={row._id} className="border-b border-border/60 last:border-0">
+              <button
+                type="button"
+                onClick={() => handleOpenDialog(row)}
+                className="group flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 text-left transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none sm:px-6"
+              >
+                <span className="min-w-0 flex-1 basis-56">
+                  <span className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
+                    <span className="min-w-0 break-words" title="View Details">
+                      {row.general?.proposalName || "Untitled"}
+                    </span>
+                    <Badge variant={statusVariant[row.status] || "neutral"} dot={row.status === "Signed"}>
+                      {row.status}
+                    </Badge>
+                  </span>
+                  <span className="mt-0.5 block text-sm text-muted-foreground">
+                    {formatCreated(row.createdAt)}
+                  </span>
+                </span>
+                <span className="flex items-center gap-1 text-sm font-semibold text-primary">
+                  {awaiting ? "Review & sign" : "View"}
+                  <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+
   return (
-  <PageTransition className="w-full max-w-[1700px] flex-1 h-[90vh] overflow-auto bg-background">
-    
-    <div className="p-4 sm:p-6 flex flex-col gap-6">
-
-      {/* Page heading */}
-      <div className="flex flex-col gap-1.5">
-        
-        <div className="flex items-center gap-2.5">
-          
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 border border-primary/20">
-            <FileText size={16} className="text-primary" strokeWidth={1.8} />
-          </div>
-
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+  <PageTransition className="w-full flex-1 min-h-screen bg-background">
+    <div className="page-container py-6 sm:py-8 flex flex-col gap-6">
+      <PageHeader
+        title={
+          <span className="flex flex-wrap items-center gap-2.5">
             Proposals & ELs
-          </h1>
+            {proposalsList.length > 0 && (
+              <span
+                aria-hidden="true"
+                className="inline-flex items-center rounded-full border bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground"
+              >
+                {proposalsList.length}
+              </span>
+            )}
+          </span>
+        }
+        description="Review and sign your engagement letters and proposals."
+      />
 
-          {proposalsList.length > 0 && (
-            <span className="
-              inline-flex items-center
-              rounded-full
-              bg-muted
-              px-2 py-0.5
-              text-[11px] font-semibold
-              text-muted-foreground
-              border border-border
-            ">
-              {proposalsList.length}
-            </span>
+      {isLoading ? (
+        <div className="overflow-hidden rounded-xl border bg-card shadow-card">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="flex items-center gap-4 border-b px-6 py-5 last:border-0">
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-1/3" />
+                <Skeleton className="h-3 w-24" />
+              </div>
+              <Skeleton className="h-4 w-20" />
+            </div>
+          ))}
+        </div>
+      ) : proposalsList.length === 0 ? (
+        <div className="rounded-xl border bg-card shadow-card">
+          <EmptyState
+            icon={FileText}
+            title="No proposals found"
+            description="Your proposals and engagement letters will appear here."
+          />
+        </div>
+      ) : (
+        <>
+          {waiting.length > 0 && (
+            <ProposalGroup title={`Waiting for your signature (${waiting.length})`} items={waiting} />
           )}
-        </div>
-
-        <p className="text-[13px] text-muted-foreground pl-10">
-          Review and sign your engagement letters and proposals.
-        </p>
-      </div>
-
-      {/* Table card */}
-      <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-
-        <div className="overflow-x-auto">
-          
-          <table className="w-full min-w-[640px] text-sm">
-            
-            {/* HEADER */}
-            <thead>
-              <tr className="border-b border-border bg-muted/30">
-                {["Proposal Name", "Status", "Date"].map((label) => (
-                  <th
-                    key={label}
-                    className="
-                      px-4 py-3.5 text-left
-                      text-[11px] font-semibold
-                      text-muted-foreground
-                      uppercase tracking-wider
-                    "
-                  >
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-
-            {/* BODY */}
-            <tbody className="divide-y divide-border/60">
-
-              {isLoading ? (
-                <TableSkeletonRows rows={5} cols={3} />
-              ) : proposalsList.length === 0 ? (
-
-                <tr>
-                  <td colSpan={3} className="py-16 text-center">
-                    
-                    <div className="flex flex-col items-center gap-3">
-
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted border border-border">
-                        <FileText size={22} className="text-muted-foreground" strokeWidth={1.5} />
-                      </div>
-
-                      <p className="text-sm font-medium text-foreground">
-                        No proposals found
-                      </p>
-
-                      <p className="text-[13px] text-muted-foreground">
-                        Your proposals and engagement letters will appear here.
-                      </p>
-
-                    </div>
-                  </td>
-                </tr>
-
-              ) : (
-
-                proposalsList.map((row, rowIndex) => (
-
-                  <motion.tr
-                    key={row._id}
-                    initial={{ opacity: 0, y: 5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.18,
-                      delay: rowIndex * 0.04,
-                      ease: [0.16, 1, 0.3, 1],
-                    }}
-                    className="
-                      hover:bg-muted/30
-                      transition-colors duration-150
-                      cursor-pointer
-                      group
-                    "
-                    onClick={() => handleOpenDialog(row)}
-                  >
-
-                    {/* NAME */}
-                    <td className="px-4 py-3.5">
-                      <span
-                        title="View Details"
-                        className="
-                          font-medium text-foreground
-                          group-hover:text-primary
-                          transition-colors
-                        "
-                      >
-                        {row.general?.proposalName || "Untitled"}
-                      </span>
-                    </td>
-
-                    {/* STATUS */}
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={`
-                          inline-flex items-center
-                          rounded-full
-                          px-2.5 py-0.5
-                          text-[11px] font-semibold
-                          border
-                          ${
-                            statusConfig[row.status] ??
-                            "bg-muted text-muted-foreground border-border"
-                          }
-                        `}
-                      >
-                        {row.status}
-                      </span>
-                    </td>
-
-                    {/* DATE */}
-                    <td className="px-4 py-3.5 text-[13px] text-muted-foreground">
-                      {new Date(row.createdAt).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
-                    </td>
-
-                  </motion.tr>
-
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+          {others.length > 0 && <ProposalGroup title="Signed & past" items={others} />}
+        </>
+      )}
     </div>
 
     <ProposalPreviewDialog

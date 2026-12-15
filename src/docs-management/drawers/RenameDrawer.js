@@ -360,11 +360,19 @@
 
 // export default RenameDrawer;
 
+// v1.46.0: the design's "Rename" window (pms-client-design
+// components/folders/NameModal.jsx) in place of the drawer. Same request.
 import React, { useState, useEffect } from "react";
-// import { toast } from "material-react-toastify";
+import { CircleAlert, FolderOpen } from "lucide-react";
+import { toast } from "sonner";
 import { accountDocsAPI } from "../../services/api";
-import { useToast } from "../../hooks/useToast";
 import logger from "../../lib/logger";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
+import { Label } from "../../components/ui/label";
+import { Modal } from "../DocumentsExplorer";
+import { pathLabel } from "../FolderPicker";
+import { nameError } from "./nameRules";
 
 const RenameDrawer = ({
   isOpen,
@@ -374,180 +382,113 @@ const RenameDrawer = ({
 }) => {
   const [newName, setNewName] = useState("");
   const [currentPath, setCurrentPath] = useState("");
-  const [message, setMessage] = useState("");
-  const toast = useToast();
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (isOpen && selectedFolderForMenu) {
       setCurrentPath(selectedFolderForMenu.path);
       setNewName(selectedFolderForMenu.name);
-      setMessage("");
+      setError("");
     } else if (!isOpen) {
       setCurrentPath("");
       setNewName("");
-      setMessage("");
+      setError("");
+      setSaving(false);
     }
   }, [isOpen, selectedFolderForMenu]);
 
+  const isFolder = selectedFolderForMenu?.type === "folder";
+  const parent = currentPath.split("/").slice(0, -1).join("/");
+
   const handleRename = async () => {
-    if (!newName.trim()) {
-      setMessage("⚠️ New name is required!");
+    const problem = nameError(newName, isFolder ? "folder" : "file");
+    if (problem) {
+      setError(problem);
       return;
     }
 
+    setSaving(true);
     try {
       const res = await accountDocsAPI.renameItem({
         currentPath,
         newName,
       });
 
-      const data = res.data;
-
-      setMessage(`✅ ${data.message}`);
-      toast.success(data.message);
+      toast.success(res.data?.message || "Renamed");
 
       onClose();
       await fetchFolderTree();
     } catch (err) {
       logger.error("Rename error:", err);
-
-      setMessage(
-        `❌ Error: ${err.response?.data?.error || "Server Error"}`
-      );
-
+      setError(`Couldn’t rename it: ${err.response?.data?.error || "Server Error"}`);
       toast.error("Rename failed");
+    } finally {
+      setSaving(false);
     }
   };
 
+  if (!isOpen) return null;
+
+  const unchanged = newName.trim() === (selectedFolderForMenu?.name || "");
+
   return (
-    <>
-      {/* BACKDROP */}
-      {isOpen && (
-        <div
-          onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity duration-200"
-        />
-      )}
-
-      {/* DRAWER */}
-      <div
-        className={`
-          fixed top-0 right-0 z-50 h-full
-          w-full sm:w-[640px] md:w-[520px]
-          bg-white dark:bg-gray-900
-          text-gray-900 dark:text-gray-100
-          border-l border-gray-200 dark:border-gray-700
-          shadow-lg flex flex-col
-          transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]
-          ${isOpen ? "translate-x-0" : "translate-x-full"}
-        `}
-      >
-        {/* HEADER */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex flex-col">
-            <h2 className="text-sm font-semibold">
-              ✏️ Rename Item
-            </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Change the name of your file or folder
-            </p>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-md text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white transition"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        {/* BODY */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-          {/* Current Path */}
-          {currentPath && (
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-                Current Path
-              </label>
-              <div className="text-sm text-gray-600 dark:text-gray-300 p-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md break-all">
-                {currentPath}
-              </div>
-            </div>
-          )}
-
-          {/* Input */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-              New Name
-            </label>
-
-            <input
-              type="text"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="Enter new file or folder name"
-              className="
-                w-full rounded-md
-                border border-gray-200 dark:border-gray-700
-                bg-white dark:bg-gray-800
-                px-3 py-2 text-sm
-                text-gray-900 dark:text-gray-100
-                placeholder:text-gray-400
-                focus:outline-none
-                focus:ring-2 focus:ring-blue-500/30
-                focus:border-blue-500
-                transition
-              "
-            />
-          </div>
-
-          {/* MESSAGE */}
-          {message && (
-            <div className={`
-              text-sm p-3 rounded-md border
-              ${message.includes("✅") 
-                ? "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-300 dark:border-green-800" 
-                : ""}
-              ${message.includes("❌") 
-                ? "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-300 dark:border-red-800" 
-                : ""}
-              ${!message.includes("✅") && !message.includes("❌") 
-                ? "bg-yellow-50 text-yellow-700 border-yellow-200 dark:bg-yellow-900/20 dark:text-yellow-300 dark:border-yellow-800" 
-                : ""}
-            `}>
-              {message}
-            </div>
-          )}
-        </div>
-
-        {/* FOOTER */}
-        <div className="border-t border-gray-200 dark:border-gray-700 px-6 py-4 flex items-center justify-end gap-3 bg-white dark:bg-gray-900">
-          <button
-            onClick={onClose}
-            className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition px-3 py-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
-          >
+    <Modal
+      title={selectedFolderForMenu?.name ? `Rename “${selectedFolderForMenu.name}”` : "Rename"}
+      onClose={saving ? undefined : onClose}
+      footer={
+        <>
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
             Cancel
-          </button>
-
-          <button
-            onClick={handleRename}
-            disabled={!newName.trim()}
-            className="
-              inline-flex items-center justify-center
-              rounded-md px-4 py-1.5 text-sm font-medium
-              bg-blue-600 text-white
-              hover:bg-blue-700
-              transition shadow-sm
-              disabled:opacity-50 disabled:cursor-not-allowed
-            "
-          >
-            Rename
-          </button>
-        </div>
-      </div>
-    </>
+          </Button>
+          <Button type="button" onClick={handleRename} disabled={saving || !newName.trim() || unchanged}>
+            {saving ? "Renaming…" : "Rename"}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id="rename-form"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!unchanged) handleRename();
+        }}
+        className="flex flex-col gap-1.5"
+      >
+        <Label htmlFor="rename-name">{isFolder ? "Folder name" : "File name"}</Label>
+        <Input
+          id="rename-name"
+          autoFocus
+          autoComplete="off"
+          value={newName}
+          aria-invalid={!!error}
+          aria-describedby={error ? "rename-error" : undefined}
+          onFocus={(e) => {
+            // Select the name without its extension, as file managers do.
+            const v = e.target.value;
+            const dot = isFolder ? -1 : v.lastIndexOf(".");
+            e.target.setSelectionRange(0, dot > 0 ? dot : v.length);
+          }}
+          onChange={(e) => {
+            setNewName(e.target.value);
+            setError("");
+          }}
+        />
+        {error && (
+          <span id="rename-error" role="alert" className="flex items-center gap-1.5 text-xs font-medium text-destructive">
+            <CircleAlert className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+            {error}
+          </span>
+        )}
+        {currentPath && (
+          <p className="mt-2 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <FolderOpen className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+            In: <span className="truncate font-medium text-foreground">{pathLabel(parent)}</span>
+          </p>
+        )}
+      </form>
+    </Modal>
   );
 };
 

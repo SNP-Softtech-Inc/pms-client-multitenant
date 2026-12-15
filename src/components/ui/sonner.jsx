@@ -6,17 +6,23 @@ import {
   OctagonX,
   TriangleAlert,
 } from "lucide-react"
-import { useTheme } from "next-themes"
+import { useAppearance } from "../../context/AppearanceContext"
 import { Toaster as Sonner } from "sonner"
 
 const Toaster = ({
   ...props
 }) => {
-  const { theme = "system" } = useTheme()
+  // Light/dark follows the portal's own appearance setting (not next-themes)
+  const { resolvedTheme = "light" } = useAppearance() || {}
 
   return (
     <Sonner
-      theme={theme}
+      theme={resolvedTheme}
+      // Top right, just under the 64px top bar so the account menu stays
+      // visible (sonner's default is bottom right).
+      position="top-right"
+      offset={{ top: 76, right: 16 }}
+      mobileOffset={{ top: 72, right: 12, left: 12 }}
       className="toaster group"
       icons={{
         success: <CircleCheck className="h-4 w-4" />,

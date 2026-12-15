@@ -754,11 +754,17 @@
 
 // export default FolderUploadDrawer;
 
+// v1.46.0: the design's upload window (pms-client-design
+// components/folders/UploadModal.jsx) in place of the drawer. How folders are
+// read, checked, zipped, batched and sent is unchanged; only the window, the
+// folder picker (no firm's shared folder, no sealed folders) and the toasts
+// (sonner) are new.
 import React, { useState, useEffect, useRef } from "react";
+import { FolderOpen, FolderUp, Loader2, TriangleAlert, X } from "lucide-react";
+import { toast } from "sonner";
 import JSZip from "jszip";
 import { useDropzone } from "react-dropzone";
 import { accountDocsAPI } from "../../services/api";
-import { useToast } from "../../hooks/useToast";
 import {
   describeFileReadError,
   findUnreadableFiles,
@@ -766,6 +772,10 @@ import {
   unreadableMessage,
 } from "../../lib/fileReadCheck";
 import logger from "../../lib/logger";
+import { cn } from "../../lib/utils";
+import { Button } from "../../components/ui/button";
+import { FolderGlyph, Modal } from "../DocumentsExplorer";
+import FolderPicker, { canReceive, pathLabel } from "../FolderPicker";
 
 const FolderUploadDrawer = ({
   isOpen,
@@ -779,7 +789,6 @@ const FolderUploadDrawer = ({
   const [files, setFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
   const hiddenFileInput = useRef(null);
-  const toast = useToast();
   // Files the browser listed but would not let us read (v1.20.0,
   // lib/fileReadCheck.js): { title, description } or null. The toast here
   // closes after 5 seconds and shows one line, so the full explanation is
@@ -796,9 +805,9 @@ const FolderUploadDrawer = ({
   };
 
   useEffect(() => {
-    if (isOpen && selectedFolderForMenu) {
-      setSelectedFolder(selectedFolderForMenu.path);
-    } else if (!isOpen) {
+    if (isOpen) {
+      setSelectedFolder(canReceive(selectedFolderForMenu) ? selectedFolderForMenu.path : "");
+    } else {
       setSelectedFolder("");
       setFiles([]);
       setMessage("");
@@ -1106,320 +1115,147 @@ const FolderUploadDrawer = ({
     }
   };
 
+
+  if (!isOpen) return null;
+
+  const overLimit = totalBytes > MAX_TOTAL_BYTES;
+  const count = folderNames.length;
+  const busyMessage = uploading && message;
+
   return (
-    <>
-      {/* BACKDROP */}
-      {isOpen && (
-        <div
-          onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity duration-200"
-        />
+    // The whole window is the drop target, not just the dashed box: a small
+    // target is easy to miss, and a folder released elsewhere either does
+    // nothing or makes the browser navigate away.
+    <Modal
+      title="Upload folders"
+      description="Folders keep their structure, subfolders and all."
+      width="max-w-xl"
+      onClose={uploading ? undefined : onClose}
+      contentProps={getRootProps({ role: "dialog" })}
+      footer={
+        <>
+          <span className={cn("mr-auto text-xs", overLimit ? "font-medium text-destructive" : "text-muted-foreground")}>
+            {count
+              ? `${count} folder${count === 1 ? "" : "s"} · ${formatBytes(totalBytes)}${overLimit ? ` (over the ${formatBytes(MAX_TOTAL_BYTES)} limit)` : ""}`
+              : "No folders chosen yet"}
+          </span>
+          <Button type="button" variant="outline" onClick={onClose} disabled={uploading}>
+            Cancel
+          </Button>
+          <Button type="button" onClick={handleUpload} disabled={uploading || files.length === 0 || !selectedFolder}>
+            {uploading ? "Uploading…" : count ? `Upload ${count} folder${count === 1 ? "" : "s"}` : "Upload folder"}
+          </Button>
+        </>
+      }
+    >
+      {isDragActive && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-[inherit] border-2 border-dashed border-primary bg-primary/10 backdrop-blur-[1px]">
+          <p className="text-sm font-semibold text-primary">Drop folders to add them</p>
+        </div>
       )}
 
-      {/* DRAWER - the whole panel is the drop target, not just the dashed box:
-          a small target is easy to miss, and a folder released elsewhere
-          either does nothing or makes the browser navigate away. */}
-      <div
-        {...getRootProps()}
-        className={`
-          fixed top-0 right-0 z-50 h-full
-          w-full sm:w-[640px] md:w-[520px]
-          bg-white dark:bg-gray-900
-          text-gray-900 dark:text-gray-100
-          border-l border-gray-200 dark:border-gray-700
-          shadow-lg flex flex-col
-          transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]
-          ${isOpen ? "translate-x-0" : "translate-x-full"}
-        `}
-      >
-        {isDragActive && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center border-2 border-dashed border-blue-500 bg-blue-500/10">
-            <p className="text-sm font-semibold text-blue-700 dark:text-blue-300">
-              Drop folders to add them
-            </p>
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">Upload to</span>
+          <FolderPicker items={folderTree} value={selectedFolder} onChange={handleFolderSelect} label="Upload to" maxHeight="max-h-48" />
+          <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <FolderOpen className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+            Folders go to:{" "}
+            <span className="truncate font-medium text-foreground">{selectedFolder ? pathLabel(selectedFolder) : "choose a folder"}</span>
+          </p>
+        </div>
+
+        <div
+          className={cn(
+            "flex flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-7 text-center transition-colors",
+            isDragActive ? "border-primary bg-primary/5" : "border-line-strong bg-muted/30",
+          )}
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <FolderUp className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <p className="text-sm font-medium">Drag and drop folders here</p>
+          <p className="text-xs text-muted-foreground">As many as you like, anywhere in this window. Up to {formatBytes(MAX_TOTAL_BYTES)} in all.</p>
+          <Button type="button" variant="outline" size="sm" className="mt-1" onClick={handleClick} disabled={uploading}>
+            {count > 0 ? "Browse for another folder" : "Browse for a folder"}
+          </Button>
+          <input
+            type="file"
+            ref={hiddenFileInput}
+            onChange={handleUploadFolderSelect}
+            style={{ display: "none" }}
+            webkitdirectory="true"
+            directory="true"
+            multiple
+          />
+        </div>
+
+        {count > 0 && (
+          <ul aria-label="Folders to upload" className="max-h-48 divide-y overflow-y-auto rounded-lg border">
+            {folderNames.map((name) => (
+              <li key={name} className="flex items-center gap-3 px-3 py-2">
+                <FolderGlyph />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{name}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {folderGroups[name].length} file{folderGroups[name].length === 1 ? "" : "s"}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => removeFolder(name)}
+                  disabled={uploading}
+                  aria-label={`Remove ${name}`}
+                  className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {/* Files the browser would not let us read (v1.20.0). Stays until
+            the next good selection or upload, so it can be read in full. */}
+        {readWarning && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+          >
+            <TriangleAlert className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="font-semibold">{readWarning.title}</p>
+              <p className="break-words">{readWarning.description}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setReadWarning(null)}
+              aria-label="Dismiss"
+              className="rounded-md p-1 hover:bg-amber-100 dark:hover:bg-amber-500/20"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         )}
 
-        {/* HEADER */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex flex-col">
-            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
-              📁 Upload Folder
-            </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Upload an entire folder structure to your selected location
-            </p>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white transition"
-          >
-            ✕
-          </button>
-        </div>
-
-        {/* BODY */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-          {/* SELECT FOLDER */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-              Select Folder to Upload
-            </label>
-
-            <div className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-blue-400/50 bg-blue-50 dark:bg-blue-900/10 px-4 py-6 text-center">
-              <span className="text-xl">📁</span>
-
-              <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">
-                Drag folders here
-              </p>
-
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Drop as many as you like anywhere in this panel - no browser
-                prompt.
-              </p>
-            </div>
-
-            <div className="mt-2 flex items-center justify-center gap-2">
-              <span className="text-xs text-gray-400">Can't drag?</span>
-              <button
-                onClick={handleClick}
-                disabled={uploading}
-                className="text-xs font-medium text-gray-500 underline underline-offset-2 hover:text-gray-700 disabled:opacity-50"
-              >
-                {folderNames.length > 0
-                  ? "Browse for another folder"
-                  : "Browse for one folder"}
-              </button>
-            </div>
-
-            <input
-              type="file"
-              ref={hiddenFileInput}
-              onChange={handleUploadFolderSelect}
-              style={{ display: "none" }}
-              webkitdirectory="true"
-              directory="true"
-              multiple
-            />
-
-            {folderNames.length > 0 && (
-              <div className="mt-2 space-y-1.5">
-                <div
-                  className={`text-xs font-medium ${
-                    totalBytes > MAX_TOTAL_BYTES
-                      ? "text-red-600"
-                      : "text-blue-600 dark:text-blue-400"
-                  }`}
-                >
-                  {folderNames.length} folder
-                  {folderNames.length === 1 ? "" : "s"} to upload -{" "}
-                  {formatBytes(totalBytes)}
-                  {totalBytes > MAX_TOTAL_BYTES &&
-                    ` (over the ${formatBytes(MAX_TOTAL_BYTES)} limit)`}
-                </div>
-
-                {folderNames.map((name) => (
-                  <div
-                    key={name}
-                    className="flex items-center justify-between gap-2 rounded-md border border-gray-200 dark:border-gray-700 px-3 py-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-gray-700 dark:text-gray-200">
-                        {name}
-                      </div>
-                      <div className="text-xs text-gray-400">
-                        {folderGroups[name].length} file(s)
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => removeFolder(name)}
-                      disabled={uploading}
-                      aria-label={`Remove ${name}`}
-                      className="shrink-0 rounded px-2 text-gray-400 hover:text-gray-700 disabled:opacity-40"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                ))}
-              </div>
+        {message && (
+          <div
+            role="status"
+            className={cn(
+              "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm",
+              message.includes("Failed")
+                ? "border-destructive/30 bg-destructive/10 text-destructive"
+                : message.includes("success")
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                : "border-primary/30 bg-primary/10 text-primary",
             )}
-          </div>
-
-          {/* Files the browser would not let us read (v1.20.0). Stays until
-              the next good selection or upload, so it can be read in full. */}
-          {readWarning && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
-            >
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="font-semibold">{readWarning.title}</p>
-                <p className="break-words">{readWarning.description}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setReadWarning(null)}
-                aria-label="Dismiss"
-                className="shrink-0 rounded px-1.5 leading-none text-lg hover:bg-amber-100 dark:hover:bg-amber-900/40"
-              >
-                ×
-              </button>
-            </div>
-          )}
-
-          {/* MESSAGE */}
-          {message && (
-            <div
-              className={`
-                text-sm p-3 rounded-md
-                ${
-                  message.includes("success")
-                    ? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800"
-                    : message.includes("fail")
-                    ? "bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800"
-                    : "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800"
-                }
-              `}
-            >
-              {message.includes("Zipping") || message.includes("Uploading") ? (
-                <div className="flex items-center gap-2">
-                  <svg
-                    className="animate-spin h-4 w-4"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                      className="opacity-25"
-                    />
-                  </svg>
-                  {message}
-                </div>
-              ) : (
-                message
-              )}
-            </div>
-          )}
-
-          {/* TREE */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-              Select Parent Folder
-            </label>
-
-            <div className="rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 max-h-96 overflow-y-auto p-2">
-              <FolderTreeSelector
-                items={folderTree}
-                onSelect={handleFolderSelect}
-                selectedFolder={selectedFolder}
-              />
-            </div>
-
-            {selectedFolder && (
-              <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-                Target: {selectedFolder}/
-                {folderNames.length === 1
-                  ? folderNames[0]
-                  : `${folderNames.length || "no"} folder(s)`}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* FOOTER */}
-        <div className="border-t border-gray-200 dark:border-gray-700 px-6 py-4 flex justify-end gap-3 bg-white dark:bg-gray-900">
-          <button
-            onClick={onClose}
-            className="text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white px-3 py-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
           >
-            Cancel
-          </button>
-
-          <button
-            onClick={handleUpload}
-            disabled={files.length === 0 || !selectedFolder}
-            className="bg-blue-600 text-white px-4 py-1.5 rounded-md text-sm hover:bg-blue-700 disabled:opacity-50"
-          >
-            🚀 Upload Folder
-          </button>
-        </div>
+            {busyMessage && <Loader2 className="h-4 w-4 flex-none animate-spin" aria-hidden="true" />}
+            <span className="min-w-0 break-words">{message}</span>
+          </div>
+        )}
       </div>
-    </>
-  );
-};
-
-const FolderTreeSelector = ({ items, onSelect, selectedFolder, level = 0 }) => {
-  const [expanded, setExpanded] = useState({});
-
-  const toggleExpand = (path) => {
-    setExpanded((prev) => ({ ...prev, [path]: !prev[path] }));
-  };
-
-  return (
-    <ul className="list-none m-0 p-0 space-y-0.5">
-      {items?.map((item) => {
-        if (item.type !== "folder") return null;
-        if (item.name?.toLowerCase() === "firm documents shared with client")
-          return null;
-
-        const isSelected = selectedFolder === item.path;
-        const isExpanded = expanded[item.path];
-        const hasChildren = item.children?.length > 0;
-        const isReadOnly = item.meta?.readOnly;
-
-        return (
-          <li key={item.path}>
-            <div
-              className={`
-                rounded-md
-                ${isSelected ? "bg-blue-100 dark:bg-blue-900/30" : "hover:bg-gray-100 dark:hover:bg-gray-800"}
-                ${isReadOnly ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}
-              `}
-              style={{ paddingLeft: `${level * 12}px` }}
-              onClick={() => !isReadOnly && onSelect(item.path)}
-            >
-              <div className="flex items-center gap-2 px-2 py-1.5">
-                {hasChildren && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleExpand(item.path);
-                    }}
-                    className="text-xs"
-                  >
-                    {isExpanded ? "▼" : "▶"}
-                  </button>
-                )}
-                📁
-                <span
-                  className={`${
-                    isSelected
-                      ? "text-blue-600 dark:text-blue-400 font-semibold"
-                      : "text-gray-700 dark:text-gray-300"
-                  }`}
-                >
-                  {item.name}
-                </span>
-              </div>
-            </div>
-
-            {hasChildren && isExpanded && (
-              <FolderTreeSelector
-                items={item.children}
-                onSelect={onSelect}
-                selectedFolder={selectedFolder}
-                level={level + 1}
-              />
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    </Modal>
   );
 };
 

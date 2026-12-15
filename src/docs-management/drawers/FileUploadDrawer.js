@@ -717,17 +717,36 @@
 
 // export default FileUploadDrawer;
 
-import React, { useState, useEffect } from "react";
-import { useToast } from "../../hooks/useToast";
-import {
-  FaFilePdf,
-  FaFileWord,
-  FaFileExcel,
-  FaFileImage,
-  FaFileAlt,
-} from "react-icons/fa";
-import { AiFillFileUnknown } from "react-icons/ai";
+// v1.46.0: the design's "Upload files" window (pms-client-design
+// components/folders/UploadModal.jsx) in place of the drawer. Same request
+// and the same limits (50 MB a file, no audio or video); files refused are
+// listed in the window instead of one alert() each. Choosing again adds to
+// the list, and each file can be taken off it.
+import React, { useState, useEffect, useRef } from "react";
+import { CircleAlert, CloudUpload, FolderOpen, X } from "lucide-react";
+import { toast } from "sonner";
 import { accountDocsAPI } from "../../services/api";
+import { Button } from "../../components/ui/button";
+import { cn } from "../../lib/utils";
+import { Modal } from "../DocumentsExplorer";
+import { FileTypeIcon } from "../docStyles";
+import FolderPicker, { canReceive, pathLabel } from "../FolderPicker";
+
+const MAX_SIZE = 50 * 1024 * 1024;
+const FORBIDDEN_TYPES = ["video/", "audio/"];
+
+const sizeLabel = (bytes) => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+/** Why `file` can't be uploaded, or "". */
+const refusal = (file) => {
+  if (file.size > MAX_SIZE) return "is over the 50 MB limit";
+  if (FORBIDDEN_TYPES.some((type) => (file.type || "").startsWith(type))) return "is audio or video, which can’t be uploaded";
+  return "";
+};
 
 const FileUploadDrawer = ({
   isOpen,
@@ -736,328 +755,197 @@ const FileUploadDrawer = ({
   fetchFolderTree,
   selectedFolderForMenu,
 }) => {
-  const toast = useToast();
-  const [file, setFile] = useState(null);
   const [selectedFolder, setSelectedFolder] = useState("");
-  const [message, setMessage] = useState("");
   const [files, setFiles] = useState([]);
-const [uploading, setUploading] = useState(false);
+  const [refused, setRefused] = useState([]);
+  const [error, setError] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const inputRef = useRef(null);
+
   useEffect(() => {
-    if (isOpen && selectedFolderForMenu) {
-      setSelectedFolder(selectedFolderForMenu.path);
-    } else if (!isOpen) {
+    if (isOpen) {
+      setSelectedFolder(canReceive(selectedFolderForMenu) ? selectedFolderForMenu.path : "");
+    } else {
       setSelectedFolder("");
-      setFile(null);
-      setMessage("");
       setFiles([]);
+      setRefused([]);
+      setError("");
+      setDragging(false);
     }
   }, [isOpen, selectedFolderForMenu]);
 
-  const handleFileChange = (e) => {
-    const selectedFiles = Array.from(e.target.files);
-    const maxSize = 50 * 1024 * 1024;
-    const forbiddenTypes = ["video/", "audio/"];
-
-    const validFiles = selectedFiles.filter((file) => {
-      if (file.size > maxSize) {
-        alert(`❌ ${file.name} exceeds 50 MB limit.`);
-        return false;
-      }
-      if (forbiddenTypes.some((type) => file.type.startsWith(type))) {
-        alert(`❌ ${file.name} is an audio or video file — not allowed.`);
-        return false;
-      }
-      return true;
+  const addFiles = (list) => {
+    const chosen = Array.from(list || []);
+    if (!chosen.length) return;
+    const ok = [];
+    const no = [];
+    chosen.forEach((file) => {
+      const why = refusal(file);
+      if (why) no.push({ name: file.name, why });
+      else ok.push(file);
     });
-
-    setFiles(validFiles);
+    setRefused(no);
+    setError("");
+    setFiles((prev) => {
+      const key = (f) => `${f.name}|${f.size}|${f.lastModified}`;
+      const have = new Set(prev.map(key));
+      return [...prev, ...ok.filter((f) => !have.has(key(f)))];
+    });
   };
 
-  const handleFolderSelect = (path) => setSelectedFolder(path);
+  const removeFile = (i) => setFiles((prev) => prev.filter((_, j) => j !== i));
 
-  // const handleUpload = async () => {
-  //   if (files.length === 0 || !selectedFolder) {
-  //     setMessage("Please select files and a folder.");
-  //     return;
-  //   }
-
-  //   try {
-  //     const accountId = sessionStorage.getItem("accountId");
-  //     const formData = new FormData();
-  //     files.forEach((file) => formData.append("files", file));
-  //     formData.append("accountId", accountId);
-
-  //     const res = await accountDocsAPI.uploadFile(formData, selectedFolder);
-
-  //     setMessage(`✅ ${res.data.message || "Files uploaded successfully"}`);
-  //     toast.success(`✅ ${res.data.message || "Files uploaded successfully"}`);
-  //     setFiles([]);
-  //     onClose();
-  //     fetchFolderTree();
-  //   } catch (err) {
-  //     setMessage("❌ Error uploading files");
-  //   }
-  // };
-const handleUpload = async () => {
-  if (files.length === 0 || !selectedFolder) {
-    setMessage("Please select files and a folder.");
-    return;
-  }
-
-  try {
-    setUploading(true);
-
-    const accountId = sessionStorage.getItem("accountId");
-
-    const formData = new FormData();
-    files.forEach((file) => formData.append("files", file));
-    formData.append("accountId", accountId);
-
-    const res = await accountDocsAPI.uploadFile(formData, selectedFolder);
-
-    setMessage(`✅ ${res.data.message || "Files uploaded successfully"}`);
-    toast.success(`✅ ${res.data.message || "Files uploaded successfully"}`);
-
-    setFiles([]);
-    onClose();
-    fetchFolderTree();
-  } catch (err) {
-    setMessage("❌ Error uploading files");
-    toast.error("Error uploading files");
-  } finally {
-    setUploading(false);
-  }
-};
-  return (
-    <>
-      {isOpen && (
-        <div
-          onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity duration-200"
-        />
-      )}
-
-      <div
-        className={`
-          fixed top-0 right-0 z-50 h-full
-          w-full sm:w-[640px] md:w-[520px]
-          bg-white dark:bg-gray-900
-          text-gray-900 dark:text-gray-100
-          border-l border-gray-200 dark:border-gray-700
-          shadow-lg flex flex-col
-          transition-transform duration-300
-          ${isOpen ? "translate-x-0" : "translate-x-full"}
-        `}
-      >
-        {/* HEADER */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-          <div>
-            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
-              📄 Upload File
-            </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Upload documents to your selected folder
-            </p>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white transition"
-          >
-            ✕
-          </button>
-        </div>
-
-        {/* BODY */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-          {/* FILE SELECT */}
-          <div>
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
-              Select Files
-            </label>
-
-            <label className="mt-2 flex justify-center border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-md px-4 py-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700">
-              {files.length > 0
-                ? `${files.length} file(s) selected`
-                : "Choose Files"}
-              <input type="file" hidden multiple onChange={handleFileChange} />
-            </label>
-
-            {files.length > 0 && (
-              <div className="mt-2 space-y-1">
-                {files.map((file, i) => (
-                  <div
-                    key={i}
-                    className="text-sm text-gray-600 dark:text-gray-300 flex items-center gap-2"
-                  >
-                    <span className="text-blue-600 dark:text-blue-400">📎</span>
-                    {file.name}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* MESSAGE */}
-          {message && (
-            <div
-              className={`
-                text-sm p-3 rounded-md
-                ${
-                  message.includes("✅")
-                    ? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800"
-                    : ""
-                }
-                ${
-                  message.includes("❌")
-                    ? "bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800"
-                    : ""
-                }
-              `}
-            >
-              {message}
-            </div>
-          )}
-
-          {/* FOLDER TREE */}
-          <div>
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
-              Select Folder
-            </label>
-
-            <div className="mt-2 border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 rounded-md p-2 max-h-96 overflow-y-auto">
-              <FolderTreeSelector
-                items={folderTree}
-                onSelect={handleFolderSelect}
-                selectedFolder={selectedFolder}
-              />
-            </div>
-
-            {selectedFolder && (
-              <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-                Selected: {selectedFolder}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* FOOTER */}
-        <div className="border-t border-gray-200 dark:border-gray-700 px-6 py-4 flex justify-end gap-3 bg-white dark:bg-gray-900">
-          <button
-            onClick={onClose}
-            className="text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white px-3 py-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
-          >
-            Cancel
-          </button>
-
-          {/* <button
-            onClick={handleUpload}
-            className="bg-blue-600 text-white px-4 py-1.5 rounded-md text-sm hover:bg-blue-700"
-          >
-            Upload Files
-          </button> */}
-          <button
-  onClick={handleUpload}
-  disabled={uploading}
-  className={`
-    px-4 py-1.5 rounded-md text-sm text-white
-    flex items-center gap-2
-    ${
-      uploading
-        ? "bg-blue-400 cursor-not-allowed"
-        : "bg-blue-600 hover:bg-blue-700"
+  const handleUpload = async () => {
+    if (files.length === 0) {
+      setError("Choose at least one file.");
+      return;
     }
-  `}
->
-  {uploading && (
-    <svg
-      className="animate-spin h-4 w-4"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      viewBox="0 0 24 24"
-    >
-      <circle
-        className="opacity-25"
-        cx="12"
-        cy="12"
-        r="10"
-        stroke="currentColor"
-        strokeWidth="4"
-      />
-      <path
-        className="opacity-75"
-        fill="currentColor"
-        d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-      />
-    </svg>
-  )}
+    if (!selectedFolder) {
+      setError("Choose a folder to upload to.");
+      return;
+    }
 
-  {uploading ? "Uploading..." : "Upload Files"}
-</button>
-        </div>
-      </div>
-    </>
-  );
-};
+    try {
+      setUploading(true);
+      setError("");
 
-const FolderTreeSelector = ({ items, onSelect, selectedFolder, level = 0 }) => {
-  const [expanded, setExpanded] = useState({});
+      const accountId = sessionStorage.getItem("accountId");
 
-  const toggleExpand = (path) => {
-    setExpanded((prev) => ({ ...prev, [path]: !prev[path] }));
+      const formData = new FormData();
+      files.forEach((file) => formData.append("files", file));
+      formData.append("accountId", accountId);
+
+      const res = await accountDocsAPI.uploadFile(formData, selectedFolder);
+
+      toast.success(res.data?.message || "Files uploaded successfully");
+
+      setFiles([]);
+      onClose();
+      fetchFolderTree();
+    } catch (err) {
+      setError(`Couldn’t upload: ${err.response?.data?.error || err.response?.data?.message || "Server Error"}`);
+      toast.error("Error uploading files");
+    } finally {
+      setUploading(false);
+    }
   };
 
+  if (!isOpen) return null;
+
+  const count = files.length;
+
   return (
-    <ul className="space-y-1">
-      {items?.map((item) => {
-        if (item.type !== "folder") return null;
-        if (item.name?.toLowerCase() === "firm documents shared with client")
-          return null;
+    <Modal
+      title="Upload files"
+      width="max-w-xl"
+      onClose={uploading ? undefined : onClose}
+      footer={
+        <>
+          <span className="mr-auto text-xs text-muted-foreground">
+            {count ? `${count} file${count === 1 ? "" : "s"} ready` : "No files chosen yet"}
+          </span>
+          <Button type="button" variant="outline" onClick={onClose} disabled={uploading}>
+            Cancel
+          </Button>
+          <Button type="button" onClick={handleUpload} disabled={uploading || !count || !selectedFolder}>
+            {uploading ? "Uploading…" : count ? `Upload ${count} file${count === 1 ? "" : "s"}` : "Upload files"}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">Upload to</span>
+          <FolderPicker items={folderTree} value={selectedFolder} onChange={setSelectedFolder} label="Upload to" maxHeight="max-h-48" />
+          <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <FolderOpen className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+            Files go to:{" "}
+            <span className="truncate font-medium text-foreground">{selectedFolder ? pathLabel(selectedFolder) : "choose a folder"}</span>
+          </p>
+        </div>
 
-        const isSelected = selectedFolder === item.path;
-        const isExpanded = expanded[item.path];
-        const hasChildren = item.children?.length > 0;
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            addFiles(e.dataTransfer?.files);
+          }}
+          className={cn(
+            "flex flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-7 text-center transition-colors",
+            dragging ? "border-primary bg-primary/5" : "border-line-strong bg-muted/30",
+          )}
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <CloudUpload className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <p className="text-sm font-medium">Drag and drop files here</p>
+          <p className="text-xs text-muted-foreground">Up to 50 MB each. Audio and video can’t be uploaded.</p>
+          <Button type="button" variant="outline" size="sm" className="mt-1" onClick={() => inputRef.current?.click()}>
+            Browse files
+          </Button>
+          <input
+            ref={inputRef}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              addFiles(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </div>
 
-        return (
-          <li key={item.path}>
-            <div
-              onClick={() => onSelect(item.path)}
-              style={{ paddingLeft: level * 12 }}
-              className={`
-                flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer
-                ${
-                  isSelected
-                    ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400"
-                    : "hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300"
-                }
-              `}
-            >
-              {hasChildren && (
+        {refused.length > 0 && (
+          <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <p className="mb-1 flex items-center gap-1.5 font-medium">
+              <CircleAlert className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+              {refused.length === 1 ? "1 file was left out" : `${refused.length} files were left out`}
+            </p>
+            <ul className="space-y-0.5 pl-5">
+              {refused.map((r, i) => (
+                <li key={i} className="break-all">
+                  {r.name} {r.why}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {count > 0 && (
+          <ul aria-label="Files to upload" className="max-h-48 divide-y overflow-y-auto rounded-lg border">
+            {files.map((file, i) => (
+              <li key={`${file.name}-${i}`} className="flex items-center gap-3 px-3 py-2">
+                <FileTypeIcon name={file.name} tile={false} />
+                <span className="min-w-0 flex-1 truncate text-sm">{file.name}</span>
+                <span className="flex-none text-xs text-muted-foreground">{sizeLabel(file.size)}</span>
                 <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleExpand(item.path);
-                  }}
-                  className="text-xs"
+                  type="button"
+                  onClick={() => removeFile(i)}
+                  disabled={uploading}
+                  aria-label={`Remove ${file.name}`}
+                  className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
                 >
-                  {isExpanded ? "▼" : "▶"}
+                  <X className="h-3.5 w-3.5" />
                 </button>
-              )}
-              📁 {item.name}
-            </div>
+              </li>
+            ))}
+          </ul>
+        )}
 
-            {hasChildren && isExpanded && (
-              <FolderTreeSelector
-                items={item.children}
-                onSelect={onSelect}
-                selectedFolder={selectedFolder}
-                level={level + 1}
-              />
-            )}
-          </li>
-        );
-      })}
-    </ul>
+        {error && (
+          <span role="alert" className="flex items-center gap-1.5 text-xs font-medium text-destructive">
+            <CircleAlert className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+            {error}
+          </span>
+        )}
+      </div>
+    </Modal>
   );
 };
 

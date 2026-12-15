@@ -243,11 +243,11 @@ import PropTypes from "prop-types";
 // (toolbar only offered link/image URL embeds) - use the same
 // CKEditor-based editor UpdateChat.js already uses, which has the
 // attach-file plugin, so Attach File is available on New Chat too.
-import Editor from "../../TextEditor/TextEditor";
+import RichTextEditor from "../../components/RichTextEditor";
 
 // ✅ API
 import { chatAPI } from "../../services/api";
-import { useToast } from "../../hooks/useToast";
+import { toast as sonnerToast } from "sonner";
 import logger from "../../lib/logger";
 
 // Small inline spinner (no extra dependency)
@@ -280,8 +280,13 @@ Spinner.propTypes = { className: PropTypes.string };
 // (axios response, { data: chat }, or the chat itself).
 const extractChat = (res) => res?.data?.data ?? res?.data ?? res ?? null;
 
+// Toasts at the top, like the rest of Chats & Tasks
+const toast = {
+  success: (message) => sonnerToast.success(message, { position: "top-center" }),
+  error: (message) => sonnerToast.error(message, { position: "top-center" }),
+};
+
 function NewChat({ open, close, accId, accountName, onChatCreated }) {
-  const toast = useToast();
 
   const [inputText, setInputText] = useState("");
   const [editorContent, setEditorContent] = useState("");
@@ -408,9 +413,9 @@ function NewChat({ open, close, accId, accountName, onChatCreated }) {
           "
         >
           <div className="flex flex-col">
-            <h2 className="text-sm font-semibold text-foreground">New Chat</h2>
-            <p className="text-xs text-muted-foreground">
-              Start a conversation with your client
+            <h2 className="text-lg font-semibold text-foreground">New Chat</h2>
+            <p className="text-sm text-muted-foreground">
+              Start a conversation with your tax team
             </p>
           </div>
 
@@ -463,7 +468,7 @@ function NewChat({ open, close, accId, accountName, onChatCreated }) {
 
           {/* SUBJECT */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            <label className="text-sm font-medium text-foreground">
               Subject
             </label>
 
@@ -477,7 +482,7 @@ function NewChat({ open, close, accId, accountName, onChatCreated }) {
                 w-full rounded-md
                 border border-border
                 bg-background
-                px-3 py-2 text-sm
+                px-3 py-2 text-base
                 text-foreground
                 placeholder:text-muted-foreground
                 focus:outline-none
@@ -492,7 +497,7 @@ function NewChat({ open, close, accId, accountName, onChatCreated }) {
 
           {/* MESSAGE */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            <label className="text-sm font-medium text-foreground">
               Message
             </label>
 
@@ -504,7 +509,7 @@ function NewChat({ open, close, accId, accountName, onChatCreated }) {
                 ${loading ? "pointer-events-none opacity-60" : ""}
               `}
             >
-              <Editor
+              <RichTextEditor
                 onChange={handleEditorChange}
                 value={editorContent}
                 accountId={accId}
@@ -575,8 +580,8 @@ function NewChat({ open, close, accId, accountName, onChatCreated }) {
               className="
                 inline-flex items-center justify-center gap-2
                 rounded-md px-4 py-2 text-sm font-medium
-                bg-accent text-accent-foreground
-                hover:opacity-90
+                bg-primary text-primary-foreground
+                hover:bg-primary/90
                 transition
                 shadow-sm
                 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:opacity-60

@@ -3,6 +3,8 @@ import { Briefcase } from "lucide-react";
 import { jobAPI } from "../../services/api";
 import { useAutoRefresh } from "../../hooks/useAutoRefresh";
 import logger from "../../lib/logger";
+import { Skeleton } from "../ui/skeleton";
+import { HomeSection, HOME_TONES } from "../home/HomeSection";
 
 const ClientFacingJobs = ({ accountId }) => {
   const [jobs, setJobs] = useState([]);
@@ -38,24 +40,21 @@ const ClientFacingJobs = ({ accountId }) => {
   if (!loading && jobs.length === 0) return null;
 
   return (
-    <div className="px-5 py-4">
-      {/* Header */}
-      <div className="flex items-center gap-2 mb-4">
-        <Briefcase className="h-4 w-4 text-primary" />
-        <h3 className="text-sm font-semibold">Work in Progress</h3>
-        <span className="ml-auto text-xs text-muted-foreground bg-muted rounded-full px-2 py-0.5">
-          {jobs.length}
-        </span>
-      </div>
-
+    // New client design: a section card like the other Home categories.
+    <HomeSection
+      id="work"
+      icon={Briefcase}
+      tone={HOME_TONES.work}
+      title="Work in Progress"
+      className="md:col-span-2"
+      subtitle={loading ? "Loading…" : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} underway`}
+    >
+     <div>
       {/* Loading */}
       {loading ? (
-        <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div
-              key={i}
-              className="h-40 rounded-xl bg-muted animate-pulse"
-            />
+        <div className="space-y-3 px-4 py-4 sm:px-5">
+          {[1, 2].map((i) => (
+            <Skeleton key={i} className="h-12 rounded-lg" />
           ))}
         </div>
       ) : (
@@ -107,35 +106,32 @@ const ClientFacingJobs = ({ accountId }) => {
         //     );
         //   })}
         // </div>
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 auto-rows-fr">
+        <ul>
   {jobs.map((job) => {
     const status = job?.ClientFacingStatus;
 
     return (
-      <div
+      <li
         key={job.id}
-        className="group relative rounded-2xl border bg-white p-4 shadow-sm 
-                   hover:shadow-xl hover:-translate-y-1 transition-all duration-300
-                   flex flex-col justify-between min-h-[200px]"
+        className="flex min-w-0 flex-col border-b border-border/60 px-4 py-4 last:border-0 sm:px-5"
       >
         {/* Header: Status */}
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
+        <div className="mb-1.5 flex items-center gap-2">
             <span
-              className="h-2.5 w-2.5 rounded-full"
+              className="h-2 w-2 shrink-0 rounded-full"
               style={{
                 backgroundColor: status?.statusColor || "#cbd5e1",
               }}
+              aria-hidden="true"
             />
-            <span className="text-[11px] font-semibold tracking-wide text-gray-600 uppercase">
+            <span className="text-xs font-medium text-muted-foreground">
               {status?.statusName || "No Status"}
             </span>
-          </div>
         </div>
 
         {/* Title */}
       <h3
-  className="text-[15px] font-semibold text-gray-900 leading-snug transition-colors whitespace-normal break-words"
+  className="text-[0.9375rem] font-medium leading-snug text-foreground whitespace-normal break-words"
 >
   {job.jobnameforclient?.trim()
   ? job.jobnameforclient
@@ -144,9 +140,9 @@ const ClientFacingJobs = ({ accountId }) => {
 
         {/* Description */}
        <div
-  className="mt-2 text-xs text-gray-600 leading-relaxed
-             prose prose-sm max-w-none
-             [&_p]:mb-2 [&_p:last-child]:mb-0 whitespace-normal break-words"
+  className="mt-1 text-sm text-muted-foreground leading-relaxed
+             max-w-none
+             [&_p]:mb-1 [&_p:last-child]:mb-0 [&_strong]:font-medium [&_b]:font-medium [&_strong]:text-foreground [&_b]:text-foreground whitespace-normal break-words"
   dangerouslySetInnerHTML={{
     __html: job.Description || "<p>No description available</p>",
   }}
@@ -158,12 +154,13 @@ const ClientFacingJobs = ({ accountId }) => {
             Job ID: {job.id?.slice?.(-6)}
           </span>
         </div> */}
-      </div>
+      </li>
     );
   })}
-</div>
+</ul>
       )}
-    </div>
+     </div>
+    </HomeSection>
   );
 };
 

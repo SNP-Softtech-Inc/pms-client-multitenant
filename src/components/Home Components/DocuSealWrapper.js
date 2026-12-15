@@ -3,7 +3,7 @@ import DocuSealMultiSigner from "./DocuSealMultiSigner";
 import { esignAPI } from "../../services/api";
 import logger from "../../lib/logger";
 
-const DocuSealWrapper = () => {
+const DocuSealWrapper = ({ onSummary }) => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -31,6 +31,7 @@ const DocuSealWrapper = () => {
 
   return (
     <DocuSealMultiSigner
+      onSummary={onSummary}
       submissions={data}
       targetEmail={targetEmail}
       accountId={accountId}

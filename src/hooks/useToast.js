@@ -70,7 +70,8 @@ const Toast = ({ id, message, type, onClose }) => {
 // Toast Container Component
 const ToastContainer = ({ toasts, onClose }) => {
   return (
-    <div className="fixed top-4 right-4 z-50 flex flex-col items-end">
+    // Same place as the sonner toasts: top right, under the 64px top bar.
+    <div className="fixed top-[76px] right-4 z-50 flex flex-col items-end">
       {toasts.map((toast) => (
         <Toast
           key={toast.id}

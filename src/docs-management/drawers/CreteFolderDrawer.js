@@ -594,10 +594,20 @@
 
 // export default CreateFolderDrawer;
 
+// v1.46.0: the design's "New folder" window (pms-client-design
+// components/folders/NameModal.jsx) in place of the drawer. Same request as
+// before. The firm's shared folder is no longer offered (the client cannot
+// add to it) and sealed folders can't be chosen.
 import React, { useState, useEffect } from "react";
-// import { toast } from "material-react-toastify";
+import { CircleAlert, FolderOpen } from "lucide-react";
+import { toast } from "sonner";
 import { accountDocsAPI } from "../../services/api";
-import { useToast } from "../../hooks/useToast";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
+import { Label } from "../../components/ui/label";
+import { Modal } from "../DocumentsExplorer";
+import FolderPicker, { canReceive, pathLabel } from "../FolderPicker";
+import { nameError } from "./nameRules";
 
 const CreateFolderDrawer = ({
   isOpen,
@@ -608,292 +618,115 @@ const CreateFolderDrawer = ({
   accountId,
 }) => {
   const [folderName, setFolderName] = useState("");
+  // "" = the top level
   const [selectedFolder, setSelectedFolder] = useState("");
-  const [message, setMessage] = useState("");
-  const toast = useToast();
-
-  const handleFolderSelect = (path) => setSelectedFolder(path);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (isOpen && selectedFolderForMenu) {
-      setSelectedFolder(selectedFolderForMenu.path);
-    } else if (!isOpen) {
+    if (isOpen) {
+      // Start in the chosen folder, unless nothing may be added there.
+      setSelectedFolder(canReceive(selectedFolderForMenu) ? selectedFolderForMenu.path : "");
+    } else {
       setSelectedFolder("");
       setFolderName("");
-      setMessage("");
+      setError("");
+      setSaving(false);
     }
   }, [isOpen, selectedFolderForMenu]);
 
   const handleCreateFolder = async () => {
-    if (!folderName) {
-      setMessage("⚠️ Folder name is required!");
+    const name = folderName.trim();
+    const problem = nameError(name, "folder");
+    if (problem) {
+      setError(problem);
       return;
     }
 
+    setSaving(true);
     try {
       const res = await accountDocsAPI.createFolder({
-        name: folderName,
+        name,
         parentPath: selectedFolder || "",
         accountId,
       });
 
-      setMessage(`✅ Folder created: ${res.data.metaData.name}`);
-      toast.success(`Folder created: ${res.data.metaData.name}`);
+      toast.success(`Folder created: ${res.data?.metaData?.name || name}`);
       setFolderName("");
 
       await fetchFolderTree();
       onClose();
     } catch (err) {
-      setMessage(
-        `❌ Error creating folder: ${err.response?.data?.error || "Server Error"}`
-      );
+      setError(`Couldn’t create the folder: ${err.response?.data?.error || "Server Error"}`);
+    } finally {
+      setSaving(false);
     }
   };
 
+  if (!isOpen) return null;
+
   return (
-    <>
-      {/* BACKDROP */}
-      {isOpen && (
-        <div
-          onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity duration-200"
-        />
-      )}
-
-      {/* DRAWER */}
-      <div
-        className={`
-          fixed top-0 right-0 z-50 h-full
-          w-full sm:w-[640px] md:w-[520px]
-          bg-white dark:bg-gray-900
-          text-gray-900 dark:text-gray-100
-          border-l border-gray-200 dark:border-gray-700
-          shadow-lg
-          flex flex-col
-          transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]
-          ${isOpen ? "translate-x-0" : "translate-x-full"}
-        `}
-      >
-        {/* HEADER */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex flex-col">
-            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
-              Create New Folder
-            </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Organize your documents by creating a new folder
-            </p>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white transition"
-          >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
-        </div>
-
-        {/* BODY */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-          {/* FOLDER NAME */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-              Folder Name
-            </label>
-
-            <input
-              type="text"
-              value={folderName}
-              onChange={(e) => setFolderName(e.target.value)}
-              placeholder="Enter new folder name..."
-              className="w-full rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition"
-            />
-          </div>
-
-          {/* MESSAGE */}
-          {message && (
-            <div
-              className={`
-              text-sm p-3 rounded-md
-              ${
-                message.includes("✅")
-                  ? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800"
-                  : ""
-              }
-              ${
-                message.includes("❌")
-                  ? "bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800"
-                  : ""
-              }
-              ${
-                !message.includes("✅") && !message.includes("❌")
-                  ? "bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-400 border border-yellow-200 dark:border-yellow-800"
-                  : ""
-              }
-            `}
-            >
-              {message}
-            </div>
-          )}
-
-          {/* PARENT FOLDER */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-              Select Parent Folder (Optional)
-            </label>
-
-            <div className="rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 max-h-96 overflow-y-auto p-2">
-              <FolderTreeSelector
-                items={folderTree}
-                onSelect={handleFolderSelect}
-                selectedFolder={selectedFolder}
-              />
-            </div>
-
-            {selectedFolder && (
-              <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-                Selected: {selectedFolder}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* FOOTER */}
-        <div className="border-t border-gray-200 dark:border-gray-700 px-6 py-4 flex items-center justify-end gap-3 bg-white dark:bg-gray-900">
-          <button
-            onClick={onClose}
-            className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition px-3 py-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
-          >
+    <Modal
+      title="New folder"
+      onClose={saving ? undefined : onClose}
+      footer={
+        <>
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
             Cancel
-          </button>
-
-          <button
-            onClick={handleCreateFolder}
-            className="inline-flex items-center justify-center rounded-md px-4 py-1.5 text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 transition shadow-sm"
-          >
-            Create Folder
-          </button>
-        </div>
-      </div>
-    </>
-  );
-};
-
-const FolderTreeSelector = ({
-  items,
-  onSelect,
-  selectedFolder,
-  level = 0,
-}) => {
-  const [expanded, setExpanded] = useState({});
-
-  const toggleExpand = (path) => {
-    setExpanded((prev) => ({ ...prev, [path]: !prev[path] }));
-  };
-
-  const isDisabledFolder = (item) => {
-    return (
-      item.name?.toLowerCase() === "firm documents shared with client"
-    );
-  };
-
-  const renderFolderItem = (item, currentLevel) => {
-    const isDisabled = isDisabledFolder(item);
-    const isSelected = selectedFolder === item.path;
-    const isExpanded = expanded[item.path];
-    const hasChildren = item.children?.length > 0;
-
-    if (isDisabled) return null;
-
-    return (
-      <React.Fragment key={item.path}>
-        <li>
-          <div
-            className={`
-              rounded-md transition-all duration-200
-              ${
-                isDisabled
-                  ? "cursor-not-allowed opacity-40 bg-gray-100 dark:bg-gray-800"
-                  : "cursor-pointer"
-              }
-              ${
-                isSelected && !isDisabled
-                  ? "bg-blue-100 dark:bg-blue-900/30"
-                  : !isDisabled
-                  ? "hover:bg-gray-100 dark:hover:bg-gray-800"
-                  : ""
-              }
-            `}
-            style={{ paddingLeft: `${currentLevel * 12}px` }}
-            onClick={() => {
-              if (!isDisabled) onSelect(item.path);
+          </Button>
+          <Button type="button" onClick={handleCreateFolder} disabled={saving}>
+            {saving ? "Creating…" : "Create folder"}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id="new-folder-form"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleCreateFolder();
+        }}
+        className="flex flex-col gap-5"
+      >
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="new-folder-name">Folder name</Label>
+          <Input
+            id="new-folder-name"
+            autoFocus
+            autoComplete="off"
+            value={folderName}
+            placeholder="e.g. Receipts"
+            aria-invalid={!!error}
+            aria-describedby={error ? "new-folder-error" : undefined}
+            onChange={(e) => {
+              setFolderName(e.target.value);
+              setError("");
             }}
-          >
-            <div className="flex items-center py-1.5 px-2 gap-1">
-              {hasChildren && !isDisabled ? (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleExpand(item.path);
-                  }}
-                  className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition"
-                >
-                  {isExpanded ? "▼" : "▶"}
-                </button>
-              ) : (
-                <div className="w-5" />
-              )}
-
-              <span className="text-yellow-600 dark:text-yellow-400">
-                📁
-              </span>
-
-              <span
-                className={`
-                  text-sm flex-1
-                  ${
-                    isSelected
-                      ? "font-semibold text-blue-700 dark:text-blue-400"
-                      : "text-gray-700 dark:text-gray-300"
-                  }
-                `}
-              >
-                {item.name}
-              </span>
-            </div>
-          </div>
-
-          {hasChildren && isExpanded && !isDisabled && (
-            <FolderTreeSelector
-              items={item.children}
-              onSelect={onSelect}
-              selectedFolder={selectedFolder}
-              level={currentLevel + 1}
-            />
+          />
+          {error && (
+            <span id="new-folder-error" role="alert" className="flex items-center gap-1.5 text-xs font-medium text-destructive">
+              <CircleAlert className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+              {error}
+            </span>
           )}
-        </li>
-      </React.Fragment>
-    );
-  };
-
-  return (
-    <ul className="list-none m-0 p-0 space-y-0.5">
-      {items?.map((item) =>
-        item.type === "folder" ? renderFolderItem(item, level) : null
-      )}
-    </ul>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">Save in</span>
+          <FolderPicker
+            items={folderTree}
+            value={selectedFolder}
+            onChange={setSelectedFolder}
+            showRoot
+            label="Save in"
+          />
+          <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <FolderOpen className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+            Will be created in: <span className="truncate font-medium text-foreground">{pathLabel(selectedFolder)}</span>
+          </p>
+        </div>
+      </form>
+    </Modal>
   );
 };
 

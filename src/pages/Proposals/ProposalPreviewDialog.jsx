@@ -604,6 +604,7 @@ import React, { useState, useRef } from "react";
 import SignatureCanvas from "react-signature-canvas";
 import axios from "axios";
 import HTMLReactParser from "html-react-parser";
+import { markInkForDarkMode } from "../../lib/darkSafeHtml";
 // import { toast } from "material-react-toastify";
 import { X, CheckCircle, ChevronDown } from "lucide-react";
 import { proposalAPI } from "../../services/api"; // adjust path
@@ -764,7 +765,7 @@ const ProposalPreviewDialog = ({ open, handleClose, proposal }) => {
                       {proposal?.introduction?.title || "Introduction"}
                     </h2>
                     <div className="prose prose-sm max-w-none text-muted-foreground leading-relaxed">
-                      {HTMLReactParser(proposal?.introduction?.description || "")}
+                      {HTMLReactParser(markInkForDarkMode(proposal?.introduction?.description))}
                     </div>
                     <hr className="border-border mt-4" />
                   </div>
@@ -777,7 +778,7 @@ const ProposalPreviewDialog = ({ open, handleClose, proposal }) => {
                       Terms & Conditions
                     </h2>
                     <div className="prose prose-sm max-w-none text-muted-foreground leading-relaxed">
-                      {HTMLReactParser(proposal?.terms?.description || "")}
+                      {HTMLReactParser(markInkForDarkMode(proposal?.terms?.description))}
                     </div>
                     <hr className="border-border mt-4" />
                   </div>
@@ -866,11 +867,16 @@ const ProposalPreviewDialog = ({ open, handleClose, proposal }) => {
       </p>
 
       {proposal?.signature?.startsWith("data:image") ? (
-        <img
-          src={proposal.signature}
-          alt="signature"
-          className="max-w-xs rounded-lg border border-border bg-card p-2"
-        />
+        // The saved signature is black ink on a transparent PNG. On dark mode
+        // only the image is inverted (ink shows light); the card stays themed
+        // and the stored image stays black for PDFs and light mode.
+        <div className="max-w-xs rounded-lg border border-border bg-card p-2">
+          <img
+            src={proposal.signature}
+            alt="signature"
+            className="block w-full dark:invert"
+          />
+        </div>
       ) : (
         <div className="rounded-lg border border-border bg-muted px-5 py-4 text-2xl font-[cursive] text-foreground">
           {proposal.signature}
@@ -911,11 +917,13 @@ const ProposalPreviewDialog = ({ open, handleClose, proposal }) => {
           <div className="rounded-lg border border-border bg-muted overflow-hidden">
             <SignatureCanvas
               ref={sigCanvas}
+              // Ink is saved black; dark mode inverts the pad on screen only
+              // so the strokes show light while drawing.
               penColor="black"
               canvasProps={{
                 width: 500,
                 height: 200,
-                className: "w-full",
+                className: "w-full dark:invert",
                 style: { background: "transparent" },
               }}
             />
