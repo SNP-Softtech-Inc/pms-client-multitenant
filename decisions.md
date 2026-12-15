@@ -8,6 +8,27 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-15 · docs only · Migration guide (CLAUDE.md) and progress tracker (MIGRATION.md)
+
+**Decision:** the move to the new design (C:\NewClientDesign\pms-client-design)
+is governed by CLAUDE.md in the repo root, and tracked screen by screen in
+MIGRATION.md. No app code changes, so no version bump.
+
+- **Design is the source of truth for the look; this repo for behaviour.**
+  The design runs on mock data, so its data/ folder and fetch calls are never copied.
+- **MUI and material-react-toastify go, screen by screen.** When a screen is
+  migrated, its MUI components become shadcn/Radix components from
+  components/ui/ and its toasts move to sonner. A screen is not done while it
+  imports either. They are uninstalled only when nothing imports them.
+  *Rejected:* removing MUI in one go (about 61 files): too large to review or roll back.
+- **axios stays** (services/api.js). *Rejected:* rewriting calls to native fetch
+  to match the design; that changes no UI and risks the real API layer.
+- **React 19 waits for explicit approval.** Today's screens stay on React 18.
+- **Safety rules lead the file:** staging only, no pushes to main, nothing
+  destructive, no real emails or payments while testing, never print secrets.
+
+---
+
 ## 2026-12-13 · v1.43.0 · Pay Invoices waits visibly for the payment · staging only
 
 **Decision:** after the client opens the payment page, Pay Invoices shows a
