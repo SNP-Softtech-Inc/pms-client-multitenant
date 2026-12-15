@@ -8,6 +8,22 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-15 · v1.48.0 · Toasts top right; no scrollbar beside the Billing tabs · staging only
+
+**Toasts.** The user wants toasts at the top right. sonner (`components/ui/sonner.jsx`)
+defaulted to bottom right; it is now `top-right`, 76px down (under the 64px
+top bar, so the account menu stays visible), 16px in; 72px / 12px on phones.
+The older `hooks/useToast` container was already top right but sat over the
+top bar (`top-4`); it moved to the same 76px.
+
+**Billing scrollbar.** The tab bar has `overflow-x-auto` (scrolls sideways on
+phones) and each tab sits 1px over the divider (`-mb-px`). That 1px counted
+as vertical overflow, and an `overflow-x` of auto makes `overflow-y` auto too,
+so Windows browsers drew a scrollbar beside the tabs. Added
+`overflow-y-hidden`. No other tab bar has this combination.
+
+---
+
 ## 2026-12-15 · v1.47.0 · Loading skeletons on every page · staging only
 
 **What.** The user asked for skeleton loading on every page ("missing in

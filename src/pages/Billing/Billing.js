@@ -25,7 +25,10 @@ export default function BillingLayout() {
 
         <div className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-card">
           {/* Tabs */}
-          <nav aria-label="Billing" className="flex gap-1 overflow-x-auto border-b px-2 pt-2 sm:px-3">
+          {/* overflow-y-hidden: the tabs sit 1px over the divider (-mb-px),
+              which with overflow-x-auto alone made the bar scroll
+              vertically and show a scrollbar beside the tabs. */}
+          <nav aria-label="Billing" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b px-2 pt-2 sm:px-3">
             <NavLink
               to="/billing/invoices"
               end

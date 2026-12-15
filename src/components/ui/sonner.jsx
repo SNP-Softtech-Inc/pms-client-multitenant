@@ -18,6 +18,11 @@ const Toaster = ({
   return (
     <Sonner
       theme={resolvedTheme}
+      // Top right, just under the 64px top bar so the account menu stays
+      // visible (sonner's default is bottom right).
+      position="top-right"
+      offset={{ top: 76, right: 16 }}
+      mobileOffset={{ top: 72, right: 12, left: 12 }}
       className="toaster group"
       icons={{
         success: <CircleCheck className="h-4 w-4" />,
