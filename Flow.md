@@ -408,3 +408,11 @@ src/
   TextEditor/         CKEditor wrappers
   lib/  Images/
 ```
+
+## Dates on screen (v1.51.0, 2026-12-16)
+
+Show a date with `formatUSDate(value)` (12/16/2026), a date and time with
+`formatUSDateTime(value)` (12/16/2026 3:05 PM), a short label with
+`formatUSMonthDay(value)` (Dec 16) from `src/lib/usDate.js` (same as admin).
+No argument = now; empty/unreadable = the fallback (2nd argument, default "").
+Never `toLocaleDateString()` with no locale; `usDateGuard.test.js` enforces it.

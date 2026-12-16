@@ -8,6 +8,28 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-16 · v1.51.0 · One US date format everywhere (as admin v1.112.0) · staging only
+
+**Problem:** a few client screens showed dates in the viewer's computer
+format (16/12/2026 on an Indian or UK PC): the Billing invoice list date,
+Settings dates, "Signed on" in the proposal window, the chat message hover
+time, the document approval date and the calendar's month list. Payments
+showed "Dec-16-2026".
+
+**Decision:** the same helper as the admin portal, `src/lib/usDate.js`
+(`formatUSDate` 12/16/2026, `formatUSDateTime` 12/16/2026 3:05 PM,
+`formatUSMonthDay` Dec 16). Labels that were already explicit "en-US"
+(e.g. "Dec 16, 2026") are kept.
+
+**Kept exactly as before:** the local day shown, values sent to the
+servers, number formatting.
+
+**Guard:** `src/lib/usDateGuard.test.js` (as admin, plus an `undefined`
+locale rule) fails if a screen goes back to a computer-format or day-first
+date. Commented-out lines are ignored.
+
+---
+
 ## 2026-12-15 · v1.50.0 · Organizer window on theme colours; signature ink light on dark · staging only
 
 **Organizer window.** It had not been reskinned yet: a fixed `bg-white` panel

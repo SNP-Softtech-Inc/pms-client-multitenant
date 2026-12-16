@@ -1,3 +1,4 @@
+import { formatUSDateTime } from "../../lib/usDate";
 import { forwardRef } from "react";
 import { Check, CheckCheck, MoreVertical, Pencil, Reply, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
@@ -77,7 +78,7 @@ export default function ChatMessage({
           <span className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-chat-meta">
             {message.isEdited === true && <span>edited ·</span>}
             {showEditExpired && <span>Edit expired ·</span>}
-            <time dateTime={message.time} title={message.time ? new Date(message.time).toLocaleString() : undefined}>
+            <time dateTime={message.time} title={message.time ? formatUSDateTime(message.time) : undefined}>
               {formatTime(message.time)}
             </time>
             {mine &&

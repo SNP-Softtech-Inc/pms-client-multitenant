@@ -1,6 +1,7 @@
 // Behaviour of the Settings page. Written against the old page first, then
 // run unchanged against the restyled one: the look may change, this may not.
 import React from "react";
+import { formatUSDate } from "../lib/usDate"; // US date, local day (v1.51.0)
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import UserProfile from "./Settings";
 
@@ -56,7 +57,7 @@ test("loads the account and the signed-in contact and shows their details", asyn
   expect(screen.getByText("Acme Inc")).toBeInTheDocument();
   expect(screen.getByText("United States")).toBeInTheDocument();
   expect(screen.getByText("1 Main St, Dublin, CA, 94568")).toBeInTheDocument();
-  expect(screen.getByText(new Date("2024-03-05T00:00:00Z").toLocaleDateString())).toBeInTheDocument();
+  expect(screen.getByText(formatUSDate("2024-03-05T00:00:00Z"))).toBeInTheDocument();
   expect(screen.getByText("photo upload: acc1 pic.png")).toBeInTheDocument();
 });
 

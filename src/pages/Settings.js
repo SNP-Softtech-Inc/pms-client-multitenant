@@ -105,6 +105,7 @@
 // export default UserProfile;
 
 
+import { formatUSDate } from "../lib/usDate";
 import React, { useEffect, useState } from 'react';
 import ProfilePictureUpload from './ProfilePictureUpload';
 import { Loader2, User, Building2, Pencil, Save, X } from 'lucide-react';
@@ -215,7 +216,7 @@ const UserProfile = () => {
   const formatDate = (dateString) => {
     if (!dateString) return "";
     const date = new Date(dateString);
-    return date.toLocaleDateString();
+    return formatUSDate(date);
   };
 
   const startEditing = () => {

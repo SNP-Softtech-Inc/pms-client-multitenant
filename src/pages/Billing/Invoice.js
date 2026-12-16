@@ -298,6 +298,7 @@
 
 // export default Invoices;
 
+import { formatUSDate } from "../../lib/usDate";
 import axios from "axios";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -1291,7 +1292,7 @@ const handlePrint = async (_id) => {
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-3.5 text-muted-foreground">
-                      {new Date(invoice.invoicedate).toLocaleDateString()}
+                      {formatUSDate(invoice.invoicedate)}
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-3.5 text-right tabular-nums text-foreground">

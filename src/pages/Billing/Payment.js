@@ -154,7 +154,7 @@ useAutoRefresh(() => Promise.all([fetchPayments({ silent: true }), fetchAccount(
         accessorKey: "paymentDate",
         header: "Date",
         cell: ({ row }) =>
-          dayjs(row.original.paymentDate).format("MMM-DD-YYYY"),
+          dayjs(row.original.paymentDate).format("MM/DD/YYYY"),
       },
       {
         accessorKey: "status",

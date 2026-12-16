@@ -29,7 +29,7 @@ export const composeReason = (picked, details) =>
 
 const shortDate = (value) => {
   const d = value ? new Date(value) : null;
-  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "";
+  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
 };
 
 const withFitWidth = (url) => (url ? `${url}${url.includes("#") ? "&" : "#"}view=FitH` : "");
