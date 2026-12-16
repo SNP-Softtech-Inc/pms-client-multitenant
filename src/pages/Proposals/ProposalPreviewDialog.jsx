@@ -600,6 +600,7 @@
 
 // export default ProposalPreviewDialog;
 
+import { formatUSDateTime } from "../../lib/usDate";
 import React, { useState, useRef } from "react";
 import SignatureCanvas from "react-signature-canvas";
 import axios from "axios";
@@ -859,7 +860,7 @@ const ProposalPreviewDialog = ({ open, handleClose, proposal }) => {
     <div className="space-y-4">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <CheckCircle size={15} className="text-success" />
-        Signed on {new Date(proposal.signedAt).toLocaleString()}
+        Signed on {formatUSDateTime(proposal.signedAt)}
       </div>
 
       <p className="text-sm font-semibold text-foreground">

@@ -1,6 +1,7 @@
 // Behaviour of Billing (layout, Invoices tab, Payments tab). Written against
 // the old pages first, then run unchanged against the restyled ones.
 import React from "react";
+import { formatUSDate } from "../../lib/usDate"; // US date, local day (v1.51.0)
 import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { TextEncoder, TextDecoder } from "util";
 
@@ -104,7 +105,7 @@ describe("Invoices tab", () => {
     expect(within(row).getByText("Unpaid")).toBeInTheDocument();
     expect(within(row).getByText("$150.00")).toBeInTheDocument();
     expect(within(row).getByText("Tax prep")).toBeInTheDocument();
-    expect(within(row).getByText(new Date("2026-01-05T12:00:00Z").toLocaleDateString())).toBeInTheDocument();
+    expect(within(row).getByText(formatUSDate("2026-01-05T12:00:00Z"))).toBeInTheDocument();
     expect(within(rowFor("INV-8")).getByText("Paid")).toBeInTheDocument();
     // total and amount paid
     expect(within(rowFor("INV-8")).getAllByText("$90.00")).toHaveLength(2);
@@ -165,7 +166,7 @@ describe("Payments tab", () => {
     expect(await screen.findByText("PAY-1")).toBeInTheDocument();
     expect(invoiceAPI.getOfflinePaymentsByAccountId).toHaveBeenCalledWith("acc1");
     const row = screen.getByRole("row", { name: /PAY-1/ });
-    expect(within(row).getByText("Jan-05-2026")).toBeInTheDocument();
+    expect(within(row).getByText(formatUSDate("2026-01-05T12:00:00Z"))).toBeInTheDocument();
     expect(within(row).getByText("Successful")).toBeInTheDocument();
     expect(within(row).getByText("$100.00")).toBeInTheDocument();
     expect(within(row).getByText("Check")).toBeInTheDocument();
