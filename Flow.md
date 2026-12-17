@@ -68,6 +68,8 @@ stay. See decisions.md for the phase plan and what was left out.
   `/forgot-password`, `/reset-password/:token`, `/updatepassword/:token`
   (`ActivateAccount.js`) render inside `login-signup/AuthShell.jsx` - navy
   brand panel 1024px and wider, a compact navy bar above the form below that.
+  Both show `BrandMark`: the SNP logo alone, no tile, 64px / 80px tall
+  (`Images/snplogo-trimmed.png`, v1.52.0).
   AuthShell also holds the shared pieces: `AuthHeading`, `AuthAlert`,
   `IconInput`, `RevealButton`, `FieldError`, `PasswordRules` /
   `RequirementItem`, `AuthStatus`, `Spinner`. Sign in with several accounts
