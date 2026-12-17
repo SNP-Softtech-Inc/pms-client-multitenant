@@ -8,6 +8,23 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-17 · v1.52.0 · Sign-in screens: larger SNP logo, no white tile · staging only
+
+**Decision:** `BrandMark` (login-signup/AuthShell.jsx, used on the navy panel
+of Sign in, Forgot / Reset password and Activate) shows the logo alone:
+64px tall on phones, 80px from 1024px wide, from a new
+`Images/snplogo-trimmed.png` - the transparent logo cropped to its own edges.
+
+**Why:** asked 2026-12-17: the logo was too small and sat on a white tile.
+The old file was 329x153 with empty margin all round, shown at 36px, so the
+logo itself was about 26px tall. The tile was added for "dark lettering", but
+the logo is blue and orange on a transparent background and reads on navy.
+
+**Kept:** the original `snplogo-removebg-preview.png`, which other screens may
+use; the panel layout.
+
+---
+
 ## 2026-12-15 · production release of the new client design (v1.25.0-v1.50.0)
 
 **Decision:** production gets staging's client portal as a whole - the new
