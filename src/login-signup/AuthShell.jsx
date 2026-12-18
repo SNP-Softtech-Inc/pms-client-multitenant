@@ -1,6 +1,8 @@
 import { AlertCircle, CheckCircle2, ShieldCheck, X, XCircle } from "lucide-react";
 
-import snpLogo from "../Images/snplogo-removebg-preview.png";
+// v1.52.0: the transparent logo trimmed of its empty margin, so its size is
+// the logo's own.
+import snpLogo from "../Images/snplogo-trimmed.png";
 import { Input } from "../components/ui/input";
 import { cn } from "../lib/utils";
 
@@ -9,11 +11,14 @@ import { cn } from "../lib/utils";
 // the left, the form on the right. Below 1024px the panel shrinks to a compact
 // bar so the form is on screen straight away. Wording is the portal's own.
 
-/** The SNP logo on a white tile, so its dark lettering reads on navy. */
+/**
+ * The SNP logo (v1.52.0: larger, and no white tile - asked 2026-12-17). The
+ * image is transparent and its blue and orange read on the navy panel.
+ */
 export function BrandMark({ className }) {
   return (
-    <span className={cn("inline-flex items-center rounded-xl bg-white px-3 py-2 shadow-xs ring-1 ring-white/20", className)}>
-      <img src={snpLogo} alt="SNP Tax & Financials" className="h-9 object-contain" />
+    <span className={cn("inline-flex items-center", className)}>
+      <img src={snpLogo} alt="SNP Tax & Financials" className="h-16 w-auto object-contain lg:h-20" />
     </span>
   );
 }
