@@ -181,6 +181,18 @@ test("loads the chat for the client and shows its messages and tasks", async () 
   expect(screen.getByText("Sign 8879")).toBeInTheDocument();
 });
 
+test("v1.53.0 layout: the conversation scrolls on its own and the message box is not a scroll box", async () => {
+  renderChat();
+  await screen.findByText("Uploading it now");
+  const log = screen.getByRole("log");
+  expect(log.className).toMatch(/\bmin-h-0\b/);
+  expect(log.className).toMatch(/\boverflow-y-auto\b/);
+  const composer = screen.getByLabelText("Message editor").closest(".chat-composer");
+  expect(composer).not.toBeNull();
+  // The old wrapper scrolled the whole editor, toolbar included, which let the toolbar float.
+  expect(composer.className).not.toMatch(/overflow-y-auto|max-h-/);
+});
+
 test("sending posts the message as the client and reloads the chat", async () => {
   renderChat();
   await screen.findByText("Uploading it now");

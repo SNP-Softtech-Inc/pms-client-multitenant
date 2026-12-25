@@ -245,6 +245,29 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false, onBack }) => {
     scrollToBottom();
   }, [chatDescriptions]);
 
+  // v1.53.0: the message box grows as the client types (up to ~6 lines) and
+  // the conversation above shrinks to make room. Without this the newest
+  // messages ended up hidden behind the box. If the client was reading the
+  // latest messages, keep them in view; if they had scrolled back to read
+  // older ones, leave them where they are.
+  const logRef = useRef(null);
+  const composerRef = useRef(null);
+  const nearBottomRef = useRef(true);
+  const trackScroll = () => {
+    const el = logRef.current;
+    if (el) nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  };
+  useEffect(() => {
+    const composer = composerRef.current;
+    if (!composer || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(() => {
+      const el = logRef.current;
+      if (el && nearBottomRef.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(composer);
+    return () => observer.disconnect();
+  }, []);
+
   // ✅ SEND MESSAGE
   const [uploadedFiles, setUploadedFiles] = useState([]);
   const updateChatDescription = async (message = "", isHTML = false) => {
@@ -450,7 +473,9 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false, onBack }) => {
 
         {/* Messages */}
         <div
-          className="flex-1 overflow-y-auto bg-chat-wall px-4 py-4 sm:px-8"
+          ref={logRef}
+          onScroll={trackScroll}
+          className="min-h-0 flex-1 overflow-y-auto bg-chat-wall px-3 py-4 sm:px-8"
           role="log"
           aria-label={`Messages in ${chatsubject || "this chat"}`}
         >
@@ -470,7 +495,7 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false, onBack }) => {
               ))}
             </div>
           ) : chatDescriptions.length > 0 ? (
-            <ol className="mx-auto flex max-w-3xl flex-col gap-1.5">
+            <ol className="mx-auto flex max-w-3xl flex-col gap-1">
               {chatDescriptions.map((desc, index) => {
                 const prev = chatDescriptions[index - 1];
                 const dayLabel = getDateLabel(desc.time);
@@ -521,7 +546,8 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false, onBack }) => {
 
         {/* Message box */}
         <div
-          className="border-t bg-muted"
+          ref={composerRef}
+          className="shrink-0 border-t bg-card"
           onKeyDown={(e) => {
             if (e.key === "Escape" && (replyTo || editing)) {
               e.preventDefault();
@@ -555,9 +581,13 @@ const UpdateChat = ({ chatId: chatIdProp, embedded = false, onBack }) => {
             </div>
           )}
 
-          <div className="flex items-end gap-2 px-3 py-3">
-            <div className="min-w-0 flex-1 max-h-[300px] overflow-y-auto rounded-xl border border-input bg-card">
+          <div className="flex items-end gap-2 px-3 py-2.5 sm:px-4">
+            {/* v1.53.0: no scroll box around the whole editor (it let the
+                toolbar scroll away and float); only the text area scrolls,
+                capped in index.css (.chat-composer). */}
+            <div className="chat-composer min-w-0 flex-1 rounded-2xl border border-input bg-background transition-shadow focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
               <RichTextEditor
+                variant="chat"
                 value={composerValue}
                 onChange={editing ? setEditContent : handleEditorChange}
                 accountId={accId}

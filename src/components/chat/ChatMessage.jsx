@@ -3,6 +3,7 @@ import { forwardRef } from "react";
 import { Check, CheckCheck, MoreVertical, Pencil, Reply, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { cn } from "../../lib/utils";
+import { isPlainText, renderMessageHtml } from "../../lib/chatHtml";
 
 // One message bubble in the conversation (new client design,
 // pms-client-design components/chat/ChatWindow.jsx "Message"). Presentation
@@ -39,14 +40,15 @@ export default function ChatMessage({
       className={cn(
         "group flex animate-message-in flex-col",
         mine ? "origin-bottom-right items-end" : "origin-bottom-left items-start",
-        !grouped && "mt-1.5"
+        // v1.53.0: tight within one sender's run, clear space between senders
+        !grouped && "mt-3"
       )}
     >
-      <div className={cn("flex max-w-[85%] items-center gap-1.5", mine && "flex-row-reverse")}>
+      <div data-testid="chat-message-row" className={cn("flex max-w-[88%] items-center gap-1.5 sm:max-w-[75%] lg:max-w-[65%]", mine && "flex-row-reverse")}>
         {/* Bubble */}
         <div
           className={cn(
-            "relative min-w-0 rounded-lg px-3 pb-1.5 pt-2 text-[15px] leading-snug shadow-sm transition-shadow",
+            "relative min-w-0 rounded-2xl px-3.5 pb-1.5 pt-2 text-[15px] leading-relaxed shadow-sm transition-shadow",
             mine ? "bg-chat-out" : "bg-chat-in",
             !grouped && (mine ? "rounded-tr-none" : "rounded-tl-none"),
             highlighted && "ring-2 ring-primary"
@@ -67,15 +69,17 @@ export default function ChatMessage({
             </button>
           )}
 
-          {/* Messages are HTML from the rich-text editor (links, attachments) */}
+          {/* Messages are HTML from the rich-text editor (links, attachments).
+              v1.53.0: attachments show as file cards, and only plain text keeps
+              its spaces and line breaks - kept whitespace in the editor's HTML
+              was what put blank lines around attachments. */}
           <div
-            className="chat-rich-text whitespace-pre-wrap break-words"
-            dangerouslySetInnerHTML={{
-              __html: typeof message.message === "string" ? message.message : "No message available",
-            }}
+            data-testid="chat-message-content"
+            className={cn("chat-rich-text break-words", isPlainText(message.message) && "whitespace-pre-wrap")}
+            dangerouslySetInnerHTML={{ __html: renderMessageHtml(message.message) }}
           />
 
-          <span className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-chat-meta">
+          <span className="mt-1 flex items-center justify-end gap-1 text-[11px] text-chat-meta">
             {message.isEdited === true && <span>edited ·</span>}
             {showEditExpired && <span>Edit expired ·</span>}
             <time dateTime={message.time} title={message.time ? formatUSDateTime(message.time) : undefined}>
@@ -94,7 +98,9 @@ export default function ChatMessage({
         <div
           className={cn(
             "flex shrink-0 items-center gap-0.5 rounded-full border bg-card p-0.5 shadow-sm transition-opacity",
-            "opacity-0 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+            "opacity-0 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
+            // Touch screens show them all the time: plain icons, not a row of white circles
+            "[@media(hover:none)]:border-0 [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none"
           )}
         >
           <ActionButton label="Reply" onClick={onReply}>

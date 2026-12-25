@@ -122,6 +122,13 @@ stay. See decisions.md for the phase plan and what was left out.
   - Message box: `components/RichTextEditor.jsx` (lazy-loads CKEditor from
     `TextEditor/`; attach file uploads and sends). Send →
     `chatAPI.sendMessageFromClient(id, { newDescriptions: [...] })`.
+  - v1.53.0 display: bubble HTML → `lib/chatHtml.js renderMessageHtml`
+    (whitespace between tags removed; "📎 name (size)" links → `.chat-file`
+    cards; empty paragraphs dropped). Only plain text keeps `whitespace-pre-wrap`.
+  - v1.53.0 box: `<RichTextEditor variant="chat">` → `TextEditor/toolbars.js`
+    CHAT_TOOLBAR. The wrapper `.chat-composer` caps the text area (index.css)
+    and pins the toolbar. A ResizeObserver on the box scrolls the `role="log"`
+    list to the bottom when it grows, if the client was within 80px of the bottom.
   - Tasks: `components/chat/TasksPanel.jsx`; a tick saves all tasks with
     `chatAPI.updateTaskCheckedStatus`; ticking the last one also posts
     "completed client tasks". A column from xl, a "Tasks (n)" overlay below.
