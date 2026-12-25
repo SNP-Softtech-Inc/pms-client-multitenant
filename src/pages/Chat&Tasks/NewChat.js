@@ -510,6 +510,7 @@ function NewChat({ open, close, accId, accountName, onChatCreated }) {
               `}
             >
               <RichTextEditor
+                variant="chat"
                 onChange={handleEditorChange}
                 value={editorContent}
                 accountId={accId}

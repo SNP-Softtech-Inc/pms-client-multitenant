@@ -1,4 +1,6 @@
 
+import { toolbarFor } from "./toolbars";
+import { oneLine } from "../lib/chatHtml";
 import { useEffect, useRef, useState } from "react";
 import EmojiPicker from "emoji-picker-react";
 import { CKEditor } from "@ckeditor/ckeditor5-react";
@@ -892,7 +894,7 @@ const toPublicUrl = (file) => {
 
 // Builds the chat HTML for one uploaded file. Never returns an empty string,
 // so the chat always has something to send.
-const buildFileHtml = (file) => {
+const buildFileHtmlLines = (file) => {
   const name = escapeHtml(getFileName(file));
   const size = formatSize(file.size);
   const url = toPublicUrl(file);
@@ -916,6 +918,10 @@ const buildFileHtml = (file) => {
   </a>
 </div>`;
 };
+
+// v1.53.0: saved on one line. The chat bubble used to keep these line breaks
+// and indents, which showed as blank lines around every attachment.
+const buildFileHtml = (file) => oneLine(buildFileHtmlLines(file));
 
 const FileUploadDrawer = ({
   isOpen,
@@ -1391,6 +1397,7 @@ const FileUploadDrawer = ({
 // ================= MAIN TEXT EDITOR COMPONENT =================
 export default function TextEditor({ 
   value = "", onChange,
+  variant, // "chat": the short chat toolbar (v1.53.0)
   accountId, 
 
   onFileUploadComplete ,
@@ -1745,6 +1752,9 @@ export default function TextEditor({
         data={value}
         config={{
           licenseKey: "GPL",
+          // The GPL licence shows a "Powered by CKEditor" badge. v1.53.0: keep
+          // it inside the box's corner - outside, it sat across the border.
+          ui: { poweredBy: { position: "inside", side: "right", verticalOffset: 4, horizontalOffset: 8 } },
 attachFile: {
   onClick: (editor) => {
     editorRef.current = editor;
@@ -1787,60 +1797,8 @@ attachFile: {
             FileUploadPlugin
           ],
 
-          toolbar: [
-            "undo",
-            "redo",
-
-            "|",
-
-            "emoji",
-            "shortcodes",
-            "attachFile",
-
-            "|",
-
-            "heading",
-
-            "|",
-
-            "fontFamily",
-            "fontSize",
-
-            "|",
-
-            "fontColor",
-            "fontBackgroundColor",
-
-            "|",
-
-            "bold",
-            "italic",
-            "underline",
-            "strikethrough",
-
-            "|",
-
-            "alignment",
-
-            "|",
-
-            "bulletedList",
-            "numberedList",
-
-            "|",
-
-            "link",
-
-            "insertTable",
-
-            "blockQuote",
-
-            "code",
-
-            "codeBlock",
-
-            "insertImage",
-          ],
+          // v1.53.0: the chat box gets a short toolbar (src/TextEditor/toolbars.js)
+          toolbar: toolbarFor(variant),
 
           table: {
             contentToolbar: [

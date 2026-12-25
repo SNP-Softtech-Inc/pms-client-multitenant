@@ -8,6 +8,53 @@ this way?" — not for routine edits. Update it in the same commit as the code.
 
 ---
 
+## 2026-12-25 · v1.53.0 · Chats & Tasks: message box no longer hides messages; attachments as file cards; readable bubbles · staging only
+
+**Asked 2026-12-24 (client portal QA):** the input box overlapped the
+messages, attachments had large gaps around them, and the chat looked
+unprofessional. Reproduced with the QA harness (local build, all APIs faked)
+before changing anything.
+
+**Causes and decisions:**
+- **Overlap.** The message box grows as the client types, and the
+  conversation above shrinks, but nothing kept the newest messages in view,
+  so they ended up behind the box. The whole editor (toolbar included) was
+  also inside a 300px scroll box, where CKEditor's sticky toolbar could
+  detach. Now only the text area scrolls (max ~6 lines, `.chat-composer` in
+  index.css), the sticky toolbar is pinned in place, and a ResizeObserver on
+  the box keeps the conversation at the bottom when the client was already
+  there. If they had scrolled back to read older messages, it leaves them there.
+- **Gaps around attachments.** Every bubble had `whitespace-pre-wrap`, and
+  `buildFileHtml` writes each file as several indented lines, so those
+  showed as blank lines and indents. Now only plain-text messages keep their
+  whitespace. `src/lib/chatHtml.js` tidies editor HTML at display time, so
+  messages sent before this look right too (stored data is not touched). New
+  attachments are also saved on one line (`oneLine`).
+- **File cards.** An attachment link ("📎 name (size)") is shown as a card
+  with a file icon, name (shortened if long) and size. Only http(s), blob and
+  relative links are kept on a card. A `javascript:` link becomes a plain
+  card with no link. Names are set as text, never markup. Image attachments
+  and ordinary links are unchanged.
+- **Readability.** Bubbles: rounded-2xl, leading-relaxed, a little more
+  padding. Width 88% on phones, 75% from sm and 65% from lg. Tight spacing
+  within one sender's run, 12px between senders. Paragraph, list and link
+  styles for editor HTML (Tailwind's reset had removed them). On touch
+  screens the always-visible reply buttons are plain icons, not white circles.
+- **Chat toolbar.** `TextEditor` takes `variant="chat"` (UpdateChat,
+  NewChat): emoji, attach, bold, italic, underline, lists and link, with
+  overflow into "⋮" rather than a second row (`src/TextEditor/toolbars.js`).
+  Everywhere else keeps the full toolbar. The text area uses the page font.
+- **Dark mode (found while checking).** Typed text in CKEditor stayed
+  near-black, almost invisible on the dark box, in every editor. It now uses
+  `--foreground`.
+- The GPL "Powered by CKEditor" badge cannot be removed. It is placed inside
+  the box's corner instead of across its border.
+
+**Not changed:** the admin chat screen; sending, replies, edit/delete, tasks,
+polling; stored messages. **Pre-existing, not fixed here:** message HTML is
+still injected without sanitising (CLAUDE.md wants html-react-parser +
+sanitize), which needs its own change on both portals.
+
 ## 2026-12-17 · v1.52.0 · Sign-in screens: larger SNP logo, no white tile · staging only
 
 **Decision:** `BrandMark` (login-signup/AuthShell.jsx, used on the navy panel
